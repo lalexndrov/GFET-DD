@@ -52,7 +52,7 @@
   {
     "name": "T-1 C_gg(V_G) vs analytic series, graphene S1, dirichlet gate, V_G in [-1, 1] V",
     "expected": 0.0,
-    "obtained": 1.0076605799769212e-05,
+    "obtained": 1.0076605801989658e-05,
     "tol": 0.005,
     "unit": "",
     "mode": "max",
@@ -72,7 +72,7 @@
   {
     "name": "T-1 C_gg(V_G) vs analytic series, graphene S1, robin gate, V_G in [-1, 1] V",
     "expected": 0.0,
-    "obtained": 6.751316474540303e-06,
+    "obtained": 6.751316473874169e-06,
     "tol": 0.005,
     "unit": "",
     "mode": "max",
@@ -82,7 +82,7 @@
   {
     "name": "C_q,min extracted from the numeric C_gg (S1, V_G = V_CNP)",
     "expected": 0.844,
-    "obtained": 0.8437576871602234,
+    "obtained": 0.8437576871602271,
     "tol": 0.005,
     "unit": "uF/cm^2",
     "mode": "rel",
@@ -92,7 +92,7 @@
   {
     "name": "discrete Gauss law Q_G + Q_B + Q_sheet = 0 (MOS, V_G = 0.8 V, V_B = -0.3 V)",
     "expected": 0.0,
-    "obtained": 2.9561075509136144e-15,
+    "obtained": 3.167258090264588e-15,
     "tol": 1e-12,
     "unit": "",
     "mode": "max",
@@ -102,7 +102,7 @@
   {
     "name": "discrete Gauss law, top-gated strip with metal gate block and air (V_G = 1 V)",
     "expected": 0.0,
-    "obtained": 2.3970972673785903e-15,
+    "obtained": 1.9176778139028724e-15,
     "tol": 1e-12,
     "unit": "",
     "mode": "max",

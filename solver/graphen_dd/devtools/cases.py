@@ -114,7 +114,8 @@ def analytic_moscap_cgg(material: SheetMaterial, V_G, t_ox_nm: float = T_HFO2_D1
 
 def gated_sheet(material: SheetMaterial, L_g: float = 250.0, L_acc: float = 250.0, L_c: float = 100.0,
                 t_ox: float = T_HFO2_D1, t_sub: float = 300.0, t_air: float = 60.0, h_x: float = 5.0,
-                contacts: str = "lumped", R_CW: float = 5e-4, mu: float = 1.0, scaling: Scaling = Scaling()) -> Structure:
+                contacts: str = "lumped", R_CW: float = 5e-4, mu: float = 1.0, scaling: Scaling = Scaling(),
+                gate_wf: float = PHI0_EV * Q_E, back_wf: float = PHI0_EV * Q_E) -> Structure:
     """Planar top-gated graphene strip (GFET-like built-in mesh): back plane B, SiO2, Gamma, conformal oxide over
     the whole length, air above, metal gate block G on the oxide over the channel; sheet contacts S/D at the ends.
     """
@@ -133,7 +134,75 @@ def gated_sheet(material: SheetMaterial, L_g: float = 250.0, L_acc: float = 250.
     sh = SheetDD(g, [material], ConstantMobility(mu, mu),
                  [EdgeContact("S", (0,), kind, R_CW if kind == "lumped" else 0.0),
                   EdgeContact("D", (N - 1,), kind, R_CW if kind == "lumped" else 0.0)], scaling)
-    electrodes = [Electrode("B", tuple(mesh.vertices_of_boundary("bottom"))),
-                  Electrode("G", tuple(mesh.vertices_of_regions("gate")))]
+    electrodes = [Electrode("B", tuple(mesh.vertices_of_boundary("bottom")), back_wf),
+                  Electrode("G", tuple(mesh.vertices_of_regions("gate")), gate_wf)]
     asm = CoupledAssembler(K, sh, electrodes, {"G": 0.0, "B": 0.0, "S": 0.0, "D": 0.0}, scaling=scaling)
     return Structure(mesh, sh, asm, eps, scaling)
+
+
+def long_channel_gfet(material: SheetMaterial, L_g: float = 1000.0, overlap: float = 100.0, h_x: float = 10.0,
+                      t_ox: float = T_HFO2_D1, t_sub: float = 300.0, mu: float = 1.0, contacts: str = "ideal",
+                      R_CW: float = 5e-4, scaling: Scaling = Scaling(), gate_wf: float = PHI0_EV * Q_E,
+                      back_wf: float = PHI0_EV * Q_E) -> Structure:
+    """Uniformly gated graphene channel for the gradual-channel comparison (TDD 13.2 step 5).
+
+    The gate (Dirichlet, Phi_m = Phi0) covers the whole top of the oxide and overlaps the sheet by ``overlap`` on
+    both sides, so the channel electrostatics are one-dimensional up to the sheet ends; contacts at the sheet ends.
+    """
+    Ltot = L_g + 2.0 * overlap
+    x = np.linspace(0.0, Ltot, int(round(Ltot / h_x)) + 1)
+    mesh = layered_mesh_2d(x, [Layer("substrate", "SiO2", t_sub, 24, 30.0), Layer("oxide", "HfO2", t_ox, 6)],
+                           gamma_below=0, sheet_x_range=(overlap - 1e-9, overlap + L_g + 1e-9))
+    eps = cell_permittivity(mesh)
+    K = stiffness(mesh, eps)
+    g = SheetGraph.from_mesh_interface(mesh)
+    N = g.n_vertices
+    kind = "lumped" if contacts == "lumped" else "ideal"
+    rc = R_CW if kind == "lumped" else 0.0
+    sh = SheetDD(g, [material], ConstantMobility(mu, mu),
+                 [EdgeContact("S", (0,), kind, rc), EdgeContact("D", (N - 1,), kind, rc)], scaling)
+    electrodes = [Electrode("B", tuple(mesh.vertices_of_boundary("bottom")), back_wf),
+                  Electrode("G", tuple(mesh.vertices_of_boundary("top")), gate_wf)]
+    asm = CoupledAssembler(K, sh, electrodes, {"G": 0.0, "B": 0.0, "S": 0.0, "D": 0.0}, scaling=scaling)
+    return Structure(mesh, sh, asm, eps, scaling)
+
+
+def gradual_channel_current(material: SheetMaterial, V_G: float, V_DS: float, L_g_nm: float = 1000.0,
+                            mu_cm2: float = 1000.0, t_ox_nm: float = T_HFO2_D1, eps_ox: float = 16.0,
+                            t_sub_nm: float = 300.0, T: float = 300.0, n_gauss: int = 24) -> float:
+    """Charge-sheet / gradual-channel drain current per unit width [A/m] with the C_ox - C_q series.
+
+    I = (mu/L) int_0^V_DS e [n + p](phi) dphi, where at local quasi-Fermi potential phi the sheet potential solves
+    C_ox (V_G - psi) - C_back psi + sigma(psi, phi) = 0 (gate work function = Phi0, back plane at 0 V).
+    """
+    from scipy.optimize import brentq
+
+    from graphen_dd.constants import K_B
+
+    kT = K_B * T
+    Cox = eps_ox * EPS0 / (t_ox_nm * 1e-9)
+    Cb = 3.9 * EPS0 / (t_sub_nm * 1e-9)
+    st = material.stats
+    x, w = np.polynomial.legendre.leggauss(n_gauss)
+    phis = 0.5 * V_DS * (x + 1.0)
+    tot = 0.0
+    for phi, wi in zip(phis, w):
+        def bal(s):
+            en, ep = (s - phi) * Q_E / kT, (phi - s) * Q_E / kT
+            sig = Q_E * (st.p.N_ref * st.p.F(ep) - st.n.N_ref * st.n.F(en))
+            return float(Cox * (V_G - s) - Cb * s + sig)
+        s = brentq(bal, -3.0, 3.0, xtol=1e-15)
+        en, ep = (s - phi) * Q_E / kT, (phi - s) * Q_E / kT
+        tot += wi * Q_E * float(st.n.N_ref * st.n.F(en) + st.p.N_ref * st.p.F(ep))
+    return mu_cm2 * 1e-4 / (L_g_nm * 1e-9) * tot * 0.5 * V_DS
+
+
+def equilibrium_start(struct: Structure, newton_policy=None) -> np.ndarray:
+    """Coupled state [psi | 0 | 0] from the equilibrium Poisson solution at the current terminal voltages."""
+    from graphen_dd.nonlinear.newton import NewtonPolicy, newton_solve
+
+    eq = EquilibriumPoisson(struct.asm, 0.0)
+    r = newton_solve(eq, np.zeros(struct.mesh.n_vertices), newton_policy or NewtonPolicy())
+    if not r.converged:
+        raise RuntimeError("equilibrium Poisson did not converge")
+    return eq.full_state(r.u)

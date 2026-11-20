@@ -188,10 +188,12 @@ def run() -> StepReport | None:
     direct = newton_solve(SheetOnlyProblem(resistor(Nv), np.full(Nv, 5.0), {"S": 0.0, "D": 0.5 / SC.U_T}),
                           SheetOnlyProblem(resistor(Nv), np.full(Nv, 5.0), {"S": 0.0, "D": 0.5 / SC.U_T}).initial_guess(),
                           NewtonPolicy(max_iter=100))
-    rep.notes.append(f"Without the bias ramp, Newton from the linear initial guess at V = 0.5 V needs {direct.iterations} "
-                     f"damped iterations (converged: {direct.converged}): the quasi-Fermi formulation is exponentially "
-                     "sensitive in the depleted drain region (n ~ e^-14 N_g).  Bias continuation (step 5) is the "
-                     "intended remedy; here the ramp is a plain loop.")
+    outcome = (f"converges in {direct.iterations} iterations" if direct.converged
+               else f"stops after {direct.iterations} iterations ('{direct.reason}')")
+    rep.notes.append(f"Without the bias ramp, a direct Newton solve at V = 0.5 V from the linear initial guess {outcome}: "
+                     "the quasi-Fermi formulation is exponentially sensitive in the depleted drain region "
+                     "(n ~ e^-14 N_g).  Bias continuation (nonlinear/continuation.py, step 5) is the remedy; here the "
+                     "ramp is a plain loop.")
 
     # --- figures ----------------------------------------------------------------------------
     _fig_spy(rep, pr_small=SheetOnlyProblem(resistor(21), np.full(21, 5.0), {"S": 0.0, "D": 1.0}))

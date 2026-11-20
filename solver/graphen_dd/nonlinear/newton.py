@@ -7,9 +7,18 @@ floor is the round-off level of the residual (ASSUMPTION A-0303):
     floor = max(abs_floor, problem.residual_floor() [if provided], 16 eps || |J| |u| ||_2),
 
 the last term being the residual resolution attainable with unknowns represented to machine precision.
-Damping: every component of the update is bounded, |du_i| <= max_step (5 U_T; 'componentwise', default) or the
-whole update is scaled down ('global'); then backtracking on ||F||_2 with alpha in {1, 1/2, 1/4, ...}
-(Armijo-type sufficient decrease).
+Damping (ASSUMPTION A-0503): every component of the Newton correction du is bounded, |du_i| <= max_step (5 U_T,
+'componentwise', TDD 5.6) or the whole correction is scaled ('global').  The step length alpha in
+{1, 1/2, ..., min_alpha} is then chosen by
+
+* 'monotonicity' (default): natural monotonicity test (Deuflhard), ||J^-1 F(u + alpha du_b)|| <= (1 - lam/4) ||du||
+  with lam = alpha ||du_b|| / ||du||, evaluated with the existing factorisation.  The test lives in the space of
+  the unknowns, which are homogeneously scaled (all potentials in U_T), so it is insensitive to the very different
+  magnitudes of the Poisson and continuity residual rows that defeat a residual-norm line search;
+* 'residual': Armijo decrease of ||F||_2;   'none': full bounded step.
+
+After ``max_stagnation`` consecutive failed tests the solve stops with a failure so that the bias continuation can
+reduce its step.
 """
 
 from __future__ import annotations
@@ -20,6 +29,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy.sparse as sp
 
+from graphen_dd.diagnostics.hooks import NULL_BUS, HookBus
 from graphen_dd.linsolve.api import ReusePolicy
 from graphen_dd.linsolve.scipy_backend import SciPySuperLU
 
@@ -31,9 +41,11 @@ class NewtonPolicy:
     tol_residual: float = 1e-10       # relative to the initial residual norm
     abs_floor: float = 1e-14          # absolute residual floor (scaled)
     max_step: float = 5.0             # bound on |du| per iteration (U_T)
-    clamp: str = "componentwise"      # 'componentwise' or 'global' 
+    clamp: str = "componentwise"      # 'componentwise' or 'global'
+    damping: str = "monotonicity"     # 'monotonicity' (natural monotonicity test), 'residual' (Armijo), 'none'
     min_alpha: float = 1.0 / 64.0
     armijo: float = 1e-4
+    max_stagnation: int = 5           # consecutive iterations without residual decrease -> failure
 
 
 @dataclass
@@ -45,10 +57,65 @@ class NewtonResult:
     reason: str = ""
 
 
+def _block_norms(problem, F: np.ndarray) -> dict:
+    dm = getattr(problem, "dofmap", None)
+    if dm is None:
+        return {}
+    return {f: float(np.linalg.norm(F[dm.slice(f)])) for f in dm.fields}
+
+
+def _max_residual(problem, F: np.ndarray) -> dict:
+    i = int(np.argmax(np.abs(F)))
+    out = {"index": i, "value": float(F[i])}
+    dm = getattr(problem, "dofmap", None)
+    if dm is not None:
+        for f in dm.fields:
+            sl = dm.slice(f)
+            if sl.start <= i < sl.stop:
+                out.update({"field": f, "local": i - sl.start})
+    return out
+
+
+def _bounded(du: np.ndarray, policy) -> np.ndarray:
+    if policy.clamp == "componentwise":
+        return np.clip(du, -policy.max_step, policy.max_step)
+    m = float(np.max(np.abs(du)))
+    return du * (policy.max_step / m) if m > policy.max_step else du
+
+
+def _damped_step(problem, solver, policy, u, F, nF, du):
+    """One damped Newton update; returns (u_new, F_new, alpha, accepted_by_test)."""
+    du_b = _bounded(du, policy)
+    if policy.damping == "none":
+        u_t = u + du_b
+        return u_t, problem.residual_jacobian(u_t, want_jac=False)[0], 1.0, True
+    n_full = float(np.linalg.norm(du))
+    frac = float(np.linalg.norm(du_b)) / n_full if n_full > 0 else 1.0
+    alpha = 1.0
+    while True:
+        u_t = u + alpha * du_b
+        F_t, _ = problem.residual_jacobian(u_t, want_jac=False)
+        if policy.damping == "monotonicity":
+            # natural (restricted) monotonicity test with the simplified Newton correction (same factorisation)
+            dbar = solver.solve(-F_t).x
+            lam = alpha * frac
+            ok = bool(np.all(np.isfinite(dbar))) and float(np.linalg.norm(dbar)) <= (1.0 - 0.25 * lam) * n_full
+        else:                                                # 'residual': Armijo on ||F||_2
+            ok = float(np.linalg.norm(F_t)) <= (1.0 - policy.armijo * alpha) * nF
+        if ok or alpha <= policy.min_alpha:
+            return u_t, F_t, alpha, ok
+        alpha *= 0.5
+
+
 def newton_solve(problem, u0: np.ndarray, policy: NewtonPolicy = NewtonPolicy(), solver=None,
-                 callback=None) -> NewtonResult:
-    """Solve problem.residual_jacobian(u) = 0 starting from u0."""
+                 callback=None, hooks: HookBus | None = None) -> NewtonResult:
+    """Solve problem.residual_jacobian(u) = 0 starting from u0.
+
+    hooks: optional HookBus; emits on_linear_solve_start/end, on_newton_iter (k = 0 is the initial state),
+    on_converged / on_failed.
+    """
     solver = solver or SciPySuperLU()
+    bus = hooks or NULL_BUS
     u = np.array(u0, dtype=float)
     if hasattr(problem, "prepare"):            # impose Dirichlet values (eliminated columns are then exact)
         u = problem.prepare(u)
@@ -64,37 +131,49 @@ def newton_solve(problem, u0: np.ndarray, policy: NewtonPolicy = NewtonPolicy(),
     target = max(policy.tol_residual * nF0, floor())
     hist = [{"k": 0, "norm_F": nF0, "norm_du": float("nan"), "alpha": float("nan"), "lin_res": float("nan"),
              "time": 0.0}]
+    if bus.active("on_newton_iter"):
+        bus.emit("on_newton_iter", k=0, norm_F=nF0, block_norms=_block_norms(problem, F), norm_du=float("nan"),
+                 alpha=float("nan"), max_residual=_max_residual(problem, F))
     if nF0 <= policy.abs_floor:
-        return NewtonResult(u, True, 0, hist, "initial residual below floor")
+        res = NewtonResult(u, True, 0, hist, "initial residual below floor")
+        bus.emit("on_converged", result=res, reason=res.reason)
+        return res
     nF = nF0
+    stagnation = 0
     for it in range(1, policy.max_iter + 1):
         t0 = time.perf_counter()
+        if bus.active("on_linear_solve_start"):
+            bus.emit("on_linear_solve_start", A=J, b=-F, solver=solver)
         res = solver.setup(J, reuse=ReusePolicy.PATTERN).solve(-F)
+        if bus.active("on_linear_solve_end"):
+            bus.emit("on_linear_solve_end", A=J, b=-F, solver=solver, result=res)
         du = res.x
-        if policy.clamp == "componentwise":
-            du = np.clip(du, -policy.max_step, policy.max_step)
-        else:
-            m = float(np.max(np.abs(du)))
-            if m > policy.max_step:
-                du = du * (policy.max_step / m)
-        alpha = 1.0
-        while True:
-            u_try = u + alpha * du
-            F_try, _ = problem.residual_jacobian(u_try, want_jac=False)
-            nF_try = float(np.linalg.norm(F_try))
-            if nF_try <= (1.0 - policy.armijo * alpha) * nF or alpha <= policy.min_alpha:
-                break
-            alpha *= 0.5
+        u_try, F_try, alpha, ok = _damped_step(problem, solver, policy, u, F, nF, du)
+        stagnation = 0 if ok else stagnation + 1
+        du_taken = u_try - u
         u = u_try
         F, J = problem.residual_jacobian(u)
         nF = float(np.linalg.norm(F))
-        ndu = float(np.max(np.abs(alpha * du)))
+        ndu = float(np.max(np.abs(du_taken)))
         hist.append({"k": it, "norm_F": nF, "norm_du": ndu, "alpha": alpha, "lin_res": res.residual,
                      "time": time.perf_counter() - t0})
         if callback is not None:
             callback(hist[-1], u)
+        if bus.active("on_newton_iter"):
+            bus.emit("on_newton_iter", k=it, norm_F=nF, block_norms=_block_norms(problem, F), norm_du=ndu,
+                     alpha=alpha, max_residual=_max_residual(problem, F))
         if ndu < policy.tol_update and nF <= max(target, floor()):
-            return NewtonResult(u, True, it, hist, "converged")
+            res = NewtonResult(u, True, it, hist, "converged")
+            bus.emit("on_converged", result=res, reason=res.reason)
+            return res
+        if stagnation >= policy.max_stagnation:
+            res = NewtonResult(u, False, it, hist, "damping stagnation")
+            bus.emit("on_failed", result=res, reason=res.reason)
+            return res
         if not np.isfinite(nF):
-            return NewtonResult(u, False, it, hist, "non-finite residual")
-    return NewtonResult(u, False, policy.max_iter, hist, "max_iter reached")
+            res = NewtonResult(u, False, it, hist, "non-finite residual")
+            bus.emit("on_failed", result=res, reason=res.reason)
+            return res
+    res = NewtonResult(u, False, policy.max_iter, hist, "max_iter reached")
+    bus.emit("on_failed", result=res, reason=res.reason)
+    return res

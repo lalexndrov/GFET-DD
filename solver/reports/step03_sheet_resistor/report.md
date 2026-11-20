@@ -20,11 +20,11 @@ First use of the transport half of the core on a 1D sheet graph: polyline SheetG
 | Criterion | Expected | Obtained | Tolerance | Unit | Result |
 |---|---|---|---|---|---|
 | Ohm's law, degenerate sheet (eta_n = 5), ideal contacts: I = e(n mu_n + p mu_p) V W / L (V = 0.1 V, Newton 6 it. from a perturbed start) | 2.2256e-05 | 2.2256e-05 | rel 1e-08 | A | PASS |
-| current conservation |I_S + I_D| / |I_D|, ideal contacts | 0 | 4.1323e-14 | <= 1e-12 |  | PASS |
-| edge current constant along the sheet, ideal contacts | 0 | 3.8256e-14 | <= 1e-10 |  | PASS |
-| Ohm's law, degenerate sheet (eta_n = 5), lumped contacts: I = V / (R_sheet + 2 R_C) (V = 0.1 V, Newton 9 it. from a perturbed start) | 1.8204e-05 | 1.8204e-05 | rel 1e-08 | A | PASS |
-| current conservation |I_S + I_D| / |I_D|, lumped contacts | 0 | 5.9204e-16 | <= 1e-12 |  | PASS |
-| edge current constant along the sheet, lumped contacts | 0 | 4.9336e-14 | <= 1e-10 |  | PASS |
+| current conservation |I_S + I_D| / |I_D|, ideal contacts | 0 | 0 | <= 1e-12 |  | PASS |
+| edge current constant along the sheet, ideal contacts | 0 | 3.7772e-14 | <= 1e-10 |  | PASS |
+| Ohm's law, degenerate sheet (eta_n = 5), lumped contacts: I = V / (R_sheet + 2 R_C) (V = 0.1 V, Newton 7 it. from a perturbed start) | 1.8204e-05 | 1.8204e-05 | rel 1e-08 | A | PASS |
+| current conservation |I_S + I_D| / |I_D|, lumped contacts | 0 | 1.9735e-16 | <= 1e-12 |  | PASS |
+| edge current constant along the sheet, lumped contacts | 0 | 4.3613e-14 | <= 1e-10 |  | PASS |
 | observed order of the terminal current (non-linear psi, degenerate statistics) (fit over h = 25 ... 1.56 nm vs. reference N = 40961) | 2 | 2.00014 | abs 0.1 |  | PASS |
 | all mesh-ladder Newton solves converged | true | true | - |  | PASS |
 | analytic Jacobian vs central FD (both contact kinds, random states) (max abs. difference / max |J|) | 0 | 1.0030e-09 | <= 1e-07 |  | PASS |
@@ -33,7 +33,7 @@ First use of the transport half of the core on a 1D sheet graph: polyline SheetG
 | pattern structurally symmetric | true | true | - |  | PASS |
 | scatter-map assembly vs COO reference assembly | 0 | 0 | <= 1e-14 |  | PASS |
 | Jacobian object persistent across evaluations (same data buffer) | true | true | - |  | PASS |
-| Newton converged at every ramp step 0.1 -> 0.5 V (iterations per step [9, 7, 6, 5, 5]) | true | true | - |  | PASS |
+| Newton converged at every ramp step 0.1 -> 0.5 V (iterations per step [7, 6, 7, 5, 5]) | true | true | - |  | PASS |
 | quadratic convergence: q = ln(r_k+1/r_k)/ln(r_k/r_k-1) of the last reductions above round-off | 2 | 2.17696 | abs 0.5 |  | PASS |
 
 ## Figures
@@ -56,7 +56,7 @@ First use of the transport half of the core on a 1D sheet graph: polyline SheetG
 
 ## Notes
 
-- Without the bias ramp, Newton from the linear initial guess at V = 0.5 V needs 41 damped iterations (converged: True): the quasi-Fermi formulation is exponentially sensitive in the depleted drain region (n ~ e^-14 N_g).  Bias continuation (step 5) is the intended remedy; here the ramp is a plain loop.
+- Without the bias ramp, a direct Newton solve at V = 0.5 V from the linear initial guess stops after 5 iterations ('damping stagnation'): the quasi-Fermi formulation is exponentially sensitive in the depleted drain region (n ~ e^-14 N_g).  Bias continuation (nonlinear/continuation.py, step 5) is the remedy; here the ramp is a plain loop.
 - The resistor has no recombination yet (step 6): electrons and holes carry independent, separately conserved currents; at V = 0.5 V the drain end of the uniform-psi sheet becomes hole dominated.
 - MPI: the mesh-convergence ladder is evaluated with parallel_map (independent solves).
 - SciPy SuperLU cannot reuse a symbolic factorisation; ReusePolicy.PATTERN reuses the CSR->CSC data permutation only (full pattern reuse with the step-12 backends).
@@ -91,7 +91,7 @@ python -m graphen_dd.devtools.make_report step03
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "fb3c14b4188d",
+    "sha": "cac2d06054fe",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -112,6 +112,6 @@ python -m graphen_dd.devtools.make_report step03
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
     "ranks": 1
   },
-  "timestamp_utc": "2026-11-20 20:26:41"
+  "timestamp_utc": "2026-11-20 21:49:10"
 }
 ```

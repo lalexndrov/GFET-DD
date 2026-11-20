@@ -29,8 +29,8 @@ Bulk electrostatics and its coupling to the sheet: structured layered mesh with 
 | T-1 C_gg(V_G) vs analytic series, graphene S1p, dirichlet gate, V_G in [-1, 1] V (max rel.; FD of the gate reaction charge, dV = 1 mV) | 0 | 9.7846e-07 | <= 0.005 |  | PASS |
 | T-1 C_gg(V_G) vs analytic series, graphene S1, robin gate, V_G in [-1, 1] V (max rel.; FD of the gate reaction charge, dV = 1 mV) | 0 | 6.7513e-06 | <= 0.005 |  | PASS |
 | C_q,min extracted from the numeric C_gg (S1, V_G = V_CNP) | 0.844 | 0.843758 | rel 0.005 | uF/cm^2 | PASS |
-| discrete Gauss law Q_G + Q_B + Q_sheet = 0 (MOS, V_G = 0.8 V, V_B = -0.3 V) (relative to |Q_G|) | 0 | 2.9561e-15 | <= 1e-12 |  | PASS |
-| discrete Gauss law, top-gated strip with metal gate block and air (V_G = 1 V) | 0 | 2.3971e-15 | <= 1e-12 |  | PASS |
+| discrete Gauss law Q_G + Q_B + Q_sheet = 0 (MOS, V_G = 0.8 V, V_B = -0.3 V) (relative to |Q_G|) | 0 | 3.1673e-15 | <= 1e-12 |  | PASS |
+| discrete Gauss law, top-gated strip with metal gate block and air (V_G = 1 V) | 0 | 1.9177e-15 | <= 1e-12 |  | PASS |
 | equilibrium Newton converged (gated strip, from psi = 0) (9 iterations) | true | true | - |  | PASS |
 | nnz per block = analytic count for the structured mesh (9 blocks) (A_psipsi=424, A_psin=19, A_psip=19, A_npsi=19, A_ppsi=19, A_nn=19, A_pp=19, A_np=7, A_pn=7) | true | true | - |  | PASS |
 | global pattern structurally symmetric | true | true | - |  | PASS |
@@ -103,7 +103,7 @@ python -m graphen_dd.devtools.make_report step04
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "844f9aaad9c5",
+    "sha": "cac2d06054fe",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -124,6 +124,6 @@ python -m graphen_dd.devtools.make_report step04
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
     "ranks": 1
   },
-  "timestamp_utc": "2026-11-20 20:43:37"
+  "timestamp_utc": "2026-11-20 21:49:15"
 }
 ```

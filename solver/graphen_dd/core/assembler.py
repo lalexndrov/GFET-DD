@@ -30,6 +30,7 @@ from graphen_dd.core.pattern import ScatterPlan, SparsePattern
 from graphen_dd.core.poisson import Electrode, RobinGap
 from graphen_dd.core.scaling import Scaling
 from graphen_dd.core.sheet_dd import SheetDD
+from graphen_dd.diagnostics.hooks import NULL_BUS
 
 
 def positions_or_absent(pattern: SparsePattern, rows, cols) -> np.ndarray:
@@ -109,6 +110,7 @@ class CoupledAssembler:
         self.data = P.new_data()
         self.J = P.to_csr(self.data)
         self.last = {}
+        self.hooks = NULL_BUS
 
     # --- Dirichlet values ---------------------------------------------------------------------------
     def dirichlet_values(self) -> np.ndarray:
@@ -156,6 +158,9 @@ class CoupledAssembler:
             self.data[self._dir_col_pos] = 0.0
         self.data[self._dir_row_pos] = 0.0
         self.data[self._dir_diag_pos] = 1.0
+        if self.hooks.active("on_assemble"):
+            self.hooks.emit("on_assemble", F=F, J=self.J, dofmap=self.dofmap,
+                            block_norms={f: float(np.linalg.norm(F[self.dofmap.slice(f)])) for f in self.dofmap.fields})
         return F, self.J
 
     # --- terminal quantities ----------------------------------------------------------------------------
@@ -187,11 +192,14 @@ class CoupledAssembler:
 class EquilibriumPoisson:
     """Nonlinear Poisson problem in psi for prescribed quasi-Fermi potentials on Gamma (TDD 5.6 item 1)."""
 
-    def __init__(self, asm: CoupledAssembler, phi_eq: np.ndarray | float = 0.0):
+    def __init__(self, asm: CoupledAssembler, phi_n: np.ndarray | float = 0.0, phi_p: np.ndarray | float | None = None):
+        """phi_n, phi_p: prescribed quasi-Fermi potentials on Gamma (scaled); phi_p defaults to phi_n."""
         self.asm = asm
         g = asm.sheet.graph
         Ng = g.n_vertices
-        self.phi = np.broadcast_to(np.asarray(phi_eq, dtype=float), (Ng,)).copy()
+        self.phin = np.broadcast_to(np.asarray(phi_n, dtype=float), (Ng,)).copy()
+        self.phip = self.phin.copy() if phi_p is None else np.broadcast_to(np.asarray(phi_p, dtype=float), (Ng,)).copy()
+        self.dofmap = None
         Nw = asm.K.shape[0]
         verts = g.verts.astype(np.int64)
         self.pattern = P = SparsePattern(Nw, asm._K_rows, asm._K_cols)
@@ -224,7 +232,7 @@ class EquilibriumPoisson:
     def residual_jacobian(self, psi: np.ndarray, want_jac: bool = True):
         a = self.asm
         g = a.sheet.graph
-        st = a.sheet.state(psi[g.verts], self.phi, self.phi)
+        st = a.sheet.state(psi[g.verts], self.phin, self.phip)
         F, sigma, dsig = a._poisson_part(psi, st)
         self.last = {"state": st, "sigma": sigma, "reaction": F.copy()}
         F[self.dir_dofs] = psi[self.dir_dofs] - self.dirichlet_values()
@@ -239,7 +247,7 @@ class EquilibriumPoisson:
 
     def full_state(self, psi: np.ndarray) -> np.ndarray:
         """Coupled vector [psi | phi | phi] for this equilibrium solution."""
-        return np.concatenate([psi, self.phi, self.phi])
+        return np.concatenate([psi, self.phin, self.phip])
 
     def electrode_charges(self, psi: np.ndarray) -> dict:
         self.residual_jacobian(psi, want_jac=False)
