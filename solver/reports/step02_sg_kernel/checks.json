@@ -1,0 +1,182 @@
+[
+  {
+    "name": "B(x), B(-x) vs mpmath (50 digits), x in +-[1e-12, 700]",
+    "expected": 0.0,
+    "obtained": 3.0845890910558323e-16,
+    "tol": 1e-15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max rel.; values below 1e-290 (underflow) excluded"
+  },
+  {
+    "name": "B'(x), B'(-x) vs mpmath",
+    "expected": 0.0,
+    "obtained": 4.5699143022782115e-15,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max rel."
+  },
+  {
+    "name": "branch continuity at the switch points (B: 1e-4, 40; B': 0.1, 40; both signs)",
+    "expected": 0.0,
+    "obtained": 1.3926467600455672e-14,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "relative jump across one ulp"
+  },
+  {
+    "name": "identity B(-x) = B(x) + x",
+    "expected": 0.0,
+    "obtained": 1.1102230246240462e-16,
+    "tol": 1e-15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "abs/(1+|x|)"
+  },
+  {
+    "name": "identity B'(-x) = -1 - B'(x)",
+    "expected": 0.0,
+    "obtained": 5.551115123125783e-17,
+    "tol": 1e-15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "B' vs central finite differences on [-60, 60]",
+    "expected": 0.0,
+    "obtained": 2.7566998257809186e-09,
+    "tol": 1e-07,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "no overflow at x = +-800: B(-800) = 800, B'(-800) = -1, B(800) = 0",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Numba Bernoulli vs NumPy",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max abs. difference"
+  },
+  {
+    "name": "T-3 zero flux at equal quasi-Fermi potentials, electrons (1000 random edges, mixed materials and band constants)",
+    "expected": 0.0,
+    "obtained": 4.677859181035944e-15,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "|F| / (T mu max(dens_k, dens_l))"
+  },
+  {
+    "name": "T-3 zero flux at equal quasi-Fermi potentials, holes (1000 random edges, mixed materials and band constants)",
+    "expected": 0.0,
+    "obtained": 8.125980510398536e-15,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "|F| / (T mu max(dens_k, dens_l))"
+  },
+  {
+    "name": "antisymmetry F(k,l) = -F(l,k) (400 random edges)",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "rel."
+  },
+  {
+    "name": "degenerate SG = classical SG in the Boltzmann limit (eta ~ -20)",
+    "expected": 0.0,
+    "obtained": 1.7114608365884998e-09,
+    "tol": 1e-08,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max rel."
+  },
+  {
+    "name": "drift limit (n_k = n_l): F = -T mu n d",
+    "expected": 0.0,
+    "obtained": 2.6860234466737723e-16,
+    "tol": 1e-13,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "diffusion limit (d = 0): F = T mu (n_l - n_k)",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "hole diffusion limit: F = T mu (p_k - p_l) (hole current along -grad p)",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "analytic edge-flux derivatives vs central FD (2 carriers x 9 material pairs x 25 states, density-dependent mobility, 6 columns)",
+    "expected": 0.0,
+    "obtained": 2.0456963542266445e-09,
+    "tol": 1e-07,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "|FD - analytic| / max|dF|"
+  },
+  {
+    "name": "Numba edge kernel vs NumPy reference (1e6 random edges, both carriers)",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max rel."
+  },
+  {
+    "name": "Numba edge kernel throughput",
+    "expected": 0.0,
+    "obtained": 61.20138326724056,
+    "tol": 5.0,
+    "unit": "Medges/s",
+    "mode": "min",
+    "passed": true,
+    "note": "NumPy reference 3.1 Medges/s"
+  }
+]
