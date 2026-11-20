@@ -1,0 +1,55 @@
+# GRAPHEN-DD material database (TDD 7.4).  Units are given per entry.
+# Step 4: dielectric permittivities.  Step 7 adds surface-optical phonon modes, remote-phonon reference
+# mobilities and impurity planes; sheet materials are added with their models.
+#
+# Permittivity convention (TDD 4.2): eps_normal is the component along the layer normal m (out of plane,
+# "eps_perp" of the TDD), eps_inplane the component in the layer plane ("eps_par").
+# orientation: isotropic | fixed (crystal axis 'axis', 3D vector) | follow_offset_surface (conformal layers).
+
+schema: graphen_dd.materials/1
+
+dielectrics:
+  vacuum:
+    eps_normal: 1.0
+    eps_inplane: 1.0
+    orientation: isotropic
+    source: definition
+  SiO2:
+    eps_normal: 3.9
+    eps_inplane: 3.9
+    orientation: isotropic
+    source: amorphous thermal SiO2 (PS 2, D1)
+  HfO2:
+    eps_normal: 16.0
+    eps_inplane: 16.0
+    orientation: follow_offset_surface
+    source: ALD HfO2 (PS 2); TDD 7.4 alternative effective value 13.6
+  Al2O3:
+    eps_normal: 9.0
+    eps_inplane: 9.0
+    orientation: follow_offset_surface
+    source: ALD Al2O3 (TDD 3.11, D3)
+  hBN:
+    eps_normal: 3.76
+    eps_inplane: 6.9
+    orientation: follow_offset_surface
+    source: Laturia, Van de Put, Vandenberghe, npj 2D Mater. Appl. 2, 6 (2018) (TDD ref. 31)
+  WSe2:
+    eps_normal: 3.8
+    eps_inplane: 3.8
+    orientation: follow_offset_surface
+    source: problem statement value (PS 2, D2); in-plane value is a sensitivity parameter (TDD 7.4)
+  SiC:
+    # ASSUMPTION A-0402: Patrick & Choyke give 9.66 perpendicular and 10.03 parallel to the c axis; with the
+    # c axis as layer normal this is eps_normal = 10.03, eps_inplane = 9.66 (TDD 7.4 lists "9.66/10.03").
+    eps_normal: 10.03
+    eps_inplane: 9.66
+    orientation: fixed
+    axis: [0.0, 0.0, 1.0]
+    source: Patrick, Choyke, Phys. Rev. B 2, 2255 (1970) (TDD ref. 32), 4H-SiC
+  metal:
+    # Placeholder for meshed metal regions; all their vertices are Dirichlet, so the value does not matter.
+    eps_normal: 1.0
+    eps_inplane: 1.0
+    orientation: isotropic
+    source: placeholder (electrode interior)

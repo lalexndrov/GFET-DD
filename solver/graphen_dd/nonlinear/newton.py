@@ -50,6 +50,8 @@ def newton_solve(problem, u0: np.ndarray, policy: NewtonPolicy = NewtonPolicy(),
     """Solve problem.residual_jacobian(u) = 0 starting from u0."""
     solver = solver or SciPySuperLU()
     u = np.array(u0, dtype=float)
+    if hasattr(problem, "prepare"):            # impose Dirichlet values (eliminated columns are then exact)
+        u = problem.prepare(u)
     F, J = problem.residual_jacobian(u)
     nF0 = float(np.linalg.norm(F))
 

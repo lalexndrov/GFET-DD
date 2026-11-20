@@ -100,6 +100,13 @@ class SheetGraph:
                    kind_e=np.zeros(N - 1, np.int8),
                    bverts=np.array([0, N - 1], np.int32), bweight=np.ones(2), s=s, n_global=n_global)
 
+    @classmethod
+    def from_mesh_interface(cls, mesh, name: str = "gamma", mat_v=None, seg_e=None, up=None) -> "SheetGraph":
+        """2D/1D sheet graph of a tagged interface curve of a MeshModel (vertices shared with the bulk)."""
+        order = mesh.interface_polyline(name)
+        return cls.from_polyline(mesh.X[order], verts=order, n_global=mesh.n_vertices, mat_v=mat_v, seg_e=seg_e,
+                                 up=up)
+
     def check(self) -> dict:
         """Quality report (TDD MR-2): negative transmissibilities, measures, conservation of length/area."""
         return {"n_vertices": self.n_vertices, "n_edges": self.n_edges,

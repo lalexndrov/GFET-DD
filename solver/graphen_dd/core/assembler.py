@@ -1,0 +1,255 @@
+"""Coupled assembly of bulk Poisson + surface drift-diffusion on Gamma (TDD 5.4, 5.5, 5.11.5, 5.12).
+
+Unknowns u = [psi (N_Omega) | phi_n (N_Gamma) | phi_p (N_Gamma)], scaled by U_T.  Residual:
+
+    F_psi,i = (K psi)_i - lam |w_k| sigma_k [i = verts[k]] + Robin terms
+    F_n,k   = sum_l F^n_kl (+ vertex terms: contacts, recombination)
+    F_p,k   = sum_l F^p_kl (+ vertex terms)
+
+The CSR pattern (structurally symmetric, explicit diagonal) and all assembly maps are built once; the Jacobian
+is a persistent CSR object whose ``data`` is refilled by one scatter-add per evaluation.
+
+Dirichlet rows (TDD 5.11.7): electrode psi rows and ideal-contact phi rows are replaced by u - u_D; their
+Jacobian rows become unit rows and the matching columns are zeroed in all other rows (keeps the psi block
+symmetric).  This is exact once u satisfies the Dirichlet values, which ``prepare(u)`` enforces before a solve.
+The pre-replacement residuals are kept as *reactions*: electrode charges and ideal-contact currents.
+
+``EquilibriumPoisson`` solves the nonlinear Poisson equation in psi only for prescribed quasi-Fermi
+potentials (TDD 5.6 item 1) on the psi-psi sub-pattern.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import scipy.sparse as sp
+
+from graphen_dd.constants import PHI0_EV, Q_E
+from graphen_dd.core.charge import sheet_charge
+from graphen_dd.core.dofmap import DofMap
+from graphen_dd.core.pattern import ScatterPlan, SparsePattern
+from graphen_dd.core.poisson import Electrode, RobinGap
+from graphen_dd.core.scaling import Scaling
+from graphen_dd.core.sheet_dd import SheetDD
+
+
+def positions_or_absent(pattern: SparsePattern, rows, cols) -> np.ndarray:
+    """Positions of broadcast (rows, cols); -1 where a column index is negative (structurally absent)."""
+    rows, cols = np.broadcast_arrays(np.asarray(rows, dtype=np.int64), np.asarray(cols, dtype=np.int64))
+    pos = np.full(rows.shape, -1, dtype=np.int64)
+    ok = cols >= 0
+    pos[ok] = pattern.positions(rows[ok], cols[ok])
+    return pos
+
+
+class CoupledAssembler:
+    """Residual and Jacobian of the coupled mixed-dimensional problem."""
+
+    def __init__(self, K: sp.csr_array, sheet: SheetDD, electrodes: list[Electrode], V: dict[str, float],
+                 robin: list[RobinGap] = (), sigma_fixed: np.ndarray | float = 0.0, scaling: Scaling = Scaling(),
+                 Phi0: float = PHI0_EV * Q_E, dim: int = 2):
+        self.K, self.sheet, self.scaling, self.Phi0, self.dim = sp.csr_array(K), sheet, scaling, Phi0, dim
+        self.electrodes, self.robin = list(electrodes), list(robin)
+        self.V = dict(V)
+        self.sigma_fixed = sigma_fixed
+        g = sheet.graph
+        Nw, Ng, E = self.K.shape[0], g.n_vertices, g.n_edges
+        if g.n_global != Nw:
+            raise ValueError("sheet graph global ids do not match the bulk operator size")
+        self.dofmap = dm = DofMap.coupled(Nw, Ng)
+        on, op = dm.offset("phin"), dm.offset("phip")
+        verts = g.verts.astype(np.int64)
+        k, l = g.edges[:, 0].astype(np.int64), g.edges[:, 1].astype(np.int64)
+        gk, gl = verts[k], verts[l]
+        loc = np.arange(Ng, dtype=np.int64)
+        couple = bool(sheet.mobility.couples_carriers)
+        Kc = self.K.tocoo()
+        self._K_rows, self._K_cols, self._K_vals = Kc.row.astype(np.int64), Kc.col.astype(np.int64), Kc.data
+        # --- structural couplings (TDD 5.12.1) -------------------------------------------------
+        rows = [self._K_rows, verts, verts]
+        cols = [self._K_cols, on + loc, op + loc]
+        for o in (on, op):
+            rows += [o + k, o + k, o + l, o + loc, o + k]
+            cols += [gl, gk, gk, verts, o + l]
+        rows.append(on + loc)
+        cols.append(op + loc)
+        if couple:
+            rows += [on + k, on + l]
+            cols += [op + l, op + k]
+        self.pattern = P = SparsePattern(dm.n, np.concatenate(rows), np.concatenate(cols))
+        # --- scatter plan -----------------------------------------------------------------------------
+        plan = ScatterPlan(P)
+        plan.add("K", P.positions(self._K_rows, self._K_cols))
+        plan.add("sheet_charge", positions_or_absent(P, verts[:, None], np.stack([verts, on + loc, op + loc], 1)))
+        rv = np.concatenate([np.asarray(r.vertices, np.int64) for r in self.robin]) if self.robin else np.empty(0, np.int64)
+        plan.add("robin", P.positions(rv, rv))
+        absent = -np.ones(E, dtype=np.int64)
+        for car, (o_s, o_o) in (("n", (on, op)), ("p", (op, on))):
+            r = np.stack([o_s + k, o_s + l], axis=1)[:, :, None]
+            c = np.stack([gk, gl, o_s + k, o_s + l, o_o + k if couple else absent, o_o + l if couple else absent],
+                         axis=1)[:, None, :]
+            plan.add(f"edge_{car}", positions_or_absent(P, r, c))
+            plan.add(f"vertex_{car}", positions_or_absent(P, (o_s + loc)[:, None],
+                                                          np.stack([verts, on + loc, op + loc], 1)))
+        plan.freeze()
+        self.plan = plan
+        self._robin_w = np.concatenate([np.asarray(r.weights, float) for r in self.robin]) if self.robin else np.empty(0)
+        # --- Dirichlet rows -------------------------------------------------------------------------------
+        self._dir_psi = [(e, np.asarray(e.vertices, np.int64)) for e in self.electrodes]
+        self._dir_phi = [(t, v.astype(np.int64)) for t, v in sheet.dirichlet_vertices.items()]
+        dpsi = np.concatenate([v for _, v in self._dir_psi]) if self._dir_psi else np.empty(0, np.int64)
+        dphi = np.concatenate([np.concatenate([on + v, op + v]) for _, v in self._dir_phi]) if self._dir_phi \
+            else np.empty(0, np.int64)
+        self.dir_dofs = np.concatenate([dpsi, dphi]).astype(np.int64)
+        if np.unique(self.dir_dofs).size != self.dir_dofs.size:
+            raise ValueError("a vertex belongs to two Dirichlet sets")
+        self._dir_row_pos = P.row_positions(self.dir_dofs)
+        self._dir_diag_pos = P.positions(self.dir_dofs, self.dir_dofs)
+        colpos = P.col_positions(self.dir_dofs)
+        self._dir_col_pos = colpos[~np.isin(colpos, self._dir_diag_pos)]
+        self.data = P.new_data()
+        self.J = P.to_csr(self.data)
+        self.last = {}
+
+    # --- Dirichlet values ---------------------------------------------------------------------------
+    def dirichlet_values(self) -> np.ndarray:
+        vals = [np.full(v.size, e.psi_scaled(self.V[e.terminal], self.scaling, self.Phi0)) for e, v in self._dir_psi]
+        vals += [np.full(2 * v.size, self.V[t]) for t, v in self._dir_phi]
+        return np.concatenate(vals) if vals else np.empty(0)
+
+    def prepare(self, u: np.ndarray) -> np.ndarray:
+        """Return a copy of u with all Dirichlet values imposed."""
+        u = np.array(u, dtype=float)
+        u[self.dir_dofs] = self.dirichlet_values()
+        return u
+
+    # --- residual / Jacobian ------------------------------------------------------------------------
+    def _poisson_part(self, psi, state):
+        g = self.sheet.graph
+        lam = self.scaling.lam
+        sigma, dsig = sheet_charge(state, self.sigma_fixed)
+        F_psi = self.K @ psi
+        F_psi[g.verts] -= lam * g.area * sigma
+        for r in self.robin:
+            v = np.asarray(r.vertices, np.int64)
+            psim = self.V[r.terminal] + (self.Phi0 - r.work_function) / self.scaling.kT
+            F_psi[v] += np.asarray(r.weights) * (psi[v] - psim)
+        return F_psi, sigma, dsig
+
+    def residual_jacobian(self, u: np.ndarray, want_jac: bool = True, eliminate: bool = True):
+        dm, sh = self.dofmap, self.sheet
+        g = sh.graph
+        psi, phin, phip = u[dm.slice("psi")], u[dm.slice("phin")], u[dm.slice("phip")]
+        ev = sh.evaluate(psi[g.verts], phin, phip, self.V)
+        F_psi, sigma, dsig = self._poisson_part(psi, ev.state)
+        Fn, Fp = sh.divergence(ev)
+        F = np.concatenate([F_psi, Fn, Fp])
+        self.last = {"eval": ev, "sigma": sigma, "reaction": F.copy()}
+        F[self.dir_dofs] = u[self.dir_dofs] - self.dirichlet_values()
+        if not want_jac:
+            return F, None
+        lam = self.scaling.lam
+        vals = {"K": self._K_vals, "sheet_charge": -lam * g.area[:, None] * dsig, "robin": self._robin_w,
+                "edge_n": np.stack([ev.dFn_e, -ev.dFn_e], axis=1), "edge_p": np.stack([ev.dFp_e, -ev.dFp_e], axis=1),
+                "vertex_n": ev.dFn_v, "vertex_p": ev.dFp_v}
+        self.plan.assemble(vals, out=self.data)
+        if eliminate:
+            self.data[self._dir_col_pos] = 0.0
+        self.data[self._dir_row_pos] = 0.0
+        self.data[self._dir_diag_pos] = 1.0
+        return F, self.J
+
+    # --- terminal quantities ----------------------------------------------------------------------------
+    def terminal_quantities(self, u: np.ndarray) -> dict:
+        """Electrode charges (scaled reactions incl. Robin metal charge), contact currents, total sheet charge.
+
+        Charges are in units of eps0 U_T L0^(d-2) (multiply by ``charge_scale`` for C/m in 2D); currents in the
+        flux scale (2D: J0, A/m).
+        """
+        self.residual_jacobian(u, want_jac=False)
+        r = self.last["reaction"]
+        dm, g = self.dofmap, self.sheet.graph
+        psi = u[dm.slice("psi")]
+        Q = {}
+        for e, v in self._dir_psi:
+            Q[e.terminal] = Q.get(e.terminal, 0.0) + float(np.sum(r[v]))
+        for rb in self.robin:
+            v = np.asarray(rb.vertices, np.int64)
+            psim = self.V[rb.terminal] + (self.Phi0 - rb.work_function) / self.scaling.kT
+            Q[rb.terminal] = Q.get(rb.terminal, 0.0) + float(np.sum(np.asarray(rb.weights) * (psim - psi[v])))
+        I = dict(self.last["eval"].contact_current)
+        on, op = dm.offset("phin"), dm.offset("phip")
+        for t, v in self._dir_phi:
+            I[t] = float(np.sum(r[on + v]) + np.sum(r[op + v]))
+        Qs = float(self.scaling.lam * np.sum(g.area * self.last["sigma"]))
+        return {"charge": Q, "current": I, "sheet_charge": Qs}
+
+
+class EquilibriumPoisson:
+    """Nonlinear Poisson problem in psi for prescribed quasi-Fermi potentials on Gamma (TDD 5.6 item 1)."""
+
+    def __init__(self, asm: CoupledAssembler, phi_eq: np.ndarray | float = 0.0):
+        self.asm = asm
+        g = asm.sheet.graph
+        Ng = g.n_vertices
+        self.phi = np.broadcast_to(np.asarray(phi_eq, dtype=float), (Ng,)).copy()
+        Nw = asm.K.shape[0]
+        verts = g.verts.astype(np.int64)
+        self.pattern = P = SparsePattern(Nw, asm._K_rows, asm._K_cols)
+        plan = ScatterPlan(P)
+        plan.add("K", P.positions(asm._K_rows, asm._K_cols))
+        plan.add("cq", P.positions(verts, verts))
+        rv = np.concatenate([np.asarray(r.vertices, np.int64) for r in asm.robin]) if asm.robin else np.empty(0, np.int64)
+        plan.add("robin", P.positions(rv, rv))
+        plan.freeze()
+        self.plan = plan
+        self.dir_dofs = np.concatenate([v for _, v in asm._dir_psi]) if asm._dir_psi else np.empty(0, np.int64)
+        self._row_pos = P.row_positions(self.dir_dofs)
+        self._diag_pos = P.positions(self.dir_dofs, self.dir_dofs)
+        cp = P.col_positions(self.dir_dofs)
+        self._col_pos = cp[~np.isin(cp, self._diag_pos)]
+        self.data = P.new_data()
+        self.J = P.to_csr(self.data)
+        self.last = {}
+
+    def dirichlet_values(self) -> np.ndarray:
+        a = self.asm
+        vals = [np.full(v.size, e.psi_scaled(a.V[e.terminal], a.scaling, a.Phi0)) for e, v in a._dir_psi]
+        return np.concatenate(vals) if vals else np.empty(0)
+
+    def prepare(self, psi: np.ndarray) -> np.ndarray:
+        psi = np.array(psi, dtype=float)
+        psi[self.dir_dofs] = self.dirichlet_values()
+        return psi
+
+    def residual_jacobian(self, psi: np.ndarray, want_jac: bool = True):
+        a = self.asm
+        g = a.sheet.graph
+        st = a.sheet.state(psi[g.verts], self.phi, self.phi)
+        F, sigma, dsig = a._poisson_part(psi, st)
+        self.last = {"state": st, "sigma": sigma, "reaction": F.copy()}
+        F[self.dir_dofs] = psi[self.dir_dofs] - self.dirichlet_values()
+        if not want_jac:
+            return F, None
+        self.plan.assemble({"K": a._K_vals, "cq": -a.scaling.lam * g.area * dsig[:, 0], "robin": a._robin_w},
+                           out=self.data)
+        self.data[self._col_pos] = 0.0
+        self.data[self._row_pos] = 0.0
+        self.data[self._diag_pos] = 1.0
+        return F, self.J
+
+    def full_state(self, psi: np.ndarray) -> np.ndarray:
+        """Coupled vector [psi | phi | phi] for this equilibrium solution."""
+        return np.concatenate([psi, self.phi, self.phi])
+
+    def electrode_charges(self, psi: np.ndarray) -> dict:
+        self.residual_jacobian(psi, want_jac=False)
+        r = self.last["reaction"]
+        Q = {}
+        for e, v in self.asm._dir_psi:
+            Q[e.terminal] = Q.get(e.terminal, 0.0) + float(np.sum(r[v]))
+        a = self.asm
+        for rb in a.robin:
+            v = np.asarray(rb.vertices, np.int64)
+            psim = a.V[rb.terminal] + (a.Phi0 - rb.work_function) / a.scaling.kT
+            Q[rb.terminal] = Q.get(rb.terminal, 0.0) + float(np.sum(np.asarray(rb.weights) * (psim - psi[v])))
+        return Q
