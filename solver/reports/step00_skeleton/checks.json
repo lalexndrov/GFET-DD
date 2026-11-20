@@ -1,0 +1,602 @@
+[
+  {
+    "name": "k_B T",
+    "expected": 25.85,
+    "obtained": 25.851999786435535,
+    "tol": 0.00019342359767891682,
+    "unit": "meV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "U_T",
+    "expected": 25.85,
+    "obtained": 25.851999786435535,
+    "tol": 0.00019342359767891682,
+    "unit": "mV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "hbar v_F (v_F = 1e6 m/s)",
+    "expected": 6.582e-08,
+    "obtained": 6.582119569509067e-08,
+    "tol": 7.596475235490733e-05,
+    "unit": "eV cm",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "N_g = (2/pi)(kT/hbar v_F)^2",
+    "expected": 98200000000.0,
+    "obtained": 98205740707.89421,
+    "tol": 0.0005091649694501018,
+    "unit": "cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "n_i graphene (clean) = N_g pi^2/12",
+    "expected": 80800000000.0,
+    "obtained": 80770984225.23941,
+    "tol": 0.0006188118811881188,
+    "unit": "cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_q,min (clean, 300 K)",
+    "expected": 0.844,
+    "obtained": 0.8437398907830636,
+    "tol": 0.0005924170616113745,
+    "unit": "uF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "E_F(T=0) at n = 5e11 cm^-2",
+    "expected": 82.0,
+    "obtained": 82.49463509966728,
+    "tol": 0.006097560975609756,
+    "unit": "meV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_q(T=0) at n = 5e11 cm^-2",
+    "expected": 1.94,
+    "obtained": 1.9421585804510844,
+    "tol": 0.002577319587628866,
+    "unit": "uF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "E_F(T=0) at n = 1e12 cm^-2",
+    "expected": 117.0,
+    "obtained": 116.66503178096903,
+    "tol": 0.004273504273504274,
+    "unit": "meV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_q(T=0) at n = 1e12 cm^-2",
+    "expected": 2.75,
+    "obtained": 2.7466270047532015,
+    "tol": 0.0018181818181818182,
+    "unit": "uF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "E_F(T=0) at n = 5e12 cm^-2",
+    "expected": 261.0,
+    "obtained": 260.8709416594201,
+    "tol": 0.0019157088122605363,
+    "unit": "meV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_q(T=0) at n = 5e12 cm^-2",
+    "expected": 6.14,
+    "obtained": 6.141644691464797,
+    "tol": 0.0008143322475570033,
+    "unit": "uF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "E_F(T=0) at n = 1e13 cm^-2",
+    "expected": 369.0,
+    "obtained": 368.92722372379234,
+    "tol": 0.0013550135501355014,
+    "unit": "meV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_q(T=0) at n = 1e13 cm^-2",
+    "expected": 8.69,
+    "obtained": 8.685597217946238,
+    "tol": 0.0005753739930955121,
+    "unit": "uF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_ox(EOT = 4.3 nm)",
+    "expected": 803.0,
+    "obtained": 803.0542434865115,
+    "tol": 0.0006226650062266501,
+    "unit": "nF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "charge at 1 V overdrive, C_ox * 1 V / e",
+    "expected": 5000000000000.0,
+    "obtained": 5012270348005.286,
+    "tol": 0.01,
+    "unit": "cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "EOT(15 nm HfO2, eps 16)",
+    "expected": 3.66,
+    "obtained": 3.6562500000000004,
+    "tol": 0.001366120218579235,
+    "unit": "nm",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C(15 nm HfO2, eps 16)",
+    "expected": 944.0,
+    "obtained": 944.4467000319999,
+    "tol": 0.0005296610169491525,
+    "unit": "nF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "EOT for Meric C_e = 762 nF/cm^2",
+    "expected": 4.53,
+    "obtained": 4.531670927811024,
+    "tol": 0.0011037527593818985,
+    "unit": "nm",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "HfO2 thickness for EOT 4.3 nm (D1)",
+    "expected": 17.64,
+    "obtained": 17.641025641025642,
+    "tol": 0.0002834467120181406,
+    "unit": "nm",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "HfO2 over 2 nm WSe2 for EOT 4.3 nm (D2)",
+    "expected": 9.22,
+    "obtained": 9.219973009446692,
+    "tol": 0.0005422993492407809,
+    "unit": "nm",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_back (300 nm SiO2)",
+    "expected": 11.5,
+    "obtained": 11.510444156639998,
+    "tol": 0.004347826086956522,
+    "unit": "nF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_back (285 nm SiO2)",
+    "expected": 12.1,
+    "obtained": 12.116257006989473,
+    "tol": 0.004132231404958678,
+    "unit": "nF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "C_back (300 nm SiC, eps 9.7)",
+    "expected": 28.6,
+    "obtained": 28.628540594719993,
+    "tol": 0.0017482517482517483,
+    "unit": "nF/cm^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "SEG DOS (m* = 0.25 m0, g_v = 1)",
+    "expected": 104000000000000.0,
+    "obtained": 104432867556684.84,
+    "tol": 0.004807692307692308,
+    "unit": "eV^-1 cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "SEG N_c = N_v",
+    "expected": 2700000000000.0,
+    "obtained": 2699798469772.267,
+    "tol": 0.018518518518518517,
+    "unit": "cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "SEG n_i (E_g = 0.6 eV)",
+    "expected": 25000000.0,
+    "obtained": 24635033.74548213,
+    "tol": 0.02,
+    "unit": "cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "ideal SS = ln10 kT/e",
+    "expected": 59.5,
+    "obtained": 59.52642933233172,
+    "tol": 0.0008403361344537816,
+    "unit": "mV/dec",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "D1 access R_sh (n0 = 5e11, mu = 1200)",
+    "expected": 10.4,
+    "obtained": 10.402515124101273,
+    "tol": 0.004807692307692308,
+    "unit": "kohm/sq",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "D2 access R_sh (p = 1e13, mu = 17000)",
+    "expected": 36.7,
+    "obtained": 36.7147592615339,
+    "tol": 0.0013623978201634877,
+    "unit": "ohm/sq",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "QFSG access R_sh (p = 5e12, mu = 3000)",
+    "expected": 416.0,
+    "obtained": 416.10060496405083,
+    "tol": 0.001201923076923077,
+    "unit": "ohm/sq",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "D2 Delta E_F at p = 1e13",
+    "expected": 0.369,
+    "obtained": 0.36892722372379233,
+    "tol": 0.0013550135501355014,
+    "unit": "eV",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "D2 drop across 2 nm WSe2 (eps 3.8) at p = 1e13",
+    "expected": 0.95,
+    "obtained": 0.9523751673540961,
+    "tol": 0.005263157894736843,
+    "unit": "V",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '803 nF/cm^2'",
+    "expected": 0.00803,
+    "obtained": 0.00803,
+    "tol": 1e-12,
+    "unit": "F/m^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '500 ohm*um'",
+    "expected": 0.0005,
+    "obtained": 0.0005,
+    "tol": 1e-12,
+    "unit": "ohm m",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '1e13 cm^-2'",
+    "expected": 1e+17,
+    "obtained": 1e+17,
+    "tol": 1e-12,
+    "unit": "m^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '17000 cm^2/(V*s)'",
+    "expected": 1.7,
+    "obtained": 1.7000000000000002,
+    "tol": 1e-12,
+    "unit": "m^2/(V s)",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '82 meV'",
+    "expected": 1.31378483988e-20,
+    "obtained": 1.3137848398799998e-20,
+    "tol": 1e-12,
+    "unit": "J",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '5e-7 ohm*cm^2'",
+    "expected": 5e-11,
+    "obtained": 5e-11,
+    "tol": 1e-12,
+    "unit": "ohm m^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '1 ps'",
+    "expected": 1e-12,
+    "obtained": 1e-12,
+    "tol": 1e-12,
+    "unit": "s",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '0.25 m0'",
+    "expected": 2.277345925375e-31,
+    "obtained": 2.277345925375e-31,
+    "tol": 1e-12,
+    "unit": "kg",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '1.0 um'",
+    "expected": 1e-06,
+    "obtained": 1e-06,
+    "tol": 1e-12,
+    "unit": "m",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '1 mA/um'",
+    "expected": 1000.0,
+    "obtained": 1000.0000000000001,
+    "tol": 1e-12,
+    "unit": "A/m",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '10 deg'",
+    "expected": 0.17453292519943295,
+    "obtained": 0.17453292519943295,
+    "tol": 1e-12,
+    "unit": "rad",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '300 K'",
+    "expected": 300.0,
+    "obtained": 300.0,
+    "tol": 1e-12,
+    "unit": "K",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '1e14 eV^-1 cm^-2'",
+    "expected": 6.241509074460763e+36,
+    "obtained": 6.241509074460763e+36,
+    "tol": 1e-12,
+    "unit": "J^-1 m^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parse '2.9 uF/cm^2'",
+    "expected": 0.029,
+    "obtained": 0.028999999999999995,
+    "tol": 1e-12,
+    "unit": "F/m^2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "unit round trips (17 units x 5 values), max rel. error",
+    "expected": 0.0,
+    "obtained": 1.4802973661668753e-16,
+    "tol": 1e-15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "incompatible conversion nF/cm^2 -> ohm raises",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "format_quantity(8.03e-3, 'nF/cm^2') = '803 nF/cm^2'",
+    "expected": "803 nF/cm^2",
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "scaled Poisson coefficient lam = e N0 L0/(eps0 U_T)",
+    "expected": 6.999508037957538,
+    "obtained": 6.9995080957807705,
+    "tol": 0.0001,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": "hand value with U_T = 25.852 mV"
+  },
+  {
+    "name": "current scale J0 = e mu0 N0 U_T / L0",
+    "expected": 4141.9470342168,
+    "obtained": 4141.947000000001,
+    "tol": 0.0001,
+    "unit": "A/m",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "J0 in mA/um",
+    "expected": 4.1419470342168,
+    "obtained": 4.141947000000001,
+    "tol": 0.0001,
+    "unit": "mA/um",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "time scale t0 = L0^2/(mu0 U_T)",
+    "expected": 3.8681726752282223e-16,
+    "obtained": 3.8681727071833604e-16,
+    "tol": 0.0001,
+    "unit": "s",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "tau_r = 1 ps in scaled units",
+    "expected": 2585.2,
+    "obtained": 2585.1999786435535,
+    "tol": 0.0001,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "lam * C_q,min / C0 (Poisson diagonal from C_q) is O(1)",
+    "expected": 1.0,
+    "obtained": 0.9529274831547125,
+    "tol": 0.9,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": "order-of-magnitude check"
+  },
+  {
+    "name": "Poisson row scale x lam = sheet-charge term scale (dim 2)",
+    "expected": 1.602176634e-12,
+    "obtained": 1.602176634e-12,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Poisson row scale x lam = sheet-charge term scale (dim 3)",
+    "expected": 1.602176634e-21,
+    "obtained": 1.602176634e-21,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parallel_map in-process equals list comprehension",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "parallel_map on 2 MPI ranks equals serial result (2 ranks reported)",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  }
+]

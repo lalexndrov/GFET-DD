@@ -1,0 +1,30 @@
+# Minimal build metadata so that the solver can be installed in editable mode (pip install -e solver).
+# Dependency lists are added at the end of the project (see ../LIBRARIES.md and reports/deviations.md DEV-001).
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graphen-dd"
+version = "0.0.1"
+description = "Mixed-dimensional drift-diffusion TCAD solver for monolayer-graphene transistors (isothermal, T = 300 K)"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["graphen_dd*"]
+
+[tool.pytest.ini_options]
+# Every test carries one step marker (stepNN) and one category marker (TDD 13.1 rule 4).
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "core: core solver tests (run on every commit)",
+    "physics: physics-model tests (run on every commit)",
+    "threeD: 3D/2D path tests (nightly)",
+    "workflow: workflow-phase tests",
+    "benchmark: benchmark campaign tests (weekly)",
+    "slow: tests running longer than 60 s",
+    "mpi: tests that launch an MPI job (skipped if no mpiexec is found)",
+    "step00", "step01", "step02", "step03", "step04", "step05", "step06", "step07",
+    "step08", "step09", "step10", "step11", "step12", "step13",
+]
