@@ -18,6 +18,8 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -47,6 +49,18 @@ def _fmt(v: Any) -> str:
             return f"{v:.6g}"
         return f"{v:.4e}"
     return str(v)
+
+
+def _replace_with_retry(src: Path, dst: Path, attempts: int = 10, delay: float = 0.5) -> None:
+    """os.replace with retries: on Windows a viewer, indexer or antivirus may briefly lock the target."""
+    for i in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except OSError:
+            if i == attempts - 1:
+                raise
+            time.sleep(delay)
 
 
 def _cell(v: Any) -> str:
@@ -115,7 +129,9 @@ class StepReport:
                     dpi: int = 150) -> Path:
         """Save a matplotlib figure and (optionally) its plotted data as CSV with the same stem."""
         path = self.dir / filename
-        fig.savefig(path, dpi=dpi, bbox_inches="tight")
+        tmp = path.with_name(path.stem + ".tmp" + path.suffix)
+        fig.savefig(tmp, dpi=dpi, bbox_inches="tight")
+        _replace_with_retry(tmp, path)
         self.figures.append((filename, caption))
         if data is not None:
             self.save_csv(Path(filename).with_suffix(".csv").name, data, register=False)
