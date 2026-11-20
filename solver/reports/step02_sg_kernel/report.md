@@ -36,7 +36,7 @@ Edge kernel of the surface finite-volume scheme on Gamma: Bernoulli pair with ov
 | hole diffusion limit: F = T mu (p_k - p_l) (hole current along -grad p) | 0 | 0 | <= 1e-14 |  | PASS |
 | analytic edge-flux derivatives vs central FD (2 carriers x 9 material pairs x 25 states, density-dependent mobility, 6 columns) (|FD - analytic| / max|dF|) | 0 | 2.0457e-09 | <= 1e-07 |  | PASS |
 | Numba edge kernel vs NumPy reference (1e6 random edges, both carriers) (max rel.) | 0 | 0 | <= 1e-12 |  | PASS |
-| Numba edge kernel throughput (NumPy reference 3.1 Medges/s) | 0 | 61.2014 | >= 5 | Medges/s | PASS |
+| Numba edge kernel throughput (NumPy reference 3.0 Medges/s) | 0 | 56.4573 | >= 5 | Medges/s | PASS |
 
 ## Figures
 
@@ -84,7 +84,7 @@ python -m graphen_dd.devtools.make_report step02
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "d38c2120cc8b",
+    "sha": "fb3c14b4188d",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -105,6 +105,6 @@ python -m graphen_dd.devtools.make_report step02
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
     "ranks": 1
   },
-  "timestamp_utc": "2026-11-20 20:07:41"
+  "timestamp_utc": "2026-11-20 20:26:38"
 }
 ```

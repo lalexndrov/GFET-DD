@@ -89,8 +89,12 @@ class StepReport:
     tests: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        from graphen_dd.parallel.mpi import is_root
+
         self.dir = REPORTS_DIR / f"step{self.step:02d}_{self.name}"
-        self.dir.mkdir(parents=True, exist_ok=True)
+        self.root = is_root()            # under MPI only rank 0 writes files; other ranks keep metadata only
+        if self.root:
+            self.dir.mkdir(parents=True, exist_ok=True)
 
     # --- content -------------------------------------------------------------------
     def add_input(self, key: str, value: Any) -> None:
@@ -129,10 +133,12 @@ class StepReport:
                     dpi: int = 150) -> Path:
         """Save a matplotlib figure and (optionally) its plotted data as CSV with the same stem."""
         path = self.dir / filename
+        self.figures.append((filename, caption))
+        if not self.root:
+            return path
         tmp = path.with_name(path.stem + ".tmp" + path.suffix)
         fig.savefig(tmp, dpi=dpi, bbox_inches="tight")
         _replace_with_retry(tmp, path)
-        self.figures.append((filename, caption))
         if data is not None:
             self.save_csv(Path(filename).with_suffix(".csv").name, data, register=False)
         return path
@@ -141,29 +147,33 @@ class StepReport:
                  description: str = "") -> Path:
         """Write equal-length columns (lists/arrays) to CSV; header = column names (with units)."""
         path = self.dir / filename
+        if register:
+            self.files.append((filename, description))
+        if not self.root:
+            return path
         names = list(columns)
         cols = [list(columns[k]) if hasattr(columns[k], "__len__") and not isinstance(columns[k], str)
                 else [columns[k]] for k in names]
         nrow = max(len(c) for c in cols)
         with path.open("w", newline="", encoding="utf-8") as fh:
-            w = csv.writer(fh)
+            w = csv.writer(fh, lineterminator="\n")
             w.writerow(names)
             for i in range(nrow):
                 w.writerow([_cell(c[i]) if i < len(c) else "" for c in cols])
-        if register:
-            self.files.append((filename, description))
         return path
 
     def save_json(self, filename: str, obj: Any, description: str = "") -> Path:
         path = self.dir / filename
-        path.write_text(json.dumps(obj, indent=2, default=_fmt), encoding="utf-8")
         self.files.append((filename, description))
+        if self.root:
+            path.write_text(json.dumps(obj, indent=2, default=_fmt), encoding="utf-8", newline="\n")
         return path
 
     def save_text(self, filename: str, text: str, description: str = "") -> Path:
         path = self.dir / filename
-        path.write_text(text, encoding="utf-8")
         self.files.append((filename, description))
+        if self.root:
+            path.write_text(text, encoding="utf-8", newline="\n")
         return path
 
     def checks_markdown(self) -> str:
@@ -187,7 +197,9 @@ class StepReport:
 
     # --- output --------------------------------------------------------------------
     def finalize(self, command: str | None = None) -> Path:
-        """Write report.md and checks.json; update reports/index.md.  Returns the report path."""
+        """Write report.md and checks.json; update reports/index.md (rank 0 only).  Returns the report path."""
+        if not self.root:
+            return self.dir / "report.md"
         prov = provenance.collect()
         command = command or f"python -m graphen_dd.devtools.make_report step{self.step:02d}"
         n_pass = sum(c.passed for c in self.checks)
@@ -218,9 +230,9 @@ class StepReport:
         md += ["", "## Regenerate", "", "```", command, "```", "",
                "## Provenance", "", "```json", json.dumps(prov, indent=2), "```", ""]
         path = self.dir / "report.md"
-        path.write_text("\n".join(md), encoding="utf-8")
+        path.write_text("\n".join(md), encoding="utf-8", newline="\n")
         (self.dir / "checks.json").write_text(json.dumps(
-            [c.__dict__ for c in self.checks], indent=2, default=_fmt), encoding="utf-8")
+            [c.__dict__ for c in self.checks], indent=2, default=_fmt), encoding="utf-8", newline="\n")
         self._update_index(status, n_pass, prov)
         return path
 
@@ -242,4 +254,4 @@ class StepReport:
                                     f"{status} | {n_pass}/{len(self.checks)} | {arts} | {sha} | "
                                     f"{prov['timestamp_utc']} |")
         body = [rows[k] for k in sorted(rows)]
-        index.write_text("\n".join(header + body) + "\n", encoding="utf-8")
+        index.write_text("\n".join(header + body) + "\n", encoding="utf-8", newline="\n")

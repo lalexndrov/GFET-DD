@@ -1,0 +1,162 @@
+[
+  {
+    "name": "Ohm's law, degenerate sheet (eta_n = 5), ideal contacts: I = e(n mu_n + p mu_p) V W / L",
+    "expected": 2.225605555847355e-05,
+    "obtained": 2.2256055558472833e-05,
+    "tol": 1e-08,
+    "unit": "A",
+    "mode": "rel",
+    "passed": true,
+    "note": "V = 0.1 V, Newton 6 it. from a perturbed start"
+  },
+  {
+    "name": "current conservation |I_S + I_D| / |I_D|, ideal contacts",
+    "expected": 0.0,
+    "obtained": 4.132344937849026e-14,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "edge current constant along the sheet, ideal contacts",
+    "expected": 0.0,
+    "obtained": 3.825647461992921e-14,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Ohm's law, degenerate sheet (eta_n = 5), lumped contacts: I = V / (R_sheet + 2 R_C)",
+    "expected": 1.820446067624745e-05,
+    "obtained": 1.8204460676247485e-05,
+    "tol": 1e-08,
+    "unit": "A",
+    "mode": "rel",
+    "passed": true,
+    "note": "V = 0.1 V, Newton 9 it. from a perturbed start"
+  },
+  {
+    "name": "current conservation |I_S + I_D| / |I_D|, lumped contacts",
+    "expected": 0.0,
+    "obtained": 5.920361628614415e-16,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "edge current constant along the sheet, lumped contacts",
+    "expected": 0.0,
+    "obtained": 4.93363469051201e-14,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "observed order of the terminal current (non-linear psi, degenerate statistics)",
+    "expected": 2.0,
+    "obtained": 2.0001372404023323,
+    "tol": 0.1,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "fit over h = 25 ... 1.56 nm vs. reference N = 40961"
+  },
+  {
+    "name": "all mesh-ladder Newton solves converged",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "analytic Jacobian vs central FD (both contact kinds, random states)",
+    "expected": 0.0,
+    "obtained": 1.0029553106850286e-09,
+    "tol": 1e-07,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max abs. difference / max |J|"
+  },
+  {
+    "name": "nnz of the pattern = 2(3N - 2) + 2N (two tridiagonal blocks + n-p diagonals)",
+    "expected": 164,
+    "obtained": 164,
+    "tol": 0,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "bandwidth of the phi_n block (arc-length numbering)",
+    "expected": 1,
+    "obtained": 1,
+    "tol": 0,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "pattern structurally symmetric",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "scatter-map assembly vs COO reference assembly",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-14,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Jacobian object persistent across evaluations (same data buffer)",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Newton converged at every ramp step 0.1 -> 0.5 V",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": "iterations per step [9, 7, 6, 5, 5]"
+  },
+  {
+    "name": "quadratic convergence: q = ln(r_k+1/r_k)/ln(r_k/r_k-1) of the last reductions above round-off",
+    "expected": 2.0,
+    "obtained": 2.1769553495495555,
+    "tol": 0.5,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  }
+]
