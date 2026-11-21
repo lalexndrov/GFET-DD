@@ -37,10 +37,10 @@ Normal-distance probe of the bulk mesh along +-n from every Gamma edge midpoint 
 | T-14 D3: AlOx impurity plane at d = 0 | 0 | -0 | abs 1e-12 | m | PASS |
 | coupled Jacobian with split edge mobility (n_bar, F chain rule) vs central FD (max |dJ|/max|J|, 1 environment groups, ballistic on) | 0 | 5.0292e-10 | <= 1e-07 |  | PASS |
 | DEV-005: calibrated v_sat(1e13 cm^-2) independent of the Omega_eff rule (single-mode SO stack: the rule only rescales v_sat; not identifiable from D1) | 31648.8 | 31750.6 | rel 0.02 | m/s | PASS |
-| T-4 DD (channel, lumped R_s, tau_r = 1 fs) vs closed form, all curves, V_sd <= 2 V (max rel.) | 0 | 0.0106092 | <= 0.02 |  | PASS |
-| T-4 DD (channel) vs closed form, V_gs <= -1.5 V, full range (max rel.) | 0 | 0.00771798 | <= 0.02 |  | PASS |
-| T-4 DD (full device, 1 um access, lumped R_C) vs closed form, V_gs <= -1.5 V (V_gs = 0: 0.055) | 0 | 0.00886935 | <= 0.02 |  | PASS |
-| T-4 DD (full device) vs digitised Fig. 4a, V_gs <= -1.5 V (max |dI| / I_max per curve) | 0 | 0.0625737 | <= 0.15 |  | PASS |
+| T-4 DD (channel, lumped R_s, tau_r = 1 fs) vs closed form, all curves, V_sd <= 2 V (max rel.) | 0 | 0.0106096 | <= 0.02 |  | PASS |
+| T-4 DD (channel) vs closed form, V_gs <= -1.5 V, full range (max rel.) | 0 | 0.00771824 | <= 0.02 |  | PASS |
+| T-4 DD (full device, 1 um access, lumped R_C) vs closed form, V_gs <= -1.5 V (V_gs = 0: 0.055) | 0 | 0.00886889 | <= 0.02 |  | PASS |
+| T-4 DD (full device) vs digitised Fig. 4a, V_gs <= -1.5 V (max |dI| / I_max per curve) | 0 | 0.0625734 | <= 0.15 |  | PASS |
 | T-4 DD (full device) vs Fig. 4a, V_gs = 0 (not worse than Meric's own model) (Meric model: 0.212) | 0.211778 | 0.154348 | <= 0.211778 |  | PASS |
 
 ## Figures
@@ -70,7 +70,7 @@ Normal-distance probe of the bulk mesh along +-n from every Gamma edge midpoint 
 
 ## Assumptions introduced in this step
 
-- A-0801: the split mobility is evaluated per Gamma edge with the environment probed at the edge midpoint along the edge normal (oriented to the gate side); n_bar = (n_k + n_l)/2 per carrier, F = sqrt((dphi/h)^2 + F_min^2), F_min = 1e-3 U_T/h; edges are grouped by (material, environment, ballistic segment length).
+- A-0801: the split mobility is evaluated per Gamma edge with the environment probed at the edge midpoint along the edge normal (oriented to the gate side); n_bar = (n_k + n_l)/2 per carrier, F = sqrt((dphi/h)^2 + F_min^2), F_min = 1e-3 U_T / 1 um (DEV-010); edges are grouped by (material, environment, ballistic segment length).
 - A-0802: contact conductance shares use a vertex mobility equal to the low-field edge mobility at 1e12 cm^-2, averaged over the adjacent edges (constant in the Newton iteration).
 - A-0803: D1-CAL access regions are linear resistors (v_sat -> inf), matching Meric's lumped linear R_s; with the uncalibrated Dorgan v_sat in the access regions the full-device current drops by up to 13 % at 3 V.
 - A-0804: D1-CAL electrostatics: eps_eff(HfO2) = C_e t_ox / eps0 = 12.9; ungated Dirac point at V_bg = 2.7 V by a uniform fixed sheet charge; the top-gate Dirac point is V0_top + dV0 at V_bg = 0 (gate work function); constant mu0 (Meric fit 550 cm^2/Vs) with Caughey-Thomas beta = 1 and v_sat(n) of the Dorgan form scaled by a calibrated prefactor.
@@ -102,7 +102,7 @@ python -m graphen_dd.devtools.make_report step08
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "52a3e7c0f8ad",
+    "sha": "9900c53be62e",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -115,14 +115,15 @@ python -m graphen_dd.devtools.make_report step08
     "sympy": "1.14.0",
     "pyyaml": "6.0.3",
     "mpi4py": "4.1.2",
-    "h5py": "not installed",
-    "meshio": "not installed",
-    "pydantic": "not installed"
+    "h5py": "3.16.0",
+    "meshio": "5.3.5",
+    "pydantic": "2.14.4",
+    "gmsh": "4.15.2"
   },
   "mpi": {
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
-    "ranks": 4
+    "ranks": 1
   },
-  "timestamp_utc": "2026-11-21 16:17:16"
+  "timestamp_utc": "2026-11-21 20:50:03"
 }
 ```

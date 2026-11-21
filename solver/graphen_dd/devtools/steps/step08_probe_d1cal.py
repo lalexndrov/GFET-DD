@@ -177,7 +177,7 @@ def run() -> StepReport | None:
     rep.assumptions += [
         "A-0801: the split mobility is evaluated per Gamma edge with the environment probed at the edge midpoint "
         "along the edge normal (oriented to the gate side); n_bar = (n_k + n_l)/2 per carrier, F = sqrt((dphi/h)^2 + "
-        "F_min^2), F_min = 1e-3 U_T/h; edges are grouped by (material, environment, ballistic segment length).",
+        "F_min^2), F_min = 1e-3 U_T / 1 um (DEV-010); edges are grouped by (material, environment, ballistic segment length).",
         "A-0802: contact conductance shares use a vertex mobility equal to the low-field edge mobility at 1e12 cm^-2, "
         "averaged over the adjacent edges (constant in the Newton iteration).",
         "A-0803: D1-CAL access regions are linear resistors (v_sat -> inf), matching Meric's lumped linear R_s; with the "

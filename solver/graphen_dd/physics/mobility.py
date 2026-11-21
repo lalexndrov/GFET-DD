@@ -52,19 +52,23 @@ class SplitEdgeMobility:
     edge_envs  : ScatteringEnvironment per edge (from the normal-distance probe at the edge midpoints)
     ballistic  : if True, the ballistic term uses the length of the edge's segment (contiguous edges with the same
                  seg_e id), TDD 4.6 item 4
-    Each carrier uses its own edge density n_bar = (n_k + n_l)/2 and driving force F = sqrt((dphi/h)^2 + F_min^2),
-    F_min = 1e-3 U_T/h (TDD 5.11.6); the mobility does not depend on the other carrier (couples_carriers = False).
+    Each carrier uses its own edge density n_bar = (n_k + n_l)/2 and driving force F = sqrt((dphi/h)^2 + F_min^2)
+    with a mesh-independent F_min (default 1e-3 U_T / 1 um = 25.9 V/m; DEV-010: the TDD 5.11.6 value 1e-3 U_T/h grows
+    as 1/h and saturates the velocity artificially on fine meshes); the mobility does not depend on the other carrier
+    (couples_carriers = False).
     """
 
     couples_carriers = False
 
     def __init__(self, graph, transports, edge_envs, scaling, ballistic: bool = False,
-                 vertex_density_cm2: float = 1e12):
+                 vertex_density_cm2: float = 1e12, F_min_V_m: float | None = None):
         from dataclasses import replace
 
         from graphen_dd.physics.split_mobility import low_field_mobility
 
         self.scaling = scaling
+        # DEV-010: driving-force floor in V/m, independent of the edge length
+        self.F_min_V_m = 1e-3 * scaling.U_T / 1e-6 if F_min_V_m is None else float(F_min_V_m)
         E = graph.n_edges
         if len(edge_envs) != E:
             raise ValueError("one ScatteringEnvironment per edge is required")
@@ -110,7 +114,7 @@ class SplitEdgeMobility:
         h = graph.h
         nbar = 0.5 * (dens[k] + dens[l])
         dphi = phi[l] - phi[k]
-        Fmin = 1e-3 / h
+        Fmin = self.F_min_V_m * sc.L0 / sc.U_T                 # scaled (U_T / L0)
         F = np.sqrt((dphi / h) ** 2 + Fmin ** 2)
         dF_ddphi = dphi / h ** 2 / F
         mu = np.empty(graph.n_edges)

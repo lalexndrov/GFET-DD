@@ -82,7 +82,7 @@
   {
     "name": "T-4 DD (channel, lumped R_s, tau_r = 1 fs) vs closed form, all curves, V_sd <= 2 V",
     "expected": 0.0,
-    "obtained": 0.010609201746634378,
+    "obtained": 0.01060958597379913,
     "tol": 0.02,
     "unit": "",
     "mode": "max",
@@ -92,7 +92,7 @@
   {
     "name": "T-4 DD (channel) vs closed form, V_gs <= -1.5 V, full range",
     "expected": 0.0,
-    "obtained": 0.007717977056790115,
+    "obtained": 0.007718237447455589,
     "tol": 0.02,
     "unit": "",
     "mode": "max",
@@ -102,7 +102,7 @@
   {
     "name": "T-4 DD (full device, 1 um access, lumped R_C) vs closed form, V_gs <= -1.5 V",
     "expected": 0.0,
-    "obtained": 0.00886934976985646,
+    "obtained": 0.008868886987899902,
     "tol": 0.02,
     "unit": "",
     "mode": "max",
@@ -112,7 +112,7 @@
   {
     "name": "T-4 DD (full device) vs digitised Fig. 4a, V_gs <= -1.5 V",
     "expected": 0.0,
-    "obtained": 0.06257373395045504,
+    "obtained": 0.0625734326459599,
     "tol": 0.15,
     "unit": "",
     "mode": "max",
@@ -122,7 +122,7 @@
   {
     "name": "T-4 DD (full device) vs Fig. 4a, V_gs = 0 (not worse than Meric's own model)",
     "expected": 0.21177785908850685,
-    "obtained": 0.15434846930190793,
+    "obtained": 0.1543481692036501,
     "tol": 0.21177785908850685,
     "unit": "",
     "mode": "max",
