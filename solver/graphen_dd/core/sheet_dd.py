@@ -75,6 +75,7 @@ class SheetEval:
     contact_current: dict = field(default_factory=dict)   # terminal -> exchange-contact terminal current (scaled)
     R: np.ndarray | None = None                           # (N,) net recombination rate (scaled), if any
     contact_flux: np.ndarray | None = None                # (N,) current leaving Gamma into contacts per vertex
+    te_dpsim: dict | None = None                          # carrier -> d F_kl / d psi_m of the TFE junction edges
 
 
 class SheetDD:
@@ -83,8 +84,10 @@ class SheetDD:
     def __init__(self, graph: SheetGraph, materials: list[SheetMaterial], mobility,
                  contacts: list[EdgeContact | FootprintContact],
                  scaling: Scaling = Scaling(), Phi0: float = PHI0_EV * Q_E, compiled: bool = True,
-                 recombination=None):
-        """recombination: None, one model for all materials, or {material id: model} (physics/recombination.py)."""
+                 recombination=None, junctions: dict | None = None, barrier_point: str = "midpoint"):
+        """recombination: None, one model for all materials, or {material id: model} (physics/recombination.py).
+        junctions: {(mat_a, mat_b): 'sg' | 'te' | 'tfe'} edge treatment of heterojunction edges (unordered pairs of
+        material ids; default 'sg' = effective-potential SG flux, TDD 4.5 (a)); 'te'/'tfe' use core/te_tfe_edge.py."""
         self.graph, self.materials, self.mobility = graph, materials, mobility
         if recombination is None or isinstance(recombination, dict):
             self.recombination = dict(recombination or {})
@@ -105,9 +108,23 @@ class SheetDD:
             self._masks.append(m)
         if np.any(graph.mat_v >= len(materials)) or np.any(graph.mat_v < 0):
             raise ValueError("graph.mat_v refers to an undefined material")
-        # effective-potential constants (TDD B.3): electrons c_n + lnN_n, holes -c_p - lnN_p
-        self.cpsit_n = self.c_n + self.lnN_n
-        self.cpsit_p = -self.c_p - self.lnN_p
+        self._c_target = (self.c_n.copy(), self.c_p.copy())
+        self.band_scale = 1.0
+        self._update_effective_constants()
+        # heterojunction edges (TDD 4.5, 5.11.6)
+        mk, ml = graph.mat_v[graph.edges[:, 0]], graph.mat_v[graph.edges[:, 1]]
+        self.hetero_edges = np.nonzero(mk != ml)[0]
+        kinds = np.zeros(graph.n_edges, dtype=np.int8)
+        for (a, b), kind in (junctions or {}).items():
+            code = {"sg": 0, "te": 1, "tfe": 2}[kind]
+            sel = ((mk == a) & (ml == b)) | ((mk == b) & (ml == a))
+            kinds[sel] = code
+        self.kind_e = kinds
+        self.hj = None
+        te = np.nonzero(kinds > 0)[0]
+        if te.size:
+            from graphen_dd.core.te_tfe_edge import HeteroJunctionEdges
+            self.hj = HeteroJunctionEdges(self, te, kinds[te], scaling, barrier_point)
         # contacts
         bw = dict(zip(graph.bverts.tolist(), graph.bweight.tolist()))
         self.dirichlet_vertices: dict[str, np.ndarray] = {}
@@ -132,6 +149,23 @@ class SheetDD:
             else:
                 self.schottky.append((c.terminal, v, w, c.J0n / scaling.J0, c.J0p / scaling.J0))
         self.mu_n_v, self.mu_p_v = mobility.vertex(graph)
+
+    def _update_effective_constants(self):
+        # effective-potential constants (TDD B.3): electrons c_n + lnN_n, holes -c_p - lnN_p
+        self.cpsit_n = self.c_n + self.lnN_n
+        self.cpsit_p = -self.c_p - self.lnN_p
+
+    def set_band_scale(self, lam: float) -> None:
+        """Continuation in the band offsets (TDD 13.2 step 10): c = c_ref + lam (c_target - c_ref), with c_ref the
+        band constants of material 0 on every vertex (lam = 0: aligned band edges, lam = 1: target offsets)."""
+        cn, cp = self._c_target
+        m0 = self.graph.mat_v == 0
+        ref_n = cn[m0][0] if np.any(m0) else 0.0
+        ref_p = cp[m0][0] if np.any(m0) else 0.0
+        self.c_n = ref_n + lam * (cn - ref_n)
+        self.c_p = ref_p + lam * (cp - ref_p)
+        self.band_scale = float(lam)
+        self._update_effective_constants()
 
     # --- vertex state ------------------------------------------------------------------
     def state(self, psiG, phin, phip) -> SheetState:
@@ -163,6 +197,14 @@ class SheetDD:
         Fp, dFp = flux("p", g.T, mu_p, psiG[k], psiG[l], self.cpsit_p[k], self.cpsit_p[l], st.p[k], st.p[l],
                        st.dp[k], st.dp[l], st.lng_p[k], st.lng_p[l], st.dlng_p[k], st.dlng_p[l], dmu=dmu_p)
         dFn, dFp = _pad6(dFn), _pad6(dFp)
+        te_dm = None
+        if self.hj is not None:
+            te_dm = {}
+            e = self.hj.e
+            for car, phi, Fa, dFa in (("n", phin, Fn, dFn), ("p", phip, Fp, dFp)):
+                F_, dF_, dm, _ = self.hj.flux(car, self, psiG, phi, self.scaling)
+                Fa[e], dFa[e] = F_, dF_
+                te_dm[car] = dm
         N = g.n_vertices
         Fn_v, Fp_v = np.zeros(N), np.zeros(N)
         dFn_v, dFp_v = np.zeros((N, 3)), np.zeros((N, 3))
@@ -218,7 +260,7 @@ class SheetDD:
                 dFn_v[m] -= a[:, None] * dR
                 dFp_v[m] += a[:, None] * dR
                 Rall[m] = R
-        return SheetEval(st, Fn, dFn, Fp, dFp, Fn_v, dFn_v, Fp_v, dFp_v, currents, Rall, cflux)
+        return SheetEval(st, Fn, dFn, Fp, dFp, Fn_v, dFn_v, Fp_v, dFp_v, currents, Rall, cflux, te_dm)
 
     def _density_fn(self, mid: int):
         """density(eta_n, eta_p) -> (n, dn, p, dp) of material ``mid`` (scaled), for recombination models."""

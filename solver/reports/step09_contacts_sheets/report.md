@@ -35,7 +35,7 @@ Distributed ohmic footprints (rho_c with the n mu_n / p mu_p conductance split a
 | TOS: zero-bias p at 3 L (t = 2.40 nm) vs Choi Fig. 4a (D2 spacer range) (Choi model: -0.089) | 7.62 | 6.99595 | rel 0.15 | 1e12 cm^-2 | PASS |
 | TOS stack (t = 2.0 nm): potential drop across WSe2 vs e p t / eps (p = 7.989e+12 cm^-2 (TDD: 0.95 V at 1e13)) | 0.760866 | 0.763058 | rel 0.02 | V | PASS |
 | QFSG: p at V = 0 from the calibrated sigma_pol (sigma_pol = -0.00808 C/m^2 = -5.0455e+12 e cm^-2) | 5.0000e+12 | 5.0000e+12 | rel 0.001 | cm^-2 | PASS |
-| coupled Jacobian (footprint + Robin, Schottky edge, D_it, TOS offset sheet, fixed charge) vs FD (max |dJ| / max |J|) | 0 | 3.0412e-09 | <= 1e-07 |  | PASS |
+| coupled Jacobian (footprint + Robin, Schottky edge, D_it, TOS offset sheet, fixed charge) vs FD (max |dJ| / max |J|) | 0 | 2.4365e-09 | <= 1e-07 |  | PASS |
 
 ## Figures
 
@@ -102,7 +102,7 @@ python -m graphen_dd.devtools.make_report step09
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "c940c25e4de4",
+    "sha": "e68b0f4a0527",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -123,6 +123,6 @@ python -m graphen_dd.devtools.make_report step09
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
     "ranks": 4
   },
-  "timestamp_utc": "2026-11-21 11:14:39"
+  "timestamp_utc": "2026-11-21 14:09:33"
 }
 ```

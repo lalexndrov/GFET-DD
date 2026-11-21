@@ -24,6 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+from scipy.special import expit
 
 from graphen_dd.constants import K_B, PHI0_EV, Q_E
 
@@ -70,7 +71,7 @@ class LevelDistribution:
             xx = flat[i:i + chunk, None]
             # acceptor: f = 1/(1 + exp(z)), z = e + x + ln g ; donor: 1/(1 + exp(z')), z' = -e - x + ln g
             z = np.where(acc, e + xx + lng, -e - xx + lng)
-            f = 0.5 * (1.0 - np.tanh(0.5 * z))                # 1/(1+e^z), overflow-free
+            f = expit(-z)                                       # 1/(1+e^z), accurate in both tails
             df = -f * (1.0 - f)                                 # d f / d z
             sgn = np.where(acc, -1.0, 1.0)                      # charge sign
             dz = np.where(acc, 1.0, -1.0)                       # d z / dx

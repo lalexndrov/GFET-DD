@@ -219,3 +219,55 @@ def equilibrium_start(struct: Structure, newton_policy=None) -> np.ndarray:
     if not r.converged:
         raise RuntimeError("equilibrium Poisson did not converge")
     return eq.full_state(r.u)
+
+
+def qfsg_seg_fet(L_g: float = 250.0, L_acc: float = 250.0, h_x: float = 5.0, junction: str = "te",
+                 t_ox: float = T_HFO2_D1, t_sub: float = 300.0, t_air: float = 40.0, sigma_pol: float = -8.08e-3,
+                 mu_qfsg_cm2: float = 3000.0, mu_seg_cm2: float = 4000.0, gate_wf: float = PHI0_EV * Q_E,
+                 contacts: str = "ideal", R_CW: float = 5e-4, seg_material: SheetMaterial | None = None,
+                 tau_srh: float = 1e-9, tau_r1: float = 1e-12, scaling: Scaling = Scaling(), h_junction: float | None = None,
+                 gate_overlap: float = 0.0) -> Structure:
+    """Planar D3-like switch: QFSG (graphene, p-doped by the SiC polarization charge sigma_pol [C/m^2]) | SEG channel
+    under the gate | QFSG, on SiC with a grounded back plane, conformal HfO2 (EOT 4.3 nm), gate over the SEG channel.
+    junction: 'sg' | 'te' | 'tfe' treatment of the two QFSG/SEG edges.  h_junction: optional finer spacing within
+    50 nm of each junction.  Material ids: 0 = QFSG, 1 = SEG."""
+    from graphen_dd.physics.recombination import FermiLevelRelaxation, srh_for_material
+    from graphen_dd.physics.sheets import fixed_on_gamma
+
+    Ltot = 2 * L_acc + L_g
+    xj = (L_acc, L_acc + L_g)
+    if h_junction is None:
+        x = np.linspace(0.0, Ltot, int(round(Ltot / h_x)) + 1)
+    else:
+        pts = [0.0, xj[0] - 50.0, xj[0] + 50.0, xj[1] - 50.0, xj[1] + 50.0, Ltot]
+        segs = []
+        for a, b, hh in zip(pts[:-1], pts[1:], (h_x, h_junction, h_x, h_junction, h_x)):
+            segs.append(np.linspace(a, b, int(round((b - a) / hh)) + 1)[:-1])
+        x = np.concatenate(segs + [np.array([Ltot])])
+    layers = [Layer("substrate", "SiC", t_sub, 24, 30.0), Layer("oxide", "HfO2", t_ox, 4),
+              Layer("air", "vacuum", t_air, 6, 4.0)]
+    gate = RegionOverride("gate", "metal", (xj[0] - gate_overlap - 1e-9, xj[1] + gate_overlap + 1e-9),
+                          (t_ox, t_ox + 0.5 * t_air))
+    mesh = layered_mesh_2d(x, layers, gamma_below=0, overrides=[gate])
+    eps = cell_permittivity(mesh)
+    K = stiffness(mesh, eps)
+    order = mesh.interface_polyline("gamma")
+    xs = mesh.X[order, 0]
+    mat_v = np.where((xs > xj[0] - 1e-6) & (xs < xj[1] + 1e-6), 1, 0)
+    g = SheetGraph.from_mesh_interface(mesh, mat_v=mat_v)
+    seg_mat = seg_material or seg()
+    mats = [graphene("S1p"), seg_mat]
+    both_seg = (mat_v[g.edges[:, 0]] == 1) & (mat_v[g.edges[:, 1]] == 1)
+    mu = np.where(both_seg, mu_seg_cm2, mu_qfsg_cm2) * 1e-4 / scaling.mu0
+    N = g.n_vertices
+    kind = "lumped" if contacts == "lumped" else "ideal"
+    rc = R_CW if kind == "lumped" else 0.0
+    rec = {0: FermiLevelRelaxation(tau_r1 / scaling.t0), 1: srh_for_material(seg_mat, scaling, tau_srh)}
+    sh = SheetDD(g, mats, ConstantMobility(mu, mu), [EdgeContact("S", (0,), kind, rc), EdgeContact("D", (N - 1,), kind, rc)],
+                 scaling, recombination=rec, junctions={(0, 1): junction})
+    charges = [fixed_on_gamma(sh, sigma_pol, "sigma_pol", mask=mat_v == 0)]
+    electrodes = [Electrode("B", tuple(mesh.vertices_of_boundary("bottom"))),
+                  Electrode("G", tuple(mesh.vertices_of_regions("gate")), gate_wf)]
+    asm = CoupledAssembler(K, sh, electrodes, {"G": 0.0, "B": 0.0, "S": 0.0, "D": 0.0}, scaling=scaling,
+                           charges=charges)
+    return Structure(mesh, sh, asm, eps, scaling)

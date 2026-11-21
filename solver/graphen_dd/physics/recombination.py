@@ -152,3 +152,16 @@ class Auger:
         c = self.C_n * n + self.C_p * p
         dc = self.C_n * Jn + self.C_p * Jp
         return c * A, c[:, None] * dA + A[:, None] * dc
+
+
+def srh_for_material(material, scaling, tau_s: float = 1e-9, E_t: float = 0.0) -> SRH:
+    """Statistics-consistent SRH defaults (TDD 4.7 R2, D3: tau = 1 ns): tau_n = tau_p = tau, trap level E_t [J]
+    relative to midgap, n1 = n(E_F = E_t), p1 = p(E_F = E_t) of the material statistics (scaled)."""
+    kT = scaling.kT
+    Eg = material.E_g
+    eta_n = (E_t - 0.5 * Eg) / kT          # (E_F - E_c)/kT with E_F = E_t
+    eta_p = (-0.5 * Eg - E_t) / kT         # (E_v - E_F)/kT
+    n1 = material.stats.n.N_ref * float(material.stats.n.eval(np.array([eta_n]))[0][0]) / scaling.N0
+    p1 = material.stats.p.N_ref * float(material.stats.p.eval(np.array([eta_p]))[0][0]) / scaling.N0
+    t = tau_s / scaling.t0
+    return SRH(t, t, n1, p1)

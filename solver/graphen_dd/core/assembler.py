@@ -78,6 +78,17 @@ class CoupledAssembler:
         if couple:
             rows += [on + k, on + l]
             cols += [op + l, op + k]
+        self._te_cols = {}
+        if sheet.hj is not None:                        # TFE junction edges: rows k, l <-> psi of the far neighbour m
+            for car, o in (("n", on), ("p", op)):
+                sd = sheet.hj.side[car]
+                sel = sheet.hj.tfe & (sd["m"] >= 0) & (sd["m_tun"] > 0)
+                if np.any(sel):
+                    kk, ll = sheet.hj.k[sel], sheet.hj.l[sel]
+                    mm = verts[sd["m"][sel]]
+                    rows += [o + kk, o + ll]
+                    cols += [mm, mm]
+                    self._te_cols[car] = (sel, o + kk, o + ll, mm)
         for c in self.charges:                          # occupancy sheets: psi row <-> phi_F of the projected vertex
             if c.dynamic:
                 rows.append(c.vertices)
@@ -89,6 +100,8 @@ class CoupledAssembler:
         plan.add("sheet_charge", positions_or_absent(P, verts[:, None], np.stack([verts, on + loc, op + loc], 1)))
         rv = np.concatenate([np.asarray(r.vertices, np.int64) for r in self.robin]) if self.robin else np.empty(0, np.int64)
         plan.add("robin", P.positions(rv, rv))
+        for car, (sel, rk, rl, mm) in self._te_cols.items():
+            plan.add(f"te_{car}", P.positions(np.stack([rk, rl], 1), np.stack([mm, mm], 1)))
         for i, c in enumerate(self.charges):
             if c.dynamic:
                 plan.add(f"chg{i}_psi", P.positions(c.vertices, c.vertices))
@@ -178,6 +191,9 @@ class CoupledAssembler:
             if c.dynamic:
                 vals[f"chg{i}_psi"] = lam * c.weights * dc
                 vals[f"chg{i}_phi"] = -lam * c.weights * dc
+        for car, (sel, *_r) in self._te_cols.items():
+            d = ev.te_dpsim[car][sel]
+            vals[f"te_{car}"] = np.stack([d, -d], axis=1)
         self.plan.assemble(vals, out=self.data)
         if eliminate:
             self.data[self._dir_col_pos] = 0.0

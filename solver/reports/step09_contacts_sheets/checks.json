@@ -112,7 +112,7 @@
   {
     "name": "SS from the drain current (long channel, V_DS = 10 mV) vs equilibrium (n + p)(V_G), D_it = 1e12",
     "expected": 73.88000981577076,
-    "obtained": 74.18135303091914,
+    "obtained": 74.18135303093588,
     "tol": 0.01,
     "unit": "mV/dec",
     "mode": "rel",
@@ -122,7 +122,7 @@
   {
     "name": "TOS: zero-bias p at 1 L (t = 1.00 nm) vs Choi Fig. 4a (D2 spacer range)",
     "expected": 11.6,
-    "obtained": 12.722689746523557,
+    "obtained": 12.722689746972577,
     "tol": 0.15,
     "unit": "1e12 cm^-2",
     "mode": "rel",
@@ -132,7 +132,7 @@
   {
     "name": "TOS: zero-bias p at 3 L (t = 2.40 nm) vs Choi Fig. 4a (D2 spacer range)",
     "expected": 7.62,
-    "obtained": 6.995946756988638,
+    "obtained": 6.995946757211237,
     "tol": 0.15,
     "unit": "1e12 cm^-2",
     "mode": "rel",
@@ -141,8 +141,8 @@
   },
   {
     "name": "TOS stack (t = 2.0 nm): potential drop across WSe2 vs e p t / eps",
-    "expected": 0.7608662064850942,
-    "obtained": 0.7630575026456494,
+    "expected": 0.760866206509812,
+    "obtained": 0.7630575026704034,
     "tol": 0.02,
     "unit": "V",
     "mode": "rel",
@@ -162,7 +162,7 @@
   {
     "name": "coupled Jacobian (footprint + Robin, Schottky edge, D_it, TOS offset sheet, fixed charge) vs FD",
     "expected": 0.0,
-    "obtained": 3.0412036606866306e-09,
+    "obtained": 2.436500174125632e-09,
     "tol": 1e-07,
     "unit": "",
     "mode": "max",
