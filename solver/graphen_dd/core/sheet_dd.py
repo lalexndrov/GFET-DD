@@ -141,7 +141,7 @@ class SheetDD:
         g = self.graph
         st = self.state(psiG, phin, phip)
         k, l = g.edges[:, 0], g.edges[:, 1]
-        mu_n, dmu_n, mu_p, dmu_p = self.mobility.edge(st, g)
+        mu_n, dmu_n, mu_p, dmu_p = self.mobility.edge(st, g, phin, phip)
         flux = edge_flux_compiled if self.compiled else edge_flux
         Fn, dFn = flux("n", g.T, mu_n, psiG[k], psiG[l], self.cpsit_n[k], self.cpsit_n[l], st.n[k], st.n[l],
                        st.dn[k], st.dn[l], st.lng_n[k], st.lng_n[l], st.dlng_n[k], st.dlng_n[l], dmu=dmu_n)

@@ -103,6 +103,7 @@ class SheetTransport:
     alpha: float = 0.55                 # v_sat cap alpha v_F
     beta: float = 1.0
     vsat_const: float | None = None     # m/s, overrides the Dorgan form
+    vsat_prefactor: float = 1.0         # calibration factor on the Dorgan form (TDD 4.6, D1-CAL)
     L_ballistic: float | None = None    # m, None = off
     omega_rule: str = "weighted"        # 'weighted' | 'min_energy'
     T: float = 300.0
@@ -218,7 +219,8 @@ def saturation_velocity(n, sheet: SheetTransport, env: ScatteringEnvironment):
     Om, dOm = omega_eff(n, sheet, env)
     nt, dnt = _ntilde(n, sheet.n0)
     v, dv_dnt, dv_dOm = dorgan_vsat_energy(nt, Om, sheet.v_F, HBAR, K_B * sheet.T)
-    dv = dv_dnt * dnt + dv_dOm * dOm
+    v = sheet.vsat_prefactor * v
+    dv = sheet.vsat_prefactor * (dv_dnt * dnt + dv_dOm * dOm)
     cap = sheet.alpha * sheet.v_F
     capped = v > cap
     return np.where(capped, cap, v), np.where(capped, 0.0, dv), Om

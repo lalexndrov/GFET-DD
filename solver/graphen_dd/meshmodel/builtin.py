@@ -61,8 +61,12 @@ def _layer_nodes(t: float, n: int, grading: float, fine_at_top: bool) -> np.ndar
 
 
 def layered_mesh_2d(x, layers: list[Layer], gamma_below: int, sheet_x_range=None,
-                    overrides: list[RegionOverride] = ()) -> MeshModel:
-    """Structured triangular mesh of a layer stack with Gamma at z = 0 (top of layer index ``gamma_below``)."""
+                    overrides: list[RegionOverride] = (), extra_interfaces=()) -> MeshModel:
+    """Structured triangular mesh of a layer stack with Gamma at z = 0 (top of layer index ``gamma_below``).
+
+    extra_interfaces: (name, z, list of (x0, x1) ranges) -> interface facets on the node row at height z (charge
+    sheets such as 'gamma_TOS'; the row must exist, i.e. z must be a layer boundary).
+    """
     x = np.asarray(x, dtype=float)
     if np.any(np.diff(x) <= 0):
         raise ValueError("x nodes must be strictly increasing")
@@ -119,9 +123,22 @@ def layered_mesh_2d(x, layers: list[Layer], gamma_below: int, sheet_x_range=None
     if sheet_x_range is not None:
         xm = 0.5 * (x[ii] + x[ii + 1])
         gx = gx[(xm > sheet_x_range[0]) & (xm < sheet_x_range[1])]
+    if_facets, if_ids, if_tags = [gx], [np.full(len(gx), GAMMA_ID)], {GAMMA_ID: "gamma"}
+    for k, (name, zr, ranges) in enumerate(extra_interfaces):
+        j = int(np.argmin(np.abs(z - zr)))
+        if abs(z[j] - zr) > 1e-9 * max(1.0, abs(zr)):
+            raise ValueError(f"interface '{name}': no node row at z = {zr}")
+        f = np.stack([vid(ii, j), vid(ii + 1, j)], 1)
+        xm = 0.5 * (x[ii] + x[ii + 1])
+        keep = np.zeros(len(ii), dtype=bool)
+        for x0, x1 in ranges:
+            keep |= (xm > x0) & (xm < x1)
+        if_facets.append(f[keep])
+        if_ids.append(np.full(int(keep.sum()), GAMMA_ID + 1 + k))
+        if_tags[GAMMA_ID + 1 + k] = name
     tags = {"cell_regions": {v: k for k, v in rid.items()}, "region_material": region_material,
-            "facet_boundaries": {v: k for k, v in BOUNDARY_IDS.items()}, "facet_interfaces": {GAMMA_ID: "gamma"},
+            "facet_boundaries": {v: k for k, v in BOUNDARY_IDS.items()}, "facet_interfaces": if_tags,
             "structured": {"nx": nx, "nz": nz, "j_gamma": j_gamma, "x": x.tolist(), "z": z.tolist()}}
     return MeshModel(dim=2, X=X, cells=cells, cell_region=cell_region, boundary_facets=boundary_facets,
-                     boundary_id=boundary_id, interface_facets=gx.astype(np.int32),
-                     interface_id=np.full(len(gx), GAMMA_ID, dtype=np.int16), tags=tags)
+                     boundary_id=boundary_id, interface_facets=np.concatenate(if_facets).astype(np.int32),
+                     interface_id=np.concatenate(if_ids).astype(np.int16), tags=tags)

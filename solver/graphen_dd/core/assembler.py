@@ -229,6 +229,29 @@ class EquilibriumPoisson:
         psi[self.dir_dofs] = self.dirichlet_values()
         return psi
 
+    def initial_guess(self, metallic_sheet: bool = True) -> np.ndarray:
+        """Start for the nonlinear Poisson problem from one linear solve.
+
+        metallic_sheet = True: Laplace problem with the electrode values and psi = phi on Gamma (the sheet treated as a
+        perfect screen at its Dirac point; the Newton correction is then a few U_T).  False: plain Laplace problem.
+        Needed when electrode potentials are large compared with U_T (the componentwise update bound of the Newton
+        method would otherwise need |V|/(5 U_T) iterations).
+        """
+        import scipy.sparse.linalg as spla
+
+        K = self.asm.K
+        n = K.shape[0]
+        psi = self.prepare(np.zeros(n))
+        fixed = self.dir_dofs
+        if metallic_sheet:
+            verts = self.asm.sheet.graph.verts.astype(np.int64)
+            keep = ~np.isin(verts, fixed)
+            psi[verts[keep]] = 0.5 * (self.phin + self.phip)[keep]
+            fixed = np.concatenate([fixed, verts[keep]])
+        free = np.setdiff1d(np.arange(n), fixed)
+        psi[free] = spla.spsolve(K[free][:, free].tocsc(), -(K[free][:, fixed] @ psi[fixed]))
+        return psi
+
     def residual_jacobian(self, psi: np.ndarray, want_jac: bool = True):
         a = self.asm
         g = a.sheet.graph

@@ -204,7 +204,7 @@ def equilibrium_start(struct: Structure, newton_policy=None) -> np.ndarray:
     from graphen_dd.nonlinear.newton import NewtonPolicy, newton_solve
 
     eq = EquilibriumPoisson(struct.asm, 0.0)
-    r = newton_solve(eq, np.zeros(struct.mesh.n_vertices), newton_policy or NewtonPolicy())
+    r = newton_solve(eq, eq.initial_guess(), newton_policy or NewtonPolicy())
     if not r.converged:
         raise RuntimeError("equilibrium Poisson did not converge")
     return eq.full_state(r.u)
