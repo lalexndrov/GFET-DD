@@ -87,11 +87,15 @@ class StepReport:
     assumptions: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     tests: list[str] = field(default_factory=list)
+    reports_dir: Path | None = None        # default: solver/reports; the workflow phase writes to workflow/reports
+    provenance_extra: dict[str, Any] = field(default_factory=dict)   # merged into the provenance record
+    test_command: str = "python -m pytest -m step{step:02d}"
 
     def __post_init__(self) -> None:
         from graphen_dd.parallel.mpi import is_root
 
-        self.dir = REPORTS_DIR / f"step{self.step:02d}_{self.name}"
+        self.base = Path(self.reports_dir) if self.reports_dir is not None else REPORTS_DIR
+        self.dir = self.base / f"step{self.step:02d}_{self.name}"
         self.root = is_root()            # under MPI only rank 0 writes files; other ranks keep metadata only
         if self.root:
             self.dir.mkdir(parents=True, exist_ok=True)
@@ -201,6 +205,7 @@ class StepReport:
         if not self.root:
             return self.dir / "report.md"
         prov = provenance.collect()
+        prov.update(self.provenance_extra)
         command = command or f"python -m graphen_dd.devtools.make_report step{self.step:02d}"
         n_pass = sum(c.passed for c in self.checks)
         status = "PASS" if self.passed else "FAIL"
@@ -226,7 +231,7 @@ class StepReport:
         md += ["## Tests exercising this component", ""]
         md += [f"- `{t}`" for t in self.tests] or ["- none"]
         if self.tests:
-            md += ["", f"Run: `python -m pytest -m step{self.step:02d}`"]
+            md += ["", f"Run: `{self.test_command.format(step=self.step)}`"]
         md += ["", "## Regenerate", "", "```", command, "```", "",
                "## Provenance", "", "```json", json.dumps(prov, indent=2), "```", ""]
         path = self.dir / "report.md"
@@ -237,7 +242,7 @@ class StepReport:
         return path
 
     def _update_index(self, status: str, n_pass: int, prov: dict) -> None:
-        index = REPORTS_DIR / "index.md"
+        index = self.base / "index.md"
         header = ["# Verification report index", "",
                   "| Step | Component | Status | Criteria | Primary artifacts | Git SHA | Date (UTC) |",
                   "|---|---|---|---|---|---|---|"]

@@ -11,7 +11,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-TRACKED_PACKAGES = ("numpy", "scipy", "matplotlib", "numba", "sympy", "yaml", "mpi4py", "h5py", "meshio", "pydantic")
+TRACKED_PACKAGES = ("numpy", "scipy", "matplotlib", "numba", "sympy", "yaml", "mpi4py", "h5py", "meshio", "pydantic", "gmsh")
 
 
 def git_info(repo: Path = REPO_ROOT) -> dict[str, str]:
