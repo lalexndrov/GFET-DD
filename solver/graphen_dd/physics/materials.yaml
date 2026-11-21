@@ -53,3 +53,90 @@ dielectrics:
     eps_inplane: 1.0
     orientation: isotropic
     source: placeholder (electrode interior)
+
+# --- remote surface-optical (SO) phonons (TDD 4.6 item 3, step 7) --------------------------------------------
+# eps0 / eps_inf: static and optical permittivity; so_modes_meV: dispersionless SO-mode energies of the
+# oxide/graphene/air system; mu_rp0_cm2: remote-phonon-limited mobility at d = 0, 300 K (TDD 4.6).
+# Coupling weight of a mode (Konar 2010 Eq. 8): g = hbar w_SO [1/(eps_inf + 1) - 1/(eps0 + 1)].
+# ASSUMPTION A-0701: SO energies (Konar Table I) are used instead of the TO energies quoted in TDD 4.6
+# (SiO2 55.6/138.1, HfO2 12.4/48.4 meV are the bulk TO modes).
+remote_phonons:
+  SiO2:
+    eps0: 3.9
+    eps_inf: 2.5
+    so_modes_meV: [59.98, 146.51]
+    mu_rp0_cm2: 4.0e4
+    source: Konar, Fang, Jena, PRB 82, 115452 (2010), Table I (parameters from Fischetti et al. 2001); mu_rp0 Chen 2008 (TDD 4.6)
+  HfO2:
+    eps0: 22.0
+    eps_inf: 5.03
+    so_modes_meV: {crystalline: [19.42, 52.87], amorphous: [52.87]}
+    default_phase: amorphous
+    mu_rp0_cm2: 3.0e3
+    source: Konar 2010 Table I; thin amorphous ALD HfO2 has a single SO mode near 54 meV (Konar 2010 Sec. IV, Zou et al. PRL 105, 126601 (2010)); mu_rp0 TDD 4.6
+  Al2O3:
+    eps0: 12.53
+    eps_inf: 3.2
+    so_modes_meV: [55.01, 94.29]
+    mu_rp0_cm2: 8.0e3
+    source: Konar 2010 Table I; mu_rp0 TDD 4.6 [ASSUMPTION]
+  ZrO2:
+    eps0: 24.0
+    eps_inf: 4.0
+    so_modes_meV: [25.02, 70.80]
+    mu_rp0_cm2: 3.0e3
+    source: Konar 2010 Table I; mu_rp0 not given in the TDD (HfO2 value used) [ASSUMPTION]
+  AlN:
+    eps0: 9.14
+    eps_inf: 4.8
+    so_modes_meV: [83.60, 104.96]
+    mu_rp0_cm2: 1.0e4
+    source: Konar 2010 Table I; mu_rp0 [ASSUMPTION]
+  SiC:
+    eps0: 9.7
+    eps_inf: 6.5
+    so_modes_meV: [116.0, 167.58]
+    mu_rp0_cm2: 1.0e5
+    source: Konar 2010 Table I (SiC column, 116 meV measured single mode); mu_rp0 TDD 4.6 [ASSUMPTION]
+  hBN:
+    eps0: 5.09
+    eps_inf: 3.8
+    so_modes_meV: [100.0]
+    mu_rp0_cm2: 1.0e6
+    source: mode ~100 meV (TDD 4.6); eps0 = sqrt(3.76 x 6.9); eps_inf approximate [A-0702]; mu_rp0 = 1e6 (TDD 4.6 had 1e5) by owner decision DEV-004 option B [A-0705]
+
+# --- charged-impurity planes (TDD 4.6 item 2) ------------------------------------------------------------------
+# density_cm2: sheet density of charged impurities in the plane; calibrated values marked.
+impurity_planes:
+  SiO2_graphene: {density_cm2: 8.0e11, source: "n0 = 2 n*, n* = 0.3 n_imp (Adam 2007), D1 substrate"}
+  HfO2_graphene_D1: {density_cm2: 2.5e12, source: "TDD 4.6: 2-3e12, calibrated to Meric 1200 cm^2/Vs under the gate (step 8)"}
+  HfO2_on_WSe2_D2: {density_cm2: 1.0e12, source: "TDD 4.6: clean ALD on WSe2"}
+  TOS: {density_cm2: 8.12e11, source: "calibrated to Choi 3L (17000 @ 1e13) / 4L (24000 @ 4e12), step 7 (TDD 4.6: ~1e12)"}
+  hBN: {density_cm2: 3.0e10, source: "owner decision DEV-004 option B (TDD 4.6 had 1e11) [A-0705]"}
+  AlOx_defective: {density_cm2: 3.0e12, source: "TDD 4.6: = n_tr (1e12-1e13)"}
+  ideal_high_k: {density_cm2: 1.0e11, source: "TDD 4.6"}
+
+# --- transport-sheet materials (mobility / saturation parameters, TDD 4.6, 7.4) ----------------------------------
+sheet_transport:
+  screening: {kappa_ref: 2.45, rs_coefficient: 2.19, adam_prefactor: 20.0,
+              source: "Adam et al. PNAS 104, 18392 (2007): mu = 20 e/(h n_imp) on SiO2 in vacuum; r_s = 2.19/kappa for v_F = 1e6 m/s"}
+  graphene:
+    rho_LA_ohm: 30.0
+    rho_LA_alt_ohm: 65.0
+    v_F: 1.0e6
+    vsat_alpha: 0.55
+    vsat_beta: 1
+    source: "rho_LA: Chen 2008 / Hwang & Das Sarma 2008 (30 ohm); 65 ohm reproduces the PS 24 000 ceiling; alpha from Meric 5.5e7 cm/s"
+  QFSG:
+    rho_LA_ohm: 30.0
+    mu_int_cm2: 3.0e3
+    v_F: 1.0e6
+    vsat_alpha: 0.55
+    vsat_beta: 1
+    source: "TDD 4.6: graphene with an additional SiC-interface term, net ~3000 cm^2/Vs [ASSUMPTION]"
+  SEG:
+    mu_int_cm2: 5500.0
+    mu_imp_ref_cm2: 1000.0
+    vsat_const_cm_s: 1.5e7
+    vsat_beta: 1
+    source: "Zhao 2024 (5500 intrinsic); mu_imp_ref(n_tr = 1e12) = 1000 and v_sat = 1.5e7 cm/s are TDD assumptions"

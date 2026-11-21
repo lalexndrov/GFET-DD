@@ -1,0 +1,312 @@
+[
+  {
+    "name": "angular integral table I(x, r_s) vs scipy.quad (chiral and parabolic, 4 r_s x 6 x)",
+    "expected": 0.0,
+    "obtained": 7.038813976123492e-14,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max rel."
+  },
+  {
+    "name": "G(k_F d, r_s = 0.5) at p = 1e+13 cm^-2, d = 2.0 nm (exact TF angular integral)",
+    "expected": 10.4,
+    "obtained": 10.360336134379214,
+    "tol": 0.1,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "TDD 13.2 step 7 / App. A"
+  },
+  {
+    "name": "e^(2 k_F d) at p = 1e+13 cm^-2, d = 2.0 nm (leading-order form)",
+    "expected": 9.4,
+    "obtained": 9.412103680283508,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "G(k_F d, r_s = 0.5) at p = 5e+12 cm^-2, d = 2.0 nm (exact TF angular integral)",
+    "expected": 5.8,
+    "obtained": 5.757328949340714,
+    "tol": 0.1,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "TDD 13.2 step 7 / App. A"
+  },
+  {
+    "name": "e^(2 k_F d) at p = 5e+12 cm^-2, d = 2.0 nm (leading-order form)",
+    "expected": 4.9,
+    "obtained": 4.88090629613208,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "G(k_F d, r_s = 0.5) at p = 4e+12 cm^-2, d = 2.6 nm (exact TF angular integral)",
+    "expected": 7.3,
+    "obtained": 7.319222164777216,
+    "tol": 0.1,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "TDD 13.2 step 7 / App. A"
+  },
+  {
+    "name": "e^(2 k_F d) at p = 4e+12 cm^-2, d = 2.6 nm (leading-order form)",
+    "expected": 6.3,
+    "obtained": 6.317679701704946,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "mu_LA(1e13 cm^-2) at rho_LA = 30 ohm",
+    "expected": 20800.0,
+    "obtained": 20805.03024820254,
+    "tol": 0.005,
+    "unit": "cm^2/Vs",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "single mechanism: Matthiessen returns the impurity mobility (n_imp = 1e12 at d = 0)",
+    "expected": 0.48359784841698367,
+    "obtained": 0.4835978484169835,
+    "tol": 1e-12,
+    "unit": "m^2/Vs",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Matthiessen: two identical planes halve the mobility",
+    "expected": 0.24179892420849175,
+    "obtained": 0.24179892420849175,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "reference environment (kappa = 2.45, d = 0): mu_imp = 20 e/(h n_imp) = 4836 cm^2/Vs",
+    "expected": 4836.0,
+    "obtained": 4835.978484169835,
+    "tol": 0.001,
+    "unit": "cm^2/Vs",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "analytic d mu/dn and d mu/dF vs central FD (4 graphene environments x beta = 1, 2 x 3 fields, with ballistic term; SEG defective), n = 1e10 ... 3e13 cm^-2",
+    "expected": 0.0,
+    "obtained": 2.9075819120716556e-10,
+    "tol": 1e-07,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "max error of d ln mu / d ln n and d ln mu / d ln F"
+  },
+  {
+    "name": "SymPy-generated code is up to date (physics/codegen/mobility_generated.py)",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Caughey-Thomas beta = 1: mu(F = v_sat/mu0) / mu0",
+    "expected": 0.5,
+    "obtained": 0.5,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Caughey-Thomas beta = 1: drift velocity -> v_sat at F = 1e5 v_sat/mu0",
+    "expected": 168757.17510595883,
+    "obtained": 168755.48755108332,
+    "tol": 0.0001,
+    "unit": "m/s",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Caughey-Thomas beta = 2: mu(F = v_sat/mu0) / mu0",
+    "expected": 0.7071067811865476,
+    "obtained": 0.7071067811865476,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "Caughey-Thomas beta = 2: drift velocity -> v_sat at F = 1e5 v_sat/mu0",
+    "expected": 168757.17510595883,
+    "obtained": 168757.175097521,
+    "tol": 0.0001,
+    "unit": "m/s",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "ballistic factor mu_eff/mu, D2 access (l = 627 nm), L = 250 nm",
+    "expected": 0.2,
+    "obtained": 0.20240191200752108,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "TDD 3.3 table values (2 digits)"
+  },
+  {
+    "name": "ballistic factor mu_eff/mu, D2 access (l = 627 nm), L = 1000 nm",
+    "expected": 0.5,
+    "obtained": 0.5037361613912996,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "TDD 3.3 table values (2 digits)"
+  },
+  {
+    "name": "ballistic factor mu_eff/mu, D1 gated (l = 14 nm), L = 250 nm",
+    "expected": 0.92,
+    "obtained": 0.9191485993661628,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "TDD 3.3 table values (2 digits)"
+  },
+  {
+    "name": "ballistic factor for l = 220 nm, L = 250 nm (App. A)",
+    "expected": 0.42,
+    "obtained": 0.41976227922557025,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "ballistic factor for l = 220 nm, L = 1000 nm (App. A)",
+    "expected": 0.74,
+    "obtained": 0.7431766028561895,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "ballistic factor for l = 600 nm, L = 250 nm (App. A)",
+    "expected": 0.21,
+    "obtained": 0.20964750943158875,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "ballistic factor for l = 600 nm, L = 1000 nm (App. A)",
+    "expected": 0.51,
+    "obtained": 0.5148063993419216,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "ballistic Matthiessen term = 1/(1 + pi l/(2L)) (model vs formula, n = 1e13, L = 250 nm)",
+    "expected": 0.4714761095010402,
+    "obtained": 0.47132056513630394,
+    "tol": 0.002,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": "n0 floor shifts k_F by 0.1 %"
+  },
+  {
+    "name": "Dorgan v_sat (hbar Omega = 55 meV) vs Meric extraction at n = 1e+13 cm^-2 (within factor 1.6)",
+    "expected": 1.0,
+    "obtained": 1.3233077113670404,
+    "tol": 1.6,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "model 8.34e+06 vs 6.3e+06 cm/s"
+  },
+  {
+    "name": "Dorgan v_sat (hbar Omega = 55 meV) vs Meric extraction at n = 5e+11 cm^-2 (within factor 1.6)",
+    "expected": 1.0,
+    "obtained": 1.5603290560360803,
+    "tol": 1.6,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "model 3.52e+07 vs 5.5e+07 cm/s"
+  },
+  {
+    "name": "Choi 3 L (17 000 @ 1e13) and 4 L (24 000 @ 4e12) reproduced within 15 % after fitting n_imp,TOS only (full D2 access environment: LA + TOS + hBN impurities + hBN phonons)",
+    "expected": 0.0,
+    "obtained": 0.09479734632136172,
+    "tol": 0.15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "3L -9.5%, 4L +3.8%, n_TOS = 8.12e+11"
+  },
+  {
+    "name": "fitted n_imp,TOS within 0.5-2e12 cm^-2 (full environment)",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": "8.12e+11 cm^-2"
+  },
+  {
+    "name": "materials.yaml TOS density equals the fitted value",
+    "expected": 811884721768.7561,
+    "obtained": 812000000000.0,
+    "tol": 0.01,
+    "unit": "cm^-2",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "D2 gated mobility at 5e12 (TDD App. A estimate approx. 8e3)",
+    "expected": 8000.0,
+    "obtained": 8204.072167325508,
+    "tol": 0.15,
+    "unit": "cm^2/Vs",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  }
+]

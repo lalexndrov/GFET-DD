@@ -31,10 +31,24 @@ class Dielectric:
                           tuple(axis) if axis is not None else self.axis, self.source)
 
 
+def _numeric(obj):
+    """Convert numeric strings (YAML 1.1 reads '8.0e11' without an exponent sign as a string) to float."""
+    if isinstance(obj, dict):
+        return {k: _numeric(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_numeric(v) for v in obj]
+    if isinstance(obj, str):
+        try:
+            return float(obj)
+        except ValueError:
+            return obj
+    return obj
+
+
 @lru_cache(maxsize=4)
 def load_database(path: str | None = None) -> dict:
     with open(path or DEFAULT_DB, encoding="utf-8") as fh:
-        db = yaml.safe_load(fh)
+        db = _numeric(yaml.safe_load(fh))
     if db.get("schema") != "graphen_dd.materials/1":
         raise ValueError("unsupported materials database schema")
     return db
