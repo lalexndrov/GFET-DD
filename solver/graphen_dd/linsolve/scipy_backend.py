@@ -13,7 +13,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
-from graphen_dd.linsolve.api import LinearSolveResult, ReusePolicy
+from graphen_dd.linsolve.api import LinearSolveResult, ReusePolicy, pattern_key
 
 
 class SciPySuperLU:
@@ -21,8 +21,14 @@ class SciPySuperLU:
 
     name = "scipy-superlu"
 
-    def __init__(self, permc_spec: str = "COLAMD", check_residual: bool = True):
+    def __init__(self, permc_spec: str = "COLAMD", check_residual: bool = True,
+                 reuse: ReusePolicy = ReusePolicy.PATTERN, refine_steps: int = 0):
+        """refine_steps: classical iterative refinement steps x += LU^-1 (b - A x) after the solve (TDD 8.3 rule
+        kappa_1 > 1e14; 0 keeps the plain LU solve)."""
         self.permc_spec = permc_spec
+        self.refine_steps = refine_steps
+        self.reuse = reuse
+        self.n_factorizations = 0
         self.check_residual = check_residual
         self._csc_perm = None
         self._pattern_key = None
@@ -30,7 +36,7 @@ class SciPySuperLU:
         self._A = None
 
     def _to_csc(self, A: sp.csr_array) -> sp.csc_array:
-        key = (A.shape, A.indptr.ctypes.data, A.indices.ctypes.data, A.nnz)
+        key = pattern_key(A)
         if self._csc_perm is None or key != self._pattern_key:
             # permutation of the CSR data into CSC order (computed once per pattern)
             P = sp.csr_array((np.arange(A.nnz, dtype=np.float64), A.indices, A.indptr), shape=A.shape).tocsc()
@@ -40,19 +46,24 @@ class SciPySuperLU:
             self._pattern_key = key
         return sp.csc_array((A.data[self._csc_perm], self._csc_indices, self._csc_indptr), shape=A.shape)
 
-    def setup(self, A, dofmap=None, opts: dict | None = None, reuse: ReusePolicy = ReusePolicy.PATTERN):
+    def setup(self, A, dofmap=None, opts: dict | None = None, reuse: ReusePolicy | None = None):
         t0 = time.perf_counter()
         A = sp.csr_array(A) if not isinstance(A, sp.csr_array) else A
-        if reuse == ReusePolicy.NONE:
+        if (reuse or self.reuse) == ReusePolicy.NONE:
             self._csc_perm = None
-        self._A = A
+        # the assemblers update J.data in place: keep a copy consistent with the factorisation (refinement, residual)
+        self._A = A.copy() if (self.check_residual or self.refine_steps) else A
         self._lu = spla.splu(self._to_csc(A), permc_spec=self.permc_spec)
+        self.n_factorizations += 1
         self._t_setup = time.perf_counter() - t0
         return self
 
     def solve(self, b: np.ndarray, x0: np.ndarray | None = None) -> LinearSolveResult:
         t0 = time.perf_counter()
-        x = self._lu.solve(np.asarray(b, dtype=float))
+        b = np.asarray(b, dtype=float)
+        x = self._lu.solve(b)
+        for _ in range(self.refine_steps):
+            x = x + self._lu.solve(b - self._A @ x)
         t_solve = time.perf_counter() - t0
         res = float("nan")
         if self.check_residual:

@@ -30,7 +30,6 @@ import numpy as np
 import scipy.sparse as sp
 
 from graphen_dd.diagnostics.hooks import NULL_BUS, HookBus
-from graphen_dd.linsolve.api import ReusePolicy
 from graphen_dd.linsolve.scipy_backend import SciPySuperLU
 
 
@@ -144,7 +143,7 @@ def newton_solve(problem, u0: np.ndarray, policy: NewtonPolicy = NewtonPolicy(),
         t0 = time.perf_counter()
         if bus.active("on_linear_solve_start"):
             bus.emit("on_linear_solve_start", A=J, b=-F, solver=solver)
-        res = solver.setup(J, reuse=ReusePolicy.PATTERN).solve(-F)
+        res = solver.setup(J).solve(-F)                  # the backend applies its own ReusePolicy
         if bus.active("on_linear_solve_end"):
             bus.emit("on_linear_solve_end", A=J, b=-F, solver=solver, result=res)
         du = res.x

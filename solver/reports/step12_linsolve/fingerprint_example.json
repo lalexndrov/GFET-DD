@@ -1,0 +1,197 @@
+{
+  "tag": "planar_gfet",
+  "size": {
+    "n": 7831,
+    "nnz": 55033,
+    "nnz_per_row": [
+      3,
+      7.027582684203805,
+      13
+    ],
+    "nnz_per_row_histogram": {
+      "3": 2,
+      "4": 2,
+      "5": 454,
+      "7": 7182,
+      "9": 2,
+      "13": 189
+    },
+    "blocks": {
+      "psi": 7449,
+      "phin": 191,
+      "phip": 191
+    },
+    "block_nnz": [
+      [
+        51225,
+        571,
+        571
+      ],
+      [
+        571,
+        571,
+        191
+      ],
+      [
+        571,
+        191,
+        571
+      ]
+    ],
+    "memory_MB": 0.6596794128417969
+  },
+  "symmetry": {
+    "all": {
+      "structural": 1.0,
+      "numeric": 0.05445144646720772
+    },
+    "psi": {
+      "structural": 1.0,
+      "numeric": 0.0
+    },
+    "phin": {
+      "structural": 1.0,
+      "numeric": 0.0020871188815115133
+    },
+    "phip": {
+      "structural": 1.0,
+      "numeric": 0.005317455047450374
+    }
+  },
+  "sign": {
+    "all": {
+      "n_offdiag": 29700,
+      "frac_same_sign_offdiag": 0.01696969696969697,
+      "z_matrix": false,
+      "zero_diagonals": 0,
+      "row_diag_dominant_frac": 0.9517303026433406,
+      "row_strict_diag_dominant_frac": 0.10943685353083897,
+      "col_diag_dominant_frac": 0.9512195121951219
+    },
+    "psi": {
+      "n_offdiag": 27034,
+      "frac_same_sign_offdiag": 0.0,
+      "z_matrix": true,
+      "zero_diagonals": 0,
+      "row_diag_dominant_frac": 1.0,
+      "row_strict_diag_dominant_frac": 0.1401530406766009,
+      "col_diag_dominant_frac": 1.0
+    },
+    "phin": {
+      "n_offdiag": 380,
+      "frac_same_sign_offdiag": 0.0,
+      "z_matrix": true,
+      "zero_diagonals": 0,
+      "row_diag_dominant_frac": 1.0,
+      "row_strict_diag_dominant_frac": 1.0,
+      "col_diag_dominant_frac": 1.0
+    },
+    "phip": {
+      "n_offdiag": 380,
+      "frac_same_sign_offdiag": 0.0,
+      "z_matrix": true,
+      "zero_diagonals": 0,
+      "row_diag_dominant_frac": 1.0,
+      "row_strict_diag_dominant_frac": 1.0,
+      "col_diag_dominant_frac": 1.0
+    },
+    "negative_transmissibility_edges": []
+  },
+  "diag_range": {
+    "psi": [
+      1.0,
+      73.23569866825716
+    ],
+    "phin": [
+      0.05434965736912787,
+      0.6503418116150677
+    ],
+    "phip": [
+      0.00416884625118097,
+      0.10386164593608077
+    ]
+  },
+  "ordering": {
+    "natural": {
+      "bandwidth": 3057,
+      "profile": 2524979
+    },
+    "rcm": {
+      "bandwidth": 44,
+      "profile": 305144
+    }
+  },
+  "scaling": {
+    "row_norm_min_max_ratio": [
+      0.005098537373142705,
+      83.79260909615861,
+      16434.636634723614
+    ],
+    "col_norm_min_max_ratio": [
+      0.2793987367464026,
+      83.79260909615861,
+      299.9033212244382
+    ],
+    "equilibrated_row_ratio": 1.1668368088175913,
+    "equilibrated_col_ratio": 1.0000000000000007
+  },
+  "blocks": {
+    "coupling_strength": 0.050440618152337434,
+    "n_psi": 7449,
+    "n_gamma_dofs": 382,
+    "sheet_diag_Cq": {
+      "min": 4.3564918023092005,
+      "median": 8.795845922772855,
+      "max": 17.1762034479338
+    }
+  },
+  "fill": {
+    "natural": {
+      "nnz_LU": 4450702,
+      "time": 0.6537772000010591,
+      "tool": "SuperLU",
+      "fill_ratio": 80.87333054712627
+    },
+    "rcm": {
+      "nnz_LU": 582354,
+      "time": 0.0263074999966193,
+      "tool": "SuperLU",
+      "fill_ratio": 10.581905402213218
+    },
+    "colamd": {
+      "nnz_LU": 409505,
+      "time": 0.018700600005104207,
+      "tool": "SuperLU",
+      "fill_ratio": 7.441080806061818
+    },
+    "mmd_at_plus_a": {
+      "nnz_LU": 357037,
+      "time": 0.043140800000401214,
+      "tool": "SuperLU",
+      "fill_ratio": 6.487689204659023
+    },
+    "pardiso_amd": {
+      "nnz_LU": 359481,
+      "time": 0.0041049999999813735,
+      "tool": "PARDISO phase 11",
+      "peak_memory_kB": 7372,
+      "fill_ratio": 6.532098922464703
+    },
+    "pardiso_metis": {
+      "nnz_LU": 386451,
+      "time": 0.017297400001552887,
+      "tool": "PARDISO phase 11",
+      "peak_memory_kB": 7642,
+      "fill_ratio": 7.0221685170715755
+    }
+  },
+  "conditioning": {
+    "kappa1_estimate": 203187990.10474825,
+    "psi_block_symmetric_part": {
+      "lambda_min": 0.016382737821659964,
+      "lambda_max": 141.02554091442303,
+      "positive_definite": true,
+      "kappa2_sym": 8608.179075414988
+    }
+  }
+}

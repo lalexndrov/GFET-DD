@@ -1,0 +1,118 @@
+{
+  "planar_gfet": {
+    "backend": "pardiso",
+    "options": {
+      "ordering": "amd"
+    },
+    "reuse": "pattern",
+    "offers": [
+      {
+        "offer": "static_condensation",
+        "why": "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps",
+        "dense_order": 191,
+        "dense_MB": 0.27832794189453125,
+        "t_full_s": 0.010060999993584119,
+        "t_condensed_s": 0.005382799994549714,
+        "estimated_speedup": 1.869101583519963
+      }
+    ],
+    "warnings": [],
+    "rationale": [
+      "direct: small enough for a direct sparse LU with symbolic reuse (fill-in below 2e8 entries)"
+    ],
+    "metrics": {
+      "n": 7831,
+      "nnz": 55033,
+      "dim": 2,
+      "n_gamma": 191,
+      "fill_best": 357037,
+      "best_ordering": "mmd_at_plus_a",
+      "best_pardiso_ordering": "amd",
+      "mem_budget": 8000000000.0,
+      "coupling": 0.050440618152337434,
+      "kappa1": 203187990.10474825,
+      "psi_spd": true,
+      "psi_z": true,
+      "gamma_z": true,
+      "neg_T": 0
+    }
+  },
+  "curved_gfet": {
+    "backend": "pardiso",
+    "options": {
+      "ordering": "amd"
+    },
+    "reuse": "pattern",
+    "offers": [
+      {
+        "offer": "static_condensation",
+        "why": "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps",
+        "dense_order": 191,
+        "dense_MB": 0.27832794189453125,
+        "t_full_s": 0.009117900001001544,
+        "t_condensed_s": 0.005230499999015592,
+        "estimated_speedup": 1.7432176661347063
+      }
+    ],
+    "warnings": [
+      "positive off-diagonals in the psi block (non-Delaunay bulk mesh): AMG robustness reduced; prefer ILU/ASM or aggressive truncation"
+    ],
+    "rationale": [
+      "direct: small enough for a direct sparse LU with symbolic reuse (fill-in below 2e8 entries)"
+    ],
+    "metrics": {
+      "n": 7831,
+      "nnz": 55033,
+      "dim": 2,
+      "n_gamma": 191,
+      "fill_best": 359481,
+      "best_ordering": "pardiso_amd",
+      "best_pardiso_ordering": "amd",
+      "mem_budget": 8000000000.0,
+      "coupling": 0.037908894011878747,
+      "kappa1": 220216898.0607777,
+      "psi_spd": true,
+      "psi_z": false,
+      "gamma_z": true,
+      "neg_T": 0
+    }
+  },
+  "qfsg_seg_tfe": {
+    "backend": "pardiso",
+    "options": {
+      "ordering": "amd"
+    },
+    "reuse": "pattern",
+    "offers": [
+      {
+        "offer": "static_condensation",
+        "why": "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps",
+        "dense_order": 271,
+        "dense_MB": 0.5603103637695312,
+        "t_full_s": 0.013171999999030959,
+        "t_condensed_s": 0.007719699999142904,
+        "estimated_speedup": 1.7062839230142892
+      }
+    ],
+    "warnings": [],
+    "rationale": [
+      "direct: small enough for a direct sparse LU with symbolic reuse (fill-in below 2e8 entries)"
+    ],
+    "metrics": {
+      "n": 10027,
+      "nnz": 70597,
+      "dim": 2,
+      "n_gamma": 271,
+      "fill_best": 482411,
+      "best_ordering": "pardiso_amd",
+      "best_pardiso_ordering": "amd",
+      "mem_budget": 8000000000.0,
+      "coupling": 0.1435924773070748,
+      "kappa1": 48982179594151.25,
+      "psi_spd": true,
+      "psi_z": true,
+      "gamma_z": true,
+      "neg_T": 0
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "planar_gfet": {
+    "superlu_plain": {
+      "rel_diff": 4.7668385922097934e-11,
+      "residual": 7.816505611438889e-16,
+      "iterations": 1,
+      "time": 0.018419700005324557
+    },
+    "pardiso_amd": {
+      "rel_diff": 2.00597637780284e-15,
+      "residual": 3.50769095217754e-16,
+      "iterations": 1,
+      "time": 0.1286993999965489
+    },
+    "pardiso_metis": {
+      "rel_diff": 3.5349731293950705e-15,
+      "residual": 3.5269359098047587e-16,
+      "iterations": 1,
+      "time": 0.035115200000291225
+    },
+    "fieldsplit_gs": {
+      "rel_diff": 9.25700664856497e-13,
+      "residual": 1.1774536269768511e-14,
+      "iterations": 12,
+      "time": 0.09531450000213226
+    },
+    "fieldsplit_schur": {
+      "rel_diff": 9.258277738774063e-13,
+      "residual": 1.1792968516203665e-14,
+      "iterations": 12,
+      "time": 0.028367300001264084
+    },
+    "condensed_psi": {
+      "rel_diff": 2.109244642295956e-15,
+      "residual": 3.919159279118021e-16,
+      "iterations": 1,
+      "time": 0.49006999999983236
+    },
+    "condensed_full": {
+      "rel_diff": 5.762199091109931e-15,
+      "residual": 3.720769579575113e-16,
+      "iterations": 1,
+      "time": 0.4329314999995404
+    },
+    "pardiso+refinement": {
+      "rel_diff": 3.5349731293950705e-15,
+      "residual": 3.5269359098047587e-16,
+      "iterations": 1,
+      "time": 0.02888589999929536
+    }
+  },
+  "curved_gfet": {
+    "superlu_plain": {
+      "rel_diff": 1.553398090246527e-11,
+      "residual": 7.226120833930159e-16,
+      "iterations": 1,
+      "time": 0.01904880000074627
+    },
+    "pardiso_amd": {
+      "rel_diff": 1.197295844047567e-15,
+      "residual": 3.786932824236351e-16,
+      "iterations": 1,
+      "time": 0.012656099999730941
+    },
+    "pardiso_metis": {
+      "rel_diff": 2.3692288276980063e-15,
+      "residual": 3.689747214780034e-16,
+      "iterations": 1,
+      "time": 0.027856799999426585
+    },
+    "fieldsplit_gs": {
+      "rel_diff": 9.21406501400207e-13,
+      "residual": 3.2053548368764584e-14,
+      "iterations": 16,
+      "time": 0.035046800003328826
+    },
+    "fieldsplit_schur": {
+      "rel_diff": 9.213151469506495e-13,
+      "residual": 3.205181531124931e-14,
+      "iterations": 16,
+      "time": 0.03521270000055665
+    },
+    "condensed_psi": {
+      "rel_diff": 1.4796581538864581e-15,
+      "residual": 3.4683573741668624e-16,
+      "iterations": 1,
+      "time": 0.4292780000032508
+    },
+    "condensed_full": {
+      "rel_diff": 1.6215580959487924e-15,
+      "residual": 3.2599517760868295e-16,
+      "iterations": 1,
+      "time": 0.4274461999957566
+    },
+    "pardiso+refinement": {
+      "rel_diff": 2.3692288276980063e-15,
+      "residual": 3.689747214780034e-16,
+      "iterations": 1,
+      "time": 0.029781700002786238
+    }
+  },
+  "qfsg_seg_tfe": {
+    "superlu_plain": {
+      "rel_diff": 4.221530198399058e-06,
+      "residual": 1.2162180494190046e-14,
+      "iterations": 1,
+      "time": 0.024507300004188437
+    },
+    "pardiso_amd": {
+      "rel_diff": 1.9477233903319175e-14,
+      "residual": 9.285955537155568e-15,
+      "iterations": 1,
+      "time": 0.017690699998638593
+    },
+    "pardiso_metis": {
+      "rel_diff": 3.504544006205078e-14,
+      "residual": 9.195162424687806e-15,
+      "iterations": 1,
+      "time": 0.03306639999937033
+    },
+    "fieldsplit_gs": {
+      "rel_diff": 2.774521286254308e-13,
+      "residual": 8.220980505587594e-14,
+      "iterations": 16,
+      "time": 0.07129390000045532
+    },
+    "fieldsplit_schur": {
+      "rel_diff": 2.2636085123858598e-13,
+      "residual": 7.243932669519479e-14,
+      "iterations": 16,
+      "time": 0.06724409999878844
+    },
+    "condensed_psi": {
+      "rel_diff": 1.7685982744590958e-14,
+      "residual": 9.435412466590902e-15,
+      "iterations": 1,
+      "time": 0.7562436000007438
+    },
+    "condensed_full": {
+      "rel_diff": 1.1181063475223653e-13,
+      "residual": 9.279802256152076e-15,
+      "iterations": 1,
+      "time": 0.7778352000023006
+    },
+    "pardiso+refinement": {
+      "rel_diff": 3.504544006205078e-14,
+      "residual": 9.195162424687806e-15,
+      "iterations": 1,
+      "time": 0.03655129999970086
+    }
+  }
+}

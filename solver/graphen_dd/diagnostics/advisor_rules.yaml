@@ -1,0 +1,40 @@
+# SolverAdvisor decision rules (TDD 8.3).  Rules are data: expressions are evaluated on the metrics of a MatrixReport
+# (see diagnostics/advisor.py: n, dim, n_gamma, fill_best, mem_budget, coupling, kappa1, psi_spd, psi_z, gamma_z,
+# neg_T, ...).  Backend rules: first match wins.  'always' rules add options / warnings independently.
+# PETSc (PCFIELDSPLIT, MUMPS, BoomerAMG) is replaced by the Python stack (DEV-008): PARDISO, FGMRES + pyamg fieldsplit.
+schema: graphen_dd.advisor_rules/1
+backend:
+  - name: direct
+    when: "n <= 3e5 and fill_best <= 2e8"
+    then: {backend: pardiso, reuse: pattern, ordering: best}
+    why: "small enough for a direct sparse LU with symbolic reuse (fill-in below 2e8 entries)"
+  - name: direct_large
+    when: "n <= 2e6 and 16 * fill_best <= mem_budget"
+    then: {backend: pardiso, reuse: pattern, ordering: metis}
+    why: "the estimated factor memory (16 B per entry) fits the memory budget"
+  - name: iterative_schur
+    when: "coupling > 0.3"
+    then: {backend: fieldsplit, reuse: preconditioner, coupling: schur, amg: rs}
+    why: "factor memory too large; strong psi-Gamma coupling -> Schur fieldsplit with lumped C_q approximation"
+  - name: iterative_gs
+    when: "True"
+    then: {backend: fieldsplit, reuse: preconditioner, coupling: multiplicative, amg: rs}
+    why: "factor memory too large; weak psi-Gamma coupling -> multiplicative block Gauss-Seidel"
+always:
+  - name: condensation
+    when: "n_gamma <= 2e3 and dim == 2"
+    offer: static_condensation
+    why: "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps"
+  - name: refinement
+    when: "kappa1 > 1e14"
+    option: {iterative_refinement: true}
+    why: "kappa_1 > 1e14 (scaled system): enable iterative refinement, check scaling, report the smallest pivot"
+  - name: negative_transmissibility
+    when: "neg_T > 0"
+    warn: "negative transmissibilities on Gamma: repair the surface mesh (MR-2) before trusting results"
+  - name: psi_not_z
+    when: "not psi_z"
+    warn: "positive off-diagonals in the psi block (non-Delaunay bulk mesh): AMG robustness reduced; prefer ILU/ASM or aggressive truncation"
+  - name: psi_not_spd
+    when: "psi_spd is not None and not psi_spd"
+    warn: "psi block not positive definite: check Dirichlet elimination and the sheet capacitance sign"

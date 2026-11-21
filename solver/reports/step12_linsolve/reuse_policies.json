@@ -1,0 +1,49 @@
+{
+  "pardiso_pattern": {
+    "max_state_diff": 1.3500311979441904e-13,
+    "max_rel_current_diff": 1.7763568394002505e-15,
+    "time_s": 1.1395551999958116,
+    "n_analyses": 1,
+    "n_factorizations": 41
+  },
+  "pardiso_none": {
+    "max_state_diff": 9.237055564881302e-14,
+    "max_rel_current_diff": 1.5543122344752192e-15,
+    "time_s": 1.9265049000023282,
+    "n_analyses": 41,
+    "n_factorizations": 41
+  },
+  "pardiso_refinement": {
+    "max_state_diff": 1.1368683772161603e-13,
+    "max_rel_current_diff": 1.5543122344752192e-15,
+    "time_s": 1.5187355000016396,
+    "n_analyses": 1,
+    "n_factorizations": 11,
+    "n_reused": 60
+  },
+  "fieldsplit_preconditioner": {
+    "max_state_diff": 1.2434497875801753e-13,
+    "max_rel_current_diff": 1.7763568394002505e-15,
+    "time_s": 2.222392999996373,
+    "n_factorizations": 41,
+    "n_amg_builds": 2
+  },
+  "fieldsplit_rebuild": {
+    "max_state_diff": 1.2079226507921703e-13,
+    "max_rel_current_diff": 1.5543122344752192e-15,
+    "time_s": 2.394043899999815,
+    "n_factorizations": 41,
+    "n_amg_builds": 41
+  },
+  "condensed": {
+    "max_state_diff": 1.0658141036401503e-13,
+    "max_rel_current_diff": 1.3322676295501878e-15,
+    "time_s": 1.510873300001549,
+    "n_bulk_factorizations": 1,
+    "n_dense_factorizations": 41
+  },
+  "superlu_reference": {
+    "time_s": 1.5362078000034671,
+    "n_factorizations": 41
+  }
+}

@@ -1,0 +1,152 @@
+[
+  {
+    "name": "all backends agree with the refined SuperLU solution on the saved Jacobians (3 samples, 7 backends): ||x - x_ref||/||x_ref||",
+    "expected": 0.0,
+    "obtained": 9.258277738774063e-13,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "Krylov tolerance 1e-13; reference SuperLU + 2 refinement steps; plain SuperLU differs by 4.8e-11, 1.6e-11, 4.2e-06 (QFSG/SEG TFE: kappa_1 ~ 5e13)"
+  },
+  {
+    "name": "PARDISO ReusePolicy.PATTERN: one symbolic analysis for the whole sweep",
+    "expected": 1,
+    "obtained": 1,
+    "tol": 0,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "41 numeric factorisations; NONE: 41 analyses"
+  },
+  {
+    "name": "ReusePolicy.FACTORIZATION_WITH_REFINEMENT: numeric factorisations (of 41 Newton setups) <= 3/4",
+    "expected": 41,
+    "obtained": 11,
+    "tol": 30.75,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "60 solves by FGMRES on the previous LU; analyses 1"
+  },
+  {
+    "name": "ReusePolicy.PRECONDITIONER: AMG hierarchy builds (of 41 setups) <= 1/4",
+    "expected": 41,
+    "obtained": 2,
+    "tol": 10.25,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "all reuse policies reproduce the SuperLU sweep (max |u - u_ref|, scaled)",
+    "expected": 0.0,
+    "obtained": 1.3500311979441904e-13,
+    "tol": 1e-09,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "condensed vs. full Newton over the sweep: states identical",
+    "expected": 0.0,
+    "obtained": 1.0658141036401503e-13,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "currents: 1.3e-15 relative; 1 bulk factorisation"
+  },
+  {
+    "name": "MatrixReport: M-matrix / Z-matrix / symmetry detection on synthetic matrices (Laplacian, positive off-diagonal, upwind and central convection)",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "MatrixReport spectrum of the 1D Laplacian (lambda_min, analytic 2 - 2 cos(pi/51))",
+    "expected": 0.0037933425259117914,
+    "obtained": 0.0037933425259124628,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "rel",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "advisor on the 2D samples: direct PARDISO with pattern reuse, static condensation offered",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": "planar_gfet: ordering amd, condensation x1.87; curved_gfet: ordering amd, condensation x1.74; qfsg_seg_tfe: ordering amd, condensation x1.71"
+  },
+  {
+    "name": "psi block SPD and Gamma blocks Z-matrices (planar GFET)",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "curved GFET: positive psi off-diagonals detected and reported by the advisor",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": "0.053 of the psi off-diagonals (sheared cells of the mapped mesh)"
+  },
+  {
+    "name": "MatrixInspector fingerprints the first Jacobian of a sweep (hook on_linear_solve_start)",
+    "expected": 1,
+    "obtained": 1,
+    "tol": 0,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "dump round trip (npz and MatrixMarket, 17 digits): max |difference|",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 0.0,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "external solve (separate Python process on the MatrixMarket dump) vs. in-process SuperLU",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "FGMRES + fieldsplit (Ruge-Stuben AMG, block Gauss-Seidel): iterations bounded under h -> h/4",
+    "expected": 15,
+    "obtained": 12,
+    "tol": 15,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "iterations 10 / 11 / 12 for h_x = 5 / 2.5 / 1.25 nm; smoothed aggregation: 27 / 54 / 109"
+  }
+]
