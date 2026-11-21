@@ -42,6 +42,17 @@ def graphene(model: str = "S1", n0_cm2: float = 5e11) -> SheetMaterial:
     return _MAT_CACHE[key]
 
 
+def seg(chi_eV: float = 4.3, E_g_eV: float = 0.6, m_eff: float = 0.25) -> SheetMaterial:
+    """Semiconducting epigraphene, parabolic model S2 (TDD 3.7: m* = 0.25, E_g = 0.6 eV, chi = 4.3 eV)."""
+    from graphen_dd.physics.dos import Parabolic2DDOS
+
+    key = ("S2", chi_eV, E_g_eV, m_eff)
+    if key not in _MAT_CACHE:
+        _MAT_CACHE[key] = SheetMaterial("SEG-S2", SheetStatistics(Parabolic2DDOS(m_eff, m_eff, E_g_eV * Q_E)),
+                                        chi_eV * Q_E)
+    return _MAT_CACHE[key]
+
+
 @dataclass
 class Structure:
     mesh: MeshModel

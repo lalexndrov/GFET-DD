@@ -2,7 +2,7 @@
 
 Unknowns u = [psi (N_Omega) | phi_n (N_Gamma) | phi_p (N_Gamma)], scaled by U_T.  Residual:
 
-    F_psi,i = (K psi)_i - lam |w_k| sigma_k [i = verts[k]] + Robin terms
+    F_psi,i = (K psi)_i - lam |w_k| sigma_k [i = verts[k]] - sum_sheets lam |w_i| sigma_c,i + Robin terms
     F_n,k   = sum_l F^n_kl (+ vertex terms: contacts, recombination)
     F_p,k   = sum_l F^p_kl (+ vertex terms)
 
@@ -47,9 +47,11 @@ class CoupledAssembler:
 
     def __init__(self, K: sp.csr_array, sheet: SheetDD, electrodes: list[Electrode], V: dict[str, float],
                  robin: list[RobinGap] = (), sigma_fixed: np.ndarray | float = 0.0, scaling: Scaling = Scaling(),
-                 Phi0: float = PHI0_EV * Q_E, dim: int = 2):
+                 Phi0: float = PHI0_EV * Q_E, dim: int = 2, charges=()):
+        """charges: ChargeSheet list (physics/sheets.py): fixed, trap, D_it and offset (TOS) sheets."""
         self.K, self.sheet, self.scaling, self.Phi0, self.dim = sp.csr_array(K), sheet, scaling, Phi0, dim
         self.electrodes, self.robin = list(electrodes), list(robin)
+        self.charges = list(charges)
         self.V = dict(V)
         self.sigma_fixed = sigma_fixed
         g = sheet.graph
@@ -76,6 +78,10 @@ class CoupledAssembler:
         if couple:
             rows += [on + k, on + l]
             cols += [op + l, op + k]
+        for c in self.charges:                          # occupancy sheets: psi row <-> phi_F of the projected vertex
+            if c.dynamic:
+                rows.append(c.vertices)
+                cols.append((op if c.fermi == "p" else on) + c.proj)
         self.pattern = P = SparsePattern(dm.n, np.concatenate(rows), np.concatenate(cols))
         # --- scatter plan -----------------------------------------------------------------------------
         plan = ScatterPlan(P)
@@ -83,6 +89,10 @@ class CoupledAssembler:
         plan.add("sheet_charge", positions_or_absent(P, verts[:, None], np.stack([verts, on + loc, op + loc], 1)))
         rv = np.concatenate([np.asarray(r.vertices, np.int64) for r in self.robin]) if self.robin else np.empty(0, np.int64)
         plan.add("robin", P.positions(rv, rv))
+        for i, c in enumerate(self.charges):
+            if c.dynamic:
+                plan.add(f"chg{i}_psi", P.positions(c.vertices, c.vertices))
+                plan.add(f"chg{i}_phi", P.positions(c.vertices, (op if c.fermi == "p" else on) + c.proj))
         absent = -np.ones(E, dtype=np.int64)
         for car, (o_s, o_o) in (("n", (on, op)), ("p", (op, on))):
             r = np.stack([o_s + k, o_s + l], axis=1)[:, :, None]
@@ -125,12 +135,23 @@ class CoupledAssembler:
         return u
 
     # --- residual / Jacobian ------------------------------------------------------------------------
-    def _poisson_part(self, psi, state):
+    def _charge_sheets(self, psi, phin, phip):
+        """[(sigma^, d sigma^/dx)] of every ChargeSheet."""
+        out = []
+        for c in self.charges:
+            phi = (phip if c.fermi == "p" else phin)[c.proj] if c.dynamic else None
+            out.append(c.evaluate(psi[c.vertices], phi, self.scaling))
+        return out
+
+    def _poisson_part(self, psi, state, phin=None, phip=None):
         g = self.sheet.graph
         lam = self.scaling.lam
         sigma, dsig = sheet_charge(state, self.sigma_fixed)
         F_psi = self.K @ psi
         F_psi[g.verts] -= lam * g.area * sigma
+        self._chg = self._charge_sheets(psi, phin, phip) if self.charges else []
+        for c, (sc, _) in zip(self.charges, self._chg):
+            np.add.at(F_psi, c.vertices, -lam * c.weights * sc)
         for r in self.robin:
             v = np.asarray(r.vertices, np.int64)
             psim = self.V[r.terminal] + (self.Phi0 - r.work_function) / self.scaling.kT
@@ -142,7 +163,7 @@ class CoupledAssembler:
         g = sh.graph
         psi, phin, phip = u[dm.slice("psi")], u[dm.slice("phin")], u[dm.slice("phip")]
         ev = sh.evaluate(psi[g.verts], phin, phip, self.V)
-        F_psi, sigma, dsig = self._poisson_part(psi, ev.state)
+        F_psi, sigma, dsig = self._poisson_part(psi, ev.state, phin, phip)
         Fn, Fp = sh.divergence(ev)
         F = np.concatenate([F_psi, Fn, Fp])
         self.last = {"eval": ev, "sigma": sigma, "reaction": F.copy()}
@@ -153,6 +174,10 @@ class CoupledAssembler:
         vals = {"K": self._K_vals, "sheet_charge": -lam * g.area[:, None] * dsig, "robin": self._robin_w,
                 "edge_n": np.stack([ev.dFn_e, -ev.dFn_e], axis=1), "edge_p": np.stack([ev.dFp_e, -ev.dFp_e], axis=1),
                 "vertex_n": ev.dFn_v, "vertex_p": ev.dFp_v}
+        for i, (c, (_, dc)) in enumerate(zip(self.charges, self._chg)):
+            if c.dynamic:
+                vals[f"chg{i}_psi"] = lam * c.weights * dc
+                vals[f"chg{i}_phi"] = -lam * c.weights * dc
         self.plan.assemble(vals, out=self.data)
         if eliminate:
             self.data[self._dir_col_pos] = 0.0
@@ -186,7 +211,8 @@ class CoupledAssembler:
         for t, v in self._dir_phi:
             I[t] = float(np.sum(r[on + v]) + np.sum(r[op + v]))
         Qs = float(self.scaling.lam * np.sum(g.area * self.last["sigma"]))
-        return {"charge": Q, "current": I, "sheet_charge": Qs}
+        Qc = {c.name: float(self.scaling.lam * np.sum(c.weights * sc)) for c, (sc, _) in zip(self.charges, self._chg)}
+        return {"charge": Q, "current": I, "sheet_charge": Qs, "charge_sheets": Qc}
 
 
 class EquilibriumPoisson:
@@ -208,6 +234,9 @@ class EquilibriumPoisson:
         plan.add("cq", P.positions(verts, verts))
         rv = np.concatenate([np.asarray(r.vertices, np.int64) for r in asm.robin]) if asm.robin else np.empty(0, np.int64)
         plan.add("robin", P.positions(rv, rv))
+        for i, c in enumerate(asm.charges):
+            if c.dynamic:
+                plan.add(f"chg{i}", P.positions(c.vertices, c.vertices))
         plan.freeze()
         self.plan = plan
         self.dir_dofs = np.concatenate([v for _, v in asm._dir_psi]) if asm._dir_psi else np.empty(0, np.int64)
@@ -256,13 +285,16 @@ class EquilibriumPoisson:
         a = self.asm
         g = a.sheet.graph
         st = a.sheet.state(psi[g.verts], self.phin, self.phip)
-        F, sigma, dsig = a._poisson_part(psi, st)
+        F, sigma, dsig = a._poisson_part(psi, st, self.phin, self.phip)
         self.last = {"state": st, "sigma": sigma, "reaction": F.copy()}
         F[self.dir_dofs] = psi[self.dir_dofs] - self.dirichlet_values()
         if not want_jac:
             return F, None
-        self.plan.assemble({"K": a._K_vals, "cq": -a.scaling.lam * g.area * dsig[:, 0], "robin": a._robin_w},
-                           out=self.data)
+        vals = {"K": a._K_vals, "cq": -a.scaling.lam * g.area * dsig[:, 0], "robin": a._robin_w}
+        for i, (c, (_, dc)) in enumerate(zip(a.charges, a._chg)):
+            if c.dynamic:
+                vals[f"chg{i}"] = a.scaling.lam * c.weights * dc
+        self.plan.assemble(vals, out=self.data)
         self.data[self._col_pos] = 0.0
         self.data[self._row_pos] = 0.0
         self.data[self._diag_pos] = 1.0

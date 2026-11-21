@@ -4,7 +4,9 @@
 
 * the vertex state (densities, degeneracy factors, sheet charge and derivatives),
 * the SG edge fluxes F^n_kl, F^p_kl (outward current from k) and their local derivatives,
-* the lumped line-contact terms  + w gl_n (phi_n - V_c),  + w gl_p (phi_p - V_c)  (TDD 5.11.5),
+* the contact exchange terms (TDD 4.8, 5.11.5): ohmic with conductance split, + w g_n (phi_n - V_c),
+  + w g_p (phi_p - V_c) (lumped line contacts and distributed footprints), and 2D thermionic (Schottky)
+  - w J0n [exp(V_c - phi_n) - 1],  + w J0p [exp(phi_p - V_c) - 1],
 * the list of ideal-contact (Dirichlet) vertices.
 
 It does not know the global unknown vector: the assemblers (sheet-only problem, step 3; coupled problem,
@@ -27,7 +29,7 @@ from graphen_dd.constants import PHI0_EV, Q_E
 from graphen_dd.core.scaling import Scaling
 from graphen_dd.core.sg_edge import edge_flux, edge_flux_compiled
 from graphen_dd.meshmodel.sheet import SheetGraph
-from graphen_dd.physics.contacts import EdgeContact
+from graphen_dd.physics.contacts import EdgeContact, FootprintContact, footprint_weights
 from graphen_dd.physics.sheet_material import SheetMaterial
 
 
@@ -70,14 +72,16 @@ class SheetEval:
     dFn_v: np.ndarray           # (N, 3) w.r.t. (psi, phi_n, phi_p)
     Fp_v: np.ndarray
     dFp_v: np.ndarray
-    contact_current: dict = field(default_factory=dict)   # terminal -> lumped-contact terminal current (scaled)
+    contact_current: dict = field(default_factory=dict)   # terminal -> exchange-contact terminal current (scaled)
     R: np.ndarray | None = None                           # (N,) net recombination rate (scaled), if any
+    contact_flux: np.ndarray | None = None                # (N,) current leaving Gamma into contacts per vertex
 
 
 class SheetDD:
     """Drift-diffusion contributions of one transport sheet."""
 
-    def __init__(self, graph: SheetGraph, materials: list[SheetMaterial], mobility, contacts: list[EdgeContact],
+    def __init__(self, graph: SheetGraph, materials: list[SheetMaterial], mobility,
+                 contacts: list[EdgeContact | FootprintContact],
                  scaling: Scaling = Scaling(), Phi0: float = PHI0_EV * Q_E, compiled: bool = True,
                  recombination=None):
         """recombination: None, one model for all materials, or {material id: model} (physics/recombination.py)."""
@@ -107,15 +111,26 @@ class SheetDD:
         # contacts
         bw = dict(zip(graph.bverts.tolist(), graph.bweight.tolist()))
         self.dirichlet_vertices: dict[str, np.ndarray] = {}
-        self.lumped: list[tuple[str, np.ndarray, np.ndarray, float]] = []
+        self.lumped: list[tuple[str, np.ndarray, np.ndarray, float]] = []      # ohmic split: (term, v, w, G)
+        self.schottky: list[tuple[str, np.ndarray, np.ndarray, float, float]] = []   # (term, v, w, J0n, J0p)
         for c in self.contacts:
             v = np.asarray(c.vertices, dtype=np.int64)
             if c.kind == "ideal":
                 self.dirichlet_vertices[c.terminal] = v
+                continue
+            if isinstance(c, FootprintContact):
+                w = footprint_weights(graph, v)
+                if c.law == "ohmic":
+                    self.lumped.append((c.terminal, v, w, scaling.L0 / (c.rho_c * scaling.g_line0)))
+                else:
+                    self.schottky.append((c.terminal, v, w, c.J0n * scaling.L0 / scaling.J0,
+                                          c.J0p * scaling.L0 / scaling.J0))
+                continue
+            w = np.array([bw.get(int(k), 1.0) for k in v])
+            if c.kind == "lumped":
+                self.lumped.append((c.terminal, v, w, 1.0 / c.R_CW / scaling.g_line0))
             else:
-                G = 1.0 / c.R_CW / scaling.g_line0          # scaled line conductance per unit width
-                w = np.array([bw.get(int(k), 1.0) for k in v])
-                self.lumped.append((c.terminal, v, w, G))
+                self.schottky.append((c.terminal, v, w, c.J0n / scaling.J0, c.J0p / scaling.J0))
         self.mu_n_v, self.mu_p_v = mobility.vertex(graph)
 
     # --- vertex state ------------------------------------------------------------------
@@ -152,6 +167,18 @@ class SheetDD:
         Fn_v, Fp_v = np.zeros(N), np.zeros(N)
         dFn_v, dFp_v = np.zeros((N, 3)), np.zeros((N, 3))
         currents = {}
+        cflux = np.zeros(N)
+        for term, v, w, J0n, J0p in self.schottky:
+            Vc = V[term]
+            xn = np.exp(np.minimum(Vc - phin[v], 300.0))
+            xp = np.exp(np.minimum(phip[v] - Vc, 300.0))
+            Rn, Rp = -w * J0n * (xn - 1.0), w * J0p * (xp - 1.0)
+            np.add.at(Fn_v, v, Rn)
+            np.add.at(Fp_v, v, Rp)
+            np.add.at(dFn_v[:, 1], v, w * J0n * xn)
+            np.add.at(dFp_v[:, 2], v, w * J0p * xp)
+            np.add.at(cflux, v, Rn + Rp)
+            currents[term] = currents.get(term, 0.0) - float(np.sum(Rn + Rp))
         for term, v, w, G in self.lumped:
             Vc = V[term]
             a = self.mu_n_v[v] * st.n[v]
@@ -175,7 +202,8 @@ class SheetDD:
                            w * (gp - ep * dgn_dp * dp)], axis=1)
             np.add.at(dFn_v, v, jn)
             np.add.at(dFp_v, v, jp)
-            currents[term] = -float(np.sum(Rn + Rp))      # terminal current into the device (scaled)
+            np.add.at(cflux, v, Rn + Rp)
+            currents[term] = currents.get(term, 0.0) - float(np.sum(Rn + Rp))   # current into the device (scaled)
         Rall = None
         if self.recombination:
             Rall = np.zeros(N)
@@ -190,7 +218,7 @@ class SheetDD:
                 dFn_v[m] -= a[:, None] * dR
                 dFp_v[m] += a[:, None] * dR
                 Rall[m] = R
-        return SheetEval(st, Fn, dFn, Fp, dFp, Fn_v, dFn_v, Fp_v, dFp_v, currents, Rall)
+        return SheetEval(st, Fn, dFn, Fp, dFp, Fn_v, dFn_v, Fp_v, dFp_v, currents, Rall, cflux)
 
     def _density_fn(self, mid: int):
         """density(eta_n, eta_p) -> (n, dn, p, dp) of material ``mid`` (scaled), for recombination models."""

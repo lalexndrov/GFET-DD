@@ -1,0 +1,10 @@
+# Choi et al., Nat. Electron. 4, 731 (2021), Fig. 4a: graphene hole density p vs TOS-graphene distance t at room
+# temperature and zero gate bias. Vector-extracted from the publisher PDF (page 5): axis calibration from the tick
+# marks (t: 0 at x = 116.14 pt, 3.5 nm at 278.25 pt; p: 5e12 at y = 620.09 pt, 30e12 at 712.12 pt). Marker
+# centres of the open squares; uncertainty about +-0.02 nm / +-0.1e12 cm^-2. Layer assignment (0, 1, 3, 4 WSe2
+# interlayers) from Fig. 3a, where the V_GS = 0 values agree within 0.1e12 cm^-2.
+layers,t_nm,p_1e12_cm2
+0,0.300,32.01
+1,1.000,11.60
+3,2.400,7.62
+4,3.100,3.94
