@@ -71,14 +71,21 @@ class SheetEval:
     Fp_v: np.ndarray
     dFp_v: np.ndarray
     contact_current: dict = field(default_factory=dict)   # terminal -> lumped-contact terminal current (scaled)
+    R: np.ndarray | None = None                           # (N,) net recombination rate (scaled), if any
 
 
 class SheetDD:
     """Drift-diffusion contributions of one transport sheet."""
 
     def __init__(self, graph: SheetGraph, materials: list[SheetMaterial], mobility, contacts: list[EdgeContact],
-                 scaling: Scaling = Scaling(), Phi0: float = PHI0_EV * Q_E, compiled: bool = True):
+                 scaling: Scaling = Scaling(), Phi0: float = PHI0_EV * Q_E, compiled: bool = True,
+                 recombination=None):
+        """recombination: None, one model for all materials, or {material id: model} (physics/recombination.py)."""
         self.graph, self.materials, self.mobility = graph, materials, mobility
+        if recombination is None or isinstance(recombination, dict):
+            self.recombination = dict(recombination or {})
+        else:
+            self.recombination = {mid: recombination for mid in range(len(materials))}
         self.contacts, self.scaling, self.compiled = list(contacts), scaling, compiled
         N = graph.n_vertices
         kT = scaling.kT
@@ -169,7 +176,33 @@ class SheetDD:
             np.add.at(dFn_v, v, jn)
             np.add.at(dFp_v, v, jp)
             currents[term] = -float(np.sum(Rn + Rp))      # terminal current into the device (scaled)
-        return SheetEval(st, Fn, dFn, Fp, dFp, Fn_v, dFn_v, Fp_v, dFp_v, currents)
+        Rall = None
+        if self.recombination:
+            Rall = np.zeros(N)
+            for mid, model in self.recombination.items():
+                m = self._masks[mid]
+                if not np.any(m):
+                    continue
+                R, dR = model.evaluate(self._density_fn(mid), psiG[m], phin[m], phip[m], self.c_n[m], self.c_p[m])
+                a = g.area[m]
+                Fn_v[m] -= a * R
+                Fp_v[m] += a * R
+                dFn_v[m] -= a[:, None] * dR
+                dFp_v[m] += a[:, None] * dR
+                Rall[m] = R
+        return SheetEval(st, Fn, dFn, Fp, dFp, Fn_v, dFn_v, Fp_v, dFp_v, currents, Rall)
+
+    def _density_fn(self, mid: int):
+        """density(eta_n, eta_p) -> (n, dn, p, dp) of material ``mid`` (scaled), for recombination models."""
+        mat = self.materials[mid]
+        pn = float(np.exp(self.lnN_n[self._masks[mid]][0]))
+        pp = float(np.exp(self.lnN_p[self._masks[mid]][0]))
+
+        def density(eta_n, eta_p):
+            Fn, dFn, _, _ = mat.stats.n.eval(eta_n)
+            Fp, dFp, _, _ = mat.stats.p.eval(eta_p)
+            return pn * Fn, pn * dFn, pp * Fp, pp * dFp
+        return density
 
     def divergence(self, ev: SheetEval) -> tuple[np.ndarray, np.ndarray]:
         """Edge-flux divergence per vertex (outward from k, inward to l) + vertex terms -> (F_n, F_p)."""
