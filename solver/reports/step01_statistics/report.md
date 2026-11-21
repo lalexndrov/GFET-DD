@@ -24,7 +24,7 @@ Fermi-Dirac sheet statistics over an arbitrary D(E) (PS 3.1): DOS models S1 (Dir
 | F1(0) = pi^2/12 | 0.822467 | 0.822467 | rel 1e-14 |  | PASS |
 | analytic F1, F0 vs scipy.quad at 8 points (max rel.) | 0 | 1.3323e-15 | <= 1e-11 |  | PASS |
 | F1 reflection identity F1(e)+F1(-e) = e^2/2 + pi^2/6 | 0 | 1.2149e-15 | <= 1e-14 |  | PASS |
-| table build time (one carrier, 5401 nodes) | 0 | 0.421176 | <= 5 | s | PASS |
+| table build time (one carrier, 5401 nodes) | 0 | 0.613805 | <= 5 | s | PASS |
 | N_ref tabulated / N_g (S1) | 1 | 1 | rel 1e-12 |  | PASS |
 | N_ref tabulated / N_c (S2) | 1 | 1 | rel 1e-12 |  | PASS |
 | S1 tabulated vs analytic: F (max rel., eta in [-40, 300]) | 0 | 4.6138e-11 | <= 1e-06 |  | PASS |
@@ -131,11 +131,11 @@ python -m graphen_dd.devtools.make_report step01
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "cac2d06054fe",
+    "sha": "52a3e7c0f8ad",
     "dirty": "yes"
   },
   "python": "3.13.5",
-  "platform": "Windows-11-10.0.26200-SP0",
+  "platform": "Windows-11-10.0.26300-SP0",
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
@@ -150,8 +150,8 @@ python -m graphen_dd.devtools.make_report step01
   },
   "mpi": {
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
-    "ranks": 1
+    "ranks": 4
   },
-  "timestamp_utc": "2026-11-20 21:48:59"
+  "timestamp_utc": "2026-11-21 16:14:16"
 }
 ```

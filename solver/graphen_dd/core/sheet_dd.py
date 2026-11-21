@@ -126,7 +126,6 @@ class SheetDD:
             from graphen_dd.core.te_tfe_edge import HeteroJunctionEdges
             self.hj = HeteroJunctionEdges(self, te, kinds[te], scaling, barrier_point)
         # contacts
-        bw = dict(zip(graph.bverts.tolist(), graph.bweight.tolist()))
         self.dirichlet_vertices: dict[str, np.ndarray] = {}
         self.lumped: list[tuple[str, np.ndarray, np.ndarray, float]] = []      # ohmic split: (term, v, w, G)
         self.schottky: list[tuple[str, np.ndarray, np.ndarray, float, float]] = []   # (term, v, w, J0n, J0p)
@@ -143,7 +142,7 @@ class SheetDD:
                     self.schottky.append((c.terminal, v, w, c.J0n * scaling.L0 / scaling.J0,
                                           c.J0p * scaling.L0 / scaling.J0))
                 continue
-            w = np.array([bw.get(int(k), 1.0) for k in v])
+            w = graph.line_weights(v)
             if c.kind == "lumped":
                 self.lumped.append((c.terminal, v, w, 1.0 / c.R_CW / scaling.g_line0))
             else:

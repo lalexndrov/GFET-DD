@@ -102,7 +102,7 @@ python -m graphen_dd.devtools.make_report step09
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "e68b0f4a0527",
+    "sha": "52a3e7c0f8ad",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -123,6 +123,6 @@ python -m graphen_dd.devtools.make_report step09
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
     "ranks": 4
   },
-  "timestamp_utc": "2026-11-21 14:09:33"
+  "timestamp_utc": "2026-11-21 16:17:30"
 }
 ```

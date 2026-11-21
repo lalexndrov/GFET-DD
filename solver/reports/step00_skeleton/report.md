@@ -1,6 +1,6 @@
 # Step 00 - Skeleton, units, constants, scaling, MPI layer
 
-**Status:** PASS (60/60 criteria passed)  
+**Status:** PASS (59/59 criteria passed)  
 **Model condition:** isothermal, T = 300 K
 
 ## Purpose
@@ -79,7 +79,6 @@ Establish the package skeleton and the I/O-boundary utilities on which every lat
 | Poisson row scale x lam = sheet-charge term scale (dim 2) | 1.6022e-12 | 1.6022e-12 | rel 1e-12 |  | PASS |
 | Poisson row scale x lam = sheet-charge term scale (dim 3) | 1.6022e-21 | 1.6022e-21 | rel 1e-12 |  | PASS |
 | parallel_map in-process equals list comprehension | true | true | - |  | PASS |
-| parallel_map on 2 MPI ranks equals serial result (2 ranks reported) | true | true | - |  | PASS |
 
 ## Data files
 
@@ -90,6 +89,7 @@ Establish the package skeleton and the I/O-boundary utilities on which every lat
 
 ## Notes
 
+- MPI 2-rank check skipped (no mpiexec found or already running under MPI).
 - Scaled Poisson row: K^ psi^ - lam |omega^| sigma^ = 0 with lam = e N0 L0/(eps0 U_T) = 7.00; the same form holds in 2D/1D and 3D/2D (row scale eps0 U_T L0^(d-2)).
 - Edge-flux scale: I0 = e mu0 N0 U_T = 4.14e-6 A (3D/2D), J0 = I0/L0 = 4.14 mA/um (2D/1D, per unit width).
 
@@ -123,11 +123,11 @@ python -m graphen_dd.devtools.make_report step00
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "cac2d06054fe",
+    "sha": "52a3e7c0f8ad",
     "dirty": "yes"
   },
   "python": "3.13.5",
-  "platform": "Windows-11-10.0.26200-SP0",
+  "platform": "Windows-11-10.0.26300-SP0",
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
@@ -142,8 +142,8 @@ python -m graphen_dd.devtools.make_report step00
   },
   "mpi": {
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
-    "ranks": 1
+    "ranks": 4
   },
-  "timestamp_utc": "2026-11-20 21:48:38"
+  "timestamp_utc": "2026-11-21 16:13:44"
 }
 ```

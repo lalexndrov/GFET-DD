@@ -142,3 +142,71 @@ def layered_mesh_2d(x, layers: list[Layer], gamma_below: int, sheet_x_range=None
     return MeshModel(dim=2, X=X, cells=cells, cell_region=cell_region, boundary_facets=boundary_facets,
                      boundary_id=boundary_id, interface_facets=np.concatenate(if_facets).astype(np.int32),
                      interface_id=np.concatenate(if_ids).astype(np.int16), tags=tags)
+
+
+# --- y-extrusion to tetrahedra (step 13) ---------------------------------------------------------------------------
+SIDE_IDS = {"front": 15, "back": 16}
+
+
+def extrude_y(mesh2d: MeshModel, y) -> MeshModel:
+    """Extrude a 2D (x, z) mesh along y (node planes ``y``) into a conforming tetrahedral mesh (TDD 13.2 step 13).
+
+    3D vertex id = j * N2 + v (plane j, 2D vertex v); coordinates (x, y, z).  Every prism (a < b < c by 2D id, bottom
+    plane j, top plane j + 1) is split into (a, b, c, c'), (a, b, b', c'), (a, a', b', c'): each quadrilateral face
+    (p < q) is then cut along p - q' in both neighbouring prisms, so the mesh is conforming without coordination.
+    Tags: regions as in 2D; boundary facets = 2D boundary edges x planes (split like the prism faces) plus the side
+    walls 'front' (y = y_0) and 'back' (y = y_end) (Neumann in the y-invariant equivalence test, TDD 4.9 EQ-1);
+    interface facets = 2D interface edges x planes.  X_ref and cell_normal of a mapped 2D mesh are extended with y.
+    """
+    y = np.asarray(y, dtype=float)
+    if mesh2d.dim != 2 or y.size < 2 or np.any(np.diff(y) <= 0):
+        raise ValueError("extrude_y needs a 2D mesh and increasing y planes")
+    N2, ny = mesh2d.n_vertices, y.size
+
+    def lift(X2):
+        return np.concatenate([np.column_stack([X2[:, 0], np.full(N2, yj), X2[:, 1]]) for yj in y])
+    X = lift(mesh2d.X)
+    t = np.sort(mesh2d.cells.astype(np.int64), axis=1)
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    cells, region = [], []
+    for j in range(ny - 1):
+        o0, o1 = j * N2, (j + 1) * N2
+        cells += [np.stack([a + o0, b + o0, c + o0, c + o1], 1), np.stack([a + o0, b + o0, b + o1, c + o1], 1),
+                  np.stack([a + o0, a + o1, b + o1, c + o1], 1)]
+        region += [mesh2d.cell_region] * 3
+    cells = np.concatenate(cells)
+    region = np.concatenate(region)
+    P = X[cells]
+    vol = np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), P[:, 3] - P[:, 0])
+    neg = vol < 0
+    cells[neg] = cells[neg][:, [1, 0, 2, 3]]
+
+    def quads(e2):
+        """Edges (E, 2) x planes -> triangles split along p - q' (p < q)."""
+        e = np.sort(e2.astype(np.int64), axis=1)
+        out = []
+        for j in range(ny - 1):
+            o0, o1 = j * N2, (j + 1) * N2
+            out += [np.stack([e[:, 0] + o0, e[:, 1] + o0, e[:, 1] + o1], 1),
+                    np.stack([e[:, 0] + o0, e[:, 1] + o1, e[:, 0] + o1], 1)]
+        return np.concatenate(out), 2 * (ny - 1)
+
+    bf, rep = quads(mesh2d.boundary_facets)
+    bid = np.tile(np.repeat(mesh2d.boundary_id, 1), rep)
+    tri2 = mesh2d.cells.astype(np.int64)
+    side = np.concatenate([tri2, tri2 + (ny - 1) * N2])
+    sid = np.concatenate([np.full(len(tri2), SIDE_IDS["front"]), np.full(len(tri2), SIDE_IDS["back"])])
+    iff, rep_i = quads(mesh2d.interface_facets) if len(mesh2d.interface_facets) else (np.empty((0, 3), np.int64), 0)
+    iid = np.tile(mesh2d.interface_id, rep_i) if rep_i else np.empty(0, np.int16)
+    tags = dict(mesh2d.tags)
+    tags["facet_boundaries"] = {**mesh2d.tags["facet_boundaries"], **{v: k for k, v in SIDE_IDS.items()}}
+    tags["extruded"] = {"y": y.tolist(), "n2": N2}
+    Xr = lift(mesh2d.X_ref) if mesh2d.X_ref is not None else None
+    cn = None
+    if mesh2d.cell_normal is not None:
+        n2 = np.column_stack([mesh2d.cell_normal[:, 0], np.zeros(mesh2d.n_cells), mesh2d.cell_normal[:, 1]])
+        cn = np.concatenate([n2] * (3 * (ny - 1)))
+    return MeshModel(dim=3, X=X, cells=cells.astype(np.int32), cell_region=region.astype(np.int16),
+                     boundary_facets=np.concatenate([bf, side]).astype(np.int32),
+                     boundary_id=np.concatenate([bid, sid]).astype(np.int16), interface_facets=iff.astype(np.int32),
+                     interface_id=iid.astype(np.int16), tags=tags, X_ref=Xr, cell_normal=cn)

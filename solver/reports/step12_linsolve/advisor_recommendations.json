@@ -11,9 +11,9 @@
         "why": "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps",
         "dense_order": 191,
         "dense_MB": 0.27832794189453125,
-        "t_full_s": 0.010060999993584119,
-        "t_condensed_s": 0.005382799994549714,
-        "estimated_speedup": 1.869101583519963
+        "t_full_s": 0.01933419999841135,
+        "t_condensed_s": 0.011448600009316579,
+        "estimated_speedup": 1.688782906440759
       }
     ],
     "warnings": [],
@@ -29,7 +29,7 @@
       "best_ordering": "mmd_at_plus_a",
       "best_pardiso_ordering": "amd",
       "mem_budget": 8000000000.0,
-      "coupling": 0.050440618152337434,
+      "coupling": 0.04028583449033085,
       "kappa1": 203187990.10474825,
       "psi_spd": true,
       "psi_z": true,
@@ -49,9 +49,9 @@
         "why": "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps",
         "dense_order": 191,
         "dense_MB": 0.27832794189453125,
-        "t_full_s": 0.009117900001001544,
-        "t_condensed_s": 0.005230499999015592,
-        "estimated_speedup": 1.7432176661347063
+        "t_full_s": 0.017413900000974536,
+        "t_condensed_s": 0.013579399994341657,
+        "estimated_speedup": 1.2823762469792968
       }
     ],
     "warnings": [
@@ -69,8 +69,8 @@
       "best_ordering": "pardiso_amd",
       "best_pardiso_ordering": "amd",
       "mem_budget": 8000000000.0,
-      "coupling": 0.037908894011878747,
-      "kappa1": 220216898.0607777,
+      "coupling": 0.038001006246129475,
+      "kappa1": 220194934.52975753,
       "psi_spd": true,
       "psi_z": false,
       "gamma_z": true,
@@ -89,9 +89,9 @@
         "why": "N_Gamma <= 2e3 in 2D: condensation onto Gamma (dense order N_Gamma after eliminating the sparse phi blocks) for bias sweeps",
         "dense_order": 271,
         "dense_MB": 0.5603103637695312,
-        "t_full_s": 0.013171999999030959,
-        "t_condensed_s": 0.007719699999142904,
-        "estimated_speedup": 1.7062839230142892
+        "t_full_s": 0.02389509999920847,
+        "t_condensed_s": 0.015399300013086759,
+        "estimated_speedup": 1.551700400596244
       }
     ],
     "warnings": [],
@@ -107,7 +107,7 @@
       "best_ordering": "pardiso_amd",
       "best_pardiso_ordering": "amd",
       "mem_budget": 8000000000.0,
-      "coupling": 0.1435924773070748,
+      "coupling": 0.19413290795927438,
       "kappa1": 48982179594151.25,
       "psi_spd": true,
       "psi_z": true,

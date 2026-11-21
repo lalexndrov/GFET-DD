@@ -1,0 +1,172 @@
+[
+  {
+    "name": "structured rectangle surface mesh: dual areas = h_x h_y (halves/quarters on the boundary)",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "structured rectangle surface mesh: T_kl = h_y/h_x, h_x/h_y, 0 on diagonals (half on the boundary)",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "equilateral mesh: interior T_kl = 1/sqrt(3), dual area sqrt(3)/2 h^2",
+    "expected": 0.0,
+    "obtained": 8.881784197001252e-16,
+    "tol": 1e-12,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "icosphere: mixed Voronoi areas sum to the polyhedral area",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-13,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "vs 4 pi R^2: -4.8e-03 (level 3)"
+  },
+  {
+    "name": "MR-2: negative transmissibilities detected on a perturbed mesh and removed by Delaunay flips",
+    "expected": true,
+    "obtained": "True",
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": "46 negative edges -> 0 after 46 flips; area preserved"
+  },
+  {
+    "name": "T-8 sphere: observed L2 order of the surface FV operator",
+    "expected": 2.0,
+    "obtained": 2.007917575815041,
+    "tol": 0.1,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "1.41e-01, 3.62e-02, 9.06e-03, 2.26e-03, 5.66e-04"
+  },
+  {
+    "name": "T-8 cylinder: observed L2 order (Dirichlet ends)",
+    "expected": 2.0,
+    "obtained": 1.9970677939798402,
+    "tol": 0.1,
+    "unit": "",
+    "mode": "abs",
+    "passed": true,
+    "note": "4.83e-01, 1.22e-01, 3.07e-02, 7.68e-03"
+  },
+  {
+    "name": "sheet resistor on a cylinder (nonlinear SG, V = 0.3 V) = 2D/1D resistor x polygon perimeter",
+    "expected": 0.0,
+    "obtained": 1.1102230246251565e-16,
+    "tol": 1e-10,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "I = 2.2396e-05 A"
+  },
+  {
+    "name": "T-7 EQ-1: I_3D/2D = W I_2D/1D, planar GFET, V_G 0-1 V",
+    "expected": 0.0,
+    "obtained": 3.7417531474348564e-06,
+    "tol": 0.01,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "N_3D = 23493; psi y-variation on Gamma 0.37 mV, max 11.6 mV at the gate corners; conservation 2.2e-15"
+  },
+  {
+    "name": "T-7 EQ-1: I_3D/2D = W I_2D/1D, curved (A = 40 nm) GFET, V_G 0-1 V",
+    "expected": 0.0,
+    "obtained": 4.227139468016006e-06,
+    "tol": 0.02,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "N_3D = 23493; psi y-variation on Gamma 0.73 mV, max 12.3 mV at the gate corners; conservation 2.2e-15"
+  },
+  {
+    "name": "T-14 3D (extruded D2 stack): WSe2 / HfO2 thickness and gate distance",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 0.05,
+    "unit": "nm",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "T-14 3D: TOS sheet crossed at 2.0 nm in the access region, not under the gate",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 0.05,
+    "unit": "nm",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "T-14 3D: oblique ray (30 deg in the y-z plane) hits the gate at 11.22/cos(theta)",
+    "expected": 0.0,
+    "obtained": 1.7763568394002505e-15,
+    "tol": 0.05,
+    "unit": "nm",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "T-14 3D curved stack (A = 40 nm): HfO2 thickness and gate distance along the vertex normals",
+    "expected": 0.0,
+    "obtained": 0.004870997411380529,
+    "tol": 0.05,
+    "unit": "nm",
+    "mode": "max",
+    "passed": true,
+    "note": "123 Gamma vertices under the gate"
+  },
+  {
+    "name": "3D footprint weights and offset (TOS) sheet weights sum to their areas",
+    "expected": 0.0,
+    "obtained": 0.0,
+    "tol": 1e-09,
+    "unit": "nm^2",
+    "mode": "max",
+    "passed": true,
+    "note": ""
+  },
+  {
+    "name": "FGMRES + fieldsplit (Ruge-Stuben AMG on psi, LU on Gamma) in 3D: iterations under h -> h/4 (<= 1.5x the coarse count)",
+    "expected": 12,
+    "obtained": 15,
+    "tol": 18.0,
+    "unit": "",
+    "mode": "max",
+    "passed": true,
+    "note": "iterations 12 / 13 / 15 for N = 11808 / 75445 / 531495; smoothed aggregation 21 / 26 / 36"
+  },
+  {
+    "name": "FGMRES converged on all 3D meshes",
+    "expected": true,
+    "obtained": true,
+    "tol": null,
+    "unit": "",
+    "mode": "bool",
+    "passed": true,
+    "note": ""
+  }
+]

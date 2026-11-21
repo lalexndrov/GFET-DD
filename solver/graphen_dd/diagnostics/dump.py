@@ -36,7 +36,7 @@ def dump(A, b, dofmap=None, path: str | Path = "system", formats=("npz", "mtx"),
     if dofmap is not None:
         info["dofmap"] = json.loads(dofmap.to_json())
     p = path.with_suffix(".dofmap.json")
-    p.write_text(json.dumps(info, indent=1), encoding="utf-8")
+    p.write_bytes(json.dumps(info, indent=1).encode("utf-8"))
     out["json"] = p
     return out
 

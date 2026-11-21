@@ -588,15 +588,5 @@
     "mode": "bool",
     "passed": true,
     "note": ""
-  },
-  {
-    "name": "parallel_map on 2 MPI ranks equals serial result (2 ranks reported)",
-    "expected": true,
-    "obtained": true,
-    "tol": null,
-    "unit": "",
-    "mode": "bool",
-    "passed": true,
-    "note": ""
   }
 ]

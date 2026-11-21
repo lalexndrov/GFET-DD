@@ -36,7 +36,7 @@ Edge kernel of the surface finite-volume scheme on Gamma: Bernoulli pair with ov
 | hole diffusion limit: F = T mu (p_k - p_l) (hole current along -grad p) | 0 | 0 | <= 1e-14 |  | PASS |
 | analytic edge-flux derivatives vs central FD (2 carriers x 9 material pairs x 25 states, density-dependent mobility, 6 columns) (|FD - analytic| / max|dF|) | 0 | 2.0457e-09 | <= 1e-07 |  | PASS |
 | Numba edge kernel vs NumPy reference (1e6 random edges, both carriers) (max rel.) | 0 | 0 | <= 1e-12 |  | PASS |
-| Numba edge kernel throughput (NumPy reference 2.8 Medges/s) | 0 | 43.992 | >= 5 | Medges/s | PASS |
+| Numba edge kernel throughput (NumPy reference 3.7 Medges/s) | 0 | 54.1023 | >= 5 | Medges/s | PASS |
 
 ## Figures
 
@@ -84,11 +84,11 @@ python -m graphen_dd.devtools.make_report step02
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "cac2d06054fe",
+    "sha": "52a3e7c0f8ad",
     "dirty": "yes"
   },
   "python": "3.13.5",
-  "platform": "Windows-11-10.0.26200-SP0",
+  "platform": "Windows-11-10.0.26300-SP0",
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
@@ -103,8 +103,8 @@ python -m graphen_dd.devtools.make_report step02
   },
   "mpi": {
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
-    "ranks": 1
+    "ranks": 4
   },
-  "timestamp_utc": "2026-11-20 21:49:07"
+  "timestamp_utc": "2026-11-21 16:14:26"
 }
 ```

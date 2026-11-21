@@ -93,13 +93,17 @@ class FootprintContact:
 
 
 def footprint_weights(graph, vertices) -> np.ndarray:
-    """Dual measure of each footprint vertex restricted to the footprint: sum of h/2 (2D/1D) over edges with both
-    end points in the footprint [L0^(d-1)].  3D/2D uses the dual areas of the footprint triangles (step 13)."""
-    if graph.dim != 2:
-        raise NotImplementedError("3D/2D footprints follow in step 13")
+    """Dual measure of each footprint vertex restricted to the footprint [L0^(d-1)]: sum of h/2 over edges with both
+    end points in the footprint (2D/1D); mixed Voronoi areas of the triangles with all three vertices in the
+    footprint (3D/2D)."""
     v = np.asarray(vertices, dtype=np.int64)
     inside = np.zeros(graph.n_vertices, dtype=bool)
     inside[v] = True
+    if graph.dim == 3:
+        from graphen_dd.meshmodel.kernels3d import mixed_areas
+
+        t = graph.tris[np.all(inside[graph.tris], axis=1)]
+        return mixed_areas(graph.X, t)[v]
     e = inside[graph.edges[:, 0]] & inside[graph.edges[:, 1]]
     w = np.zeros(graph.n_vertices)
     np.add.at(w, graph.edges[e, 0], 0.5 * graph.h[e])

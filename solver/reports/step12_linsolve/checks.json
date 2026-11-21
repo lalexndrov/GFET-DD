@@ -87,7 +87,7 @@
     "unit": "",
     "mode": "bool",
     "passed": true,
-    "note": "planar_gfet: ordering amd, condensation x1.87; curved_gfet: ordering amd, condensation x1.74; qfsg_seg_tfe: ordering amd, condensation x1.71"
+    "note": "planar_gfet: ordering amd, condensation x1.69; curved_gfet: ordering amd, condensation x1.28; qfsg_seg_tfe: ordering amd, condensation x1.55"
   },
   {
     "name": "psi block SPD and Gamma blocks Z-matrices (planar GFET)",

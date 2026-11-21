@@ -53,9 +53,11 @@ class RobinGap:
 
 
 def stiffness(mesh: MeshModel, eps_cells: np.ndarray) -> sp.csr_array:
-    """Scaled P1 stiffness matrix K^ (2D; 3D in step 13)."""
-    if mesh.dim != 2:
-        raise NotImplementedError("3D stiffness follows in step 13")
+    """Scaled P1 stiffness matrix K^: triangles (2D, per unit width) or tetrahedra (3D, unit L0)."""
+    if mesh.dim == 3:
+        from graphen_dd.meshmodel.kernels3d import assemble_stiffness as assemble3d
+
+        return assemble3d(mesh.X, mesh.cells, eps_cells)
     return assemble_stiffness(mesh.X, mesh.cells, eps_cells)
 
 

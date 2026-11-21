@@ -2,7 +2,7 @@
   {
     "name": "T-3 equilibrium: max edge current with random sheet charges and electrode work functions",
     "expected": 0.0,
-    "obtained": 1.3882755441260563e-15,
+    "obtained": 6.407425588274105e-16,
     "tol": 1e-12,
     "unit": "",
     "mode": "max",

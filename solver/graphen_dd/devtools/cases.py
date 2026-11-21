@@ -127,35 +127,41 @@ def gated_sheet(material: SheetMaterial, L_g: float = 250.0, L_acc: float = 250.
                 t_ox: float = T_HFO2_D1, t_sub: float = 300.0, t_air: float = 60.0, h_x: float = 5.0,
                 contacts: str = "lumped", R_CW: float = 5e-4, mu: float = 1.0, scaling: Scaling = Scaling(),
                 gate_wf: float = PHI0_EV * Q_E, back_wf: float = PHI0_EV * Q_E, recombination=None,
-                profile=None, n_ox: int = 4) -> Structure:
+                profile=None, n_ox: int = 4, y=None, n_sub: int = 24, n_air: int = 8) -> Structure:
     """Top-gated graphene strip (GFET-like built-in mesh): back plane B, SiO2, Gamma, conformal oxide over the whole
     length, air above, metal gate block G on the oxide over the channel; sheet contacts S/D at the ends.
 
     profile: optional curved Gamma (meshmodel.curved Profile, lengths in nm; e.g. Sin2Bend(A, 250, L_c + L_acc)
     under the gate): the oxide becomes an exact conformal shell, the gate block follows the stack top, substrate and
     air rows are blended to the flat box bottom/top.  Gate and contact x-ranges are logical (unmapped) coordinates.
+    y: optional y node planes [nm] -> 3D/2D device by extrusion (tetrahedra, triangulated Gamma, line contacts at
+    the two ends of the sheet, Neumann side walls; TDD 4.9).
     """
+    from graphen_dd.meshmodel.builtin import extrude_y
     from graphen_dd.meshmodel.curved import mesh_2d
 
     Ltot = 2 * L_c + 2 * L_acc + L_g
     x = np.linspace(0.0, Ltot, int(round(Ltot / h_x)) + 1)
     xg0, xg1 = L_c + L_acc, L_c + L_acc + L_g
-    layers = [Layer("substrate", "SiO2", t_sub, 24, 30.0), Layer("oxide", "HfO2", t_ox, n_ox),
-              Layer("air", "vacuum", t_air, 8, 4.0)]
+    layers = [Layer("substrate", "SiO2", t_sub, n_sub, 30.0), Layer("oxide", "HfO2", t_ox, n_ox),
+              Layer("air", "vacuum", t_air, n_air, 4.0)]
     gate = RegionOverride("gate", "metal", (xg0, xg1), (t_ox, t_ox + 0.5 * t_air))
     mesh = mesh_2d(x, layers, 0, profile, overrides=[gate])
+    if y is not None:
+        mesh = extrude_y(mesh, y)
     eps = cell_permittivity(mesh)
     K = stiffness(mesh, eps)
     g = SheetGraph.from_mesh_interface(mesh)
-    N = g.n_vertices
     kind = "lumped" if contacts == "lumped" else "ideal"
+    rc = R_CW if kind == "lumped" else 0.0
     sh = SheetDD(g, [material], ConstantMobility(mu, mu),
-                 [EdgeContact("S", (0,), kind, R_CW if kind == "lumped" else 0.0),
-                  EdgeContact("D", (N - 1,), kind, R_CW if kind == "lumped" else 0.0)], scaling,
+                 [EdgeContact("S", tuple(g.boundary_line("min")), kind, rc),
+                  EdgeContact("D", tuple(g.boundary_line("max")), kind, rc)], scaling,
                  recombination=recombination)
     electrodes = [Electrode("B", tuple(mesh.vertices_of_boundary("bottom")), back_wf),
                   Electrode("G", tuple(mesh.vertices_of_regions("gate")), gate_wf)]
-    asm = CoupledAssembler(K, sh, electrodes, {"G": 0.0, "B": 0.0, "S": 0.0, "D": 0.0}, scaling=scaling)
+    asm = CoupledAssembler(K, sh, electrodes, {"G": 0.0, "B": 0.0, "S": 0.0, "D": 0.0}, scaling=scaling,
+                           dim=mesh.dim)
     return Structure(mesh, sh, asm, eps, scaling)
 
 

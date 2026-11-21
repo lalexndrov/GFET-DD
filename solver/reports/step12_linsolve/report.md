@@ -26,7 +26,7 @@ Windows-native linear-solver service behind one interface (SuperLU, MKL PARDISO 
 | condensed vs. full Newton over the sweep: states identical (currents: 1.3e-15 relative; 1 bulk factorisation) | 0 | 1.0658e-13 | <= 1e-10 |  | PASS |
 | MatrixReport: M-matrix / Z-matrix / symmetry detection on synthetic matrices (Laplacian, positive off-diagonal, upwind and central convection) | true | true | - |  | PASS |
 | MatrixReport spectrum of the 1D Laplacian (lambda_min, analytic 2 - 2 cos(pi/51)) | 0.00379334 | 0.00379334 | rel 1e-10 |  | PASS |
-| advisor on the 2D samples: direct PARDISO with pattern reuse, static condensation offered (planar_gfet: ordering amd, condensation x1.87; curved_gfet: ordering amd, condensation x1.74; qfsg_seg_tfe: ordering amd, condensation x1.71) | true | true | - |  | PASS |
+| advisor on the 2D samples: direct PARDISO with pattern reuse, static condensation offered (planar_gfet: ordering amd, condensation x1.69; curved_gfet: ordering amd, condensation x1.28; qfsg_seg_tfe: ordering amd, condensation x1.55) | true | true | - |  | PASS |
 | psi block SPD and Gamma blocks Z-matrices (planar GFET) | true | true | - |  | PASS |
 | curved GFET: positive psi off-diagonals detected and reported by the advisor (0.053 of the psi off-diagonals (sheared cells of the mapped mesh)) | true | true | - |  | PASS |
 | MatrixInspector fingerprints the first Jacobian of a sweep (hook on_linear_solve_start) | 1 | 1 | abs 0 |  | PASS |
@@ -61,7 +61,7 @@ Windows-native linear-solver service behind one interface (SuperLU, MKL PARDISO 
 
 ## Notes
 
-- Condensation speed-up per Newton iteration vs. PARDISO with pattern reuse: 1.37x (N = 7831, N_Gamma = 191), 1.77x (N = 38556, N_Gamma = 476), 2.85x (N = 89964, N_Gamma = 476), 2.66x (N = 293859, N_Gamma = 951); TDD 5.12.6 expected 10-100x (DEV-008: PARDISO pattern reuse makes the full sparse system cheap).
+- Condensation speed-up per Newton iteration vs. PARDISO with pattern reuse: 1.39x (N = 7831, N_Gamma = 191), 1.66x (N = 38556, N_Gamma = 476), 3.07x (N = 89964, N_Gamma = 476), 2.89x (N = 293859, N_Gamma = 951); TDD 5.12.6 expected 10-100x (DEV-008: PARDISO pattern reuse makes the full sparse system cheap).
 
 ## Assumptions introduced in this step
 
@@ -94,7 +94,7 @@ python -m graphen_dd.devtools.make_report step12
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "bb871c03ee09",
+    "sha": "52a3e7c0f8ad",
     "dirty": "yes"
   },
   "python": "3.13.5",
@@ -113,8 +113,8 @@ python -m graphen_dd.devtools.make_report step12
   },
   "mpi": {
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
-    "ranks": 1
+    "ranks": 4
   },
-  "timestamp_utc": "2026-11-21 15:22:01"
+  "timestamp_utc": "2026-11-21 16:23:53"
 }
 ```

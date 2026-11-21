@@ -172,11 +172,11 @@
   {
     "name": "Numba edge kernel throughput",
     "expected": 0.0,
-    "obtained": 43.99201097973159,
+    "obtained": 54.102307474055756,
     "tol": 5.0,
     "unit": "Medges/s",
     "mode": "min",
     "passed": true,
-    "note": "NumPy reference 2.8 Medges/s"
+    "note": "NumPy reference 3.7 Medges/s"
   }
 ]

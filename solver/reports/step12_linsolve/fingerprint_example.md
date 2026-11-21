@@ -14,17 +14,17 @@ Block nnz matrix: [[51225, 571, 571], [571, 571, 191], [571, 191, 571]]
 Negative transmissibility edges on Gamma: 0
 Bandwidth / profile: natural 3057 / 2524979, rcm 44 / 305144
 Row-norm ratio 1.64e+04 (equilibrated 1.17e+00), column-norm ratio 3.00e+02
-psi-Gamma coupling strength ||A_PG A_GG^-1 A_GP||_1/||A_PP||_1 = 5.044e-02
+psi-Gamma coupling strength ||A_PG A_GG^-1 A_GP||_1/||A_PP||_1 = 4.029e-02
 Sheet (C_q-like) psi diagonal: min 4.356e+00, median 8.796e+00, max 1.718e+01
 
 | ordering | nnz(L+U) | fill ratio | time [s] | tool |
 |---|---|---|---|---|
-| natural | 4450702 | 80.87 | 0.654 | SuperLU |
-| rcm | 582354 | 10.58 | 0.026 | SuperLU |
-| colamd | 409505 | 7.44 | 0.019 | SuperLU |
-| mmd_at_plus_a | 357037 | 6.49 | 0.043 | SuperLU |
-| pardiso_amd | 359481 | 6.53 | 0.004 | PARDISO phase 11 |
-| pardiso_metis | 386451 | 7.02 | 0.017 | PARDISO phase 11 |
+| natural | 4450702 | 80.87 | 1.360 | SuperLU |
+| rcm | 582354 | 10.58 | 0.051 | SuperLU |
+| colamd | 409505 | 7.44 | 0.033 | SuperLU |
+| mmd_at_plus_a | 357037 | 6.49 | 0.095 | SuperLU |
+| pardiso_amd | 359481 | 6.53 | 0.007 | PARDISO phase 11 |
+| pardiso_metis | 386451 | 7.02 | 0.034 | PARDISO phase 11 |
 
 kappa_1 estimate: 2.032e+08
 psi block, symmetric part: lambda_min 1.638e-02, lambda_max 1.410e+02, SPD True
@@ -45,17 +45,17 @@ Block nnz matrix: [[51225, 571, 571], [571, 571, 191], [571, 191, 571]]
 Negative transmissibility edges on Gamma: 0
 Bandwidth / profile: natural 3057 / 2524979, rcm 44 / 305144
 Row-norm ratio 1.93e+04 (equilibrated 1.17e+00), column-norm ratio 3.37e+02
-psi-Gamma coupling strength ||A_PG A_GG^-1 A_GP||_1/||A_PP||_1 = 3.791e-02
+psi-Gamma coupling strength ||A_PG A_GG^-1 A_GP||_1/||A_PP||_1 = 3.800e-02
 Sheet (C_q-like) psi diagonal: min 4.357e+00, median 8.794e+00, max 1.930e+01
 
 | ordering | nnz(L+U) | fill ratio | time [s] | tool |
 |---|---|---|---|---|
-| natural | 4453884 | 80.93 | 0.660 | SuperLU |
-| rcm | 582421 | 10.58 | 0.030 | SuperLU |
-| colamd | 417053 | 7.58 | 0.021 | SuperLU |
-| mmd_at_plus_a | 363751 | 6.61 | 0.046 | SuperLU |
-| pardiso_amd | 359481 | 6.53 | 0.004 | PARDISO phase 11 |
-| pardiso_metis | 386451 | 7.02 | 0.018 | PARDISO phase 11 |
+| natural | 4453884 | 80.93 | 1.122 | SuperLU |
+| rcm | 582421 | 10.58 | 0.046 | SuperLU |
+| colamd | 417053 | 7.58 | 0.043 | SuperLU |
+| mmd_at_plus_a | 363751 | 6.61 | 0.074 | SuperLU |
+| pardiso_amd | 359481 | 6.53 | 0.009 | PARDISO phase 11 |
+| pardiso_metis | 386451 | 7.02 | 0.030 | PARDISO phase 11 |
 
 kappa_1 estimate: 2.202e+08
 psi block, symmetric part: lambda_min 1.639e-02, lambda_max 1.495e+02, SPD True
@@ -76,17 +76,17 @@ Block nnz matrix: [[65173, 815, 815], [815, 811, 271], [815, 271, 811]]
 Negative transmissibility edges on Gamma: 0
 Bandwidth / profile: natural 3257 / 4196141, rcm 55 / 371806
 Row-norm ratio 3.88e+10 (equilibrated 1.22e+00), column-norm ratio 2.62e+10
-psi-Gamma coupling strength ||A_PG A_GG^-1 A_GP||_1/||A_PP||_1 = 1.436e-01
+psi-Gamma coupling strength ||A_PG A_GG^-1 A_GP||_1/||A_PP||_1 = 1.941e-01
 Sheet (C_q-like) psi diagonal: min 6.983e-02, median 8.496e+00, max 3.327e+01
 
 | ordering | nnz(L+U) | fill ratio | time [s] | tool |
 |---|---|---|---|---|
-| natural | 7083924 | 100.34 | 1.362 | SuperLU |
-| rcm | 678835 | 9.62 | 0.032 | SuperLU |
-| colamd | 515936 | 7.31 | 0.023 | SuperLU |
-| mmd_at_plus_a | 498999 | 7.07 | 0.038 | SuperLU |
-| pardiso_amd | 482411 | 6.83 | 0.005 | PARDISO phase 11 |
-| pardiso_metis | 496727 | 7.04 | 0.019 | PARDISO phase 11 |
+| natural | 7083924 | 100.34 | 2.534 | SuperLU |
+| rcm | 678835 | 9.62 | 0.058 | SuperLU |
+| colamd | 515936 | 7.31 | 0.041 | SuperLU |
+| mmd_at_plus_a | 498999 | 7.07 | 0.078 | SuperLU |
+| pardiso_amd | 482411 | 6.83 | 0.017 | PARDISO phase 11 |
+| pardiso_metis | 496727 | 7.04 | 0.035 | PARDISO phase 11 |
 
 kappa_1 estimate: 4.898e+13
 psi block, symmetric part: lambda_min 2.734e-02, lambda_max 1.222e+03, SPD True

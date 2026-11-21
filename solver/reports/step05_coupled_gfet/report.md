@@ -20,7 +20,7 @@ First solution of the complete mixed-dimensional system: bulk Poisson and electr
 
 | Criterion | Expected | Obtained | Tolerance | Unit | Result |
 |---|---|---|---|---|---|
-| T-3 equilibrium: max edge current with random sheet charges and electrode work functions (3 trials, coupled Newton at V = 0; |F_kl| / (max T max(n+p))) | 0 | 1.3883e-15 | <= 1e-12 |  | PASS |
+| T-3 equilibrium: max edge current with random sheet charges and electrode work functions (3 trials, coupled Newton at V = 0; |F_kl| / (max T max(n+p))) | 0 | 6.4074e-16 | <= 1e-12 |  | PASS |
 | long-channel GFET (L_g = 1 um) vs gradual-channel model with C_ox - C_q series, V_DS = 10 mV, V_G in [-1, 1] V (max rel.) | 0 | 0.0136323 | <= 0.02 |  | PASS |
 | deviation scales as 1/L (sheet-end electrostatics): dev(2 um)/dev(1 um) (dev at 1/2/4 um = 1.36e-02, 6.77e-03, 4.12e-03) | 0.5 | 0.496601 | abs 0.1 |  | PASS |
 | current conservation |I_S + I_D| / |I_D| at V_DS = 1 V (V_G = -0.5, 0, 0.5 V) | 0 | 3.0441e-15 | <= 1e-08 |  | PASS |
@@ -91,11 +91,11 @@ python -m graphen_dd.devtools.make_report step05
 {
   "graphen_dd": "0.0.1",
   "git": {
-    "sha": "cac2d06054fe",
+    "sha": "52a3e7c0f8ad",
     "dirty": "yes"
   },
   "python": "3.13.5",
-  "platform": "Windows-11-10.0.26200-SP0",
+  "platform": "Windows-11-10.0.26300-SP0",
   "packages": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
@@ -110,8 +110,8 @@ python -m graphen_dd.devtools.make_report step05
   },
   "mpi": {
     "library": "Intel(R) MPI Library 2021.19.0 for Windows* OS",
-    "ranks": 1
+    "ranks": 4
   },
-  "timestamp_utc": "2026-11-20 21:49:31"
+  "timestamp_utc": "2026-11-21 16:14:51"
 }
 ```

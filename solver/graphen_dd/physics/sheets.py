@@ -236,12 +236,15 @@ def offset_interface(mesh, interface: str, sheet, distribution: LevelDistributio
     vacuum level (depth [J])."""
     from scipy.spatial import cKDTree
 
-    if mesh.dim != 2:
-        raise NotImplementedError("3D offset sheets follow in step 13")
     f = mesh.interface_facets[mesh.interface_id == mesh._id_of("facet_interfaces", interface)]
-    L = np.linalg.norm(mesh.X[f[:, 1]] - mesh.X[f[:, 0]], axis=1)
     vv, inv = np.unique(f.ravel(), return_inverse=True)
-    w = np.bincount(inv, np.repeat(0.5 * L, 2), vv.size)
+    if mesh.dim == 3:                                    # mixed Voronoi areas of the interface triangles
+        from graphen_dd.meshmodel.kernels3d import mixed_areas
+
+        w = mixed_areas(mesh.X[vv], inv.reshape(f.shape))
+    else:
+        L = np.linalg.norm(mesh.X[f[:, 1]] - mesh.X[f[:, 0]], axis=1)
+        w = np.bincount(inv, np.repeat(0.5 * L, 2), vv.size)
     g = sheet.graph
     _, proj = cKDTree(g.X).query(mesh.X[vv])
     a = np.full(vv.size, (Phi0 - depth) / sheet.scaling.kT) if distribution is not None else None

@@ -6,6 +6,9 @@ convex polygon), giving the ordered layer stack along each side: (region, materi
 probe stops at the first electrode (a metal region or a boundary facet whose vertices belong to an electrode) and
 also reports crossings of charge-sheet interfaces (e.g. 'gamma_TOS').  Distances are in mesh units (L0 = nm).
 
+2D meshes clip rays against triangles, 3D meshes against tetrahedra (four face planes); electrode / charge-sheet
+facets are segments (2D) or triangles (3D, Moeller-Trumbore).
+
 ``scattering_environment`` turns a probe result into the ScatteringEnvironment of the split mobility model
 (physics/split_mobility.py) using a rule table for charged-impurity planes:
 
@@ -62,14 +65,13 @@ class ProbeResult:
 
 
 class EnvironmentProbe:
-    """Ray-casting probe on a 2D MeshModel (3D in step 13)."""
+    """Ray-casting probe on a 2D (triangles) or 3D (tetrahedra) MeshModel."""
 
     def __init__(self, mesh: MeshModel, electrodes: dict[str, np.ndarray] | None = None, d_max: float = 10.0,
                  interfaces: tuple[str, ...] = ()):
-        if mesh.dim != 2:
-            raise NotImplementedError("3D probe follows in step 13")
         self.mesh, self.d_max = mesh, float(d_max)
-        self.T = mesh.X[mesh.cells]                                    # (M, 3, 2)
+        self.dim = mesh.dim
+        self.T = mesh.X[mesh.cells]                                    # (M, dim + 1, dim)
         self.lo, self.hi = self.T.min(axis=1), self.T.max(axis=1)
         self.region_names = np.array([mesh.region_name(r) for r in mesh.cell_region], dtype=object)
         self.materials = mesh.cell_materials()
@@ -84,7 +86,7 @@ class EnvironmentProbe:
                         self.region_terminal[name] = term
         bf = mesh.boundary_facets
         self.el_facets = [(term, mesh.X[bf[i]]) for i in range(len(bf)) for term, ev in self.electrodes.items()
-                          if bf[i, 0] in ev and bf[i, 1] in ev]
+                          if all(int(v) in ev for v in bf[i])]
         self.if_facets = []
         for name in interfaces:
             iid = mesh._id_of("facet_interfaces", name)
@@ -100,10 +102,7 @@ class EnvironmentProbe:
         T = self.T[cand]
         t0 = np.zeros(cand.size)
         t1 = np.full(cand.size, L)
-        for j in range(3):
-            a, b = T[:, j], T[:, (j + 1) % 3]
-            e = b - a
-            nrm = np.stack([e[:, 1], -e[:, 0]], axis=1)          # outward normal for CCW triangles
+        for a, nrm in self._faces(T):
             num = np.einsum("ij,ij->i", nrm, a - p)                 # n.(a - p)
             den = np.einsum("ij,j->i", nrm, s)                      # n.s
             with np.errstate(divide="ignore", invalid="ignore"):
@@ -113,15 +112,34 @@ class EnvironmentProbe:
             par = ~(ent | ext)
             t0 = np.where(ent, np.maximum(t0, t), t0)
             t1 = np.where(ext, np.minimum(t1, t), t1)
-            outside = par & (num < -1e-12)                          # parallel and outside this edge
+            outside = par & (num < -1e-12)                          # parallel and outside this face
             t1 = np.where(outside, -1.0, t1)
         ok = t1 - t0 > 1e-9 * max(L, 1.0)
         order = np.argsort(t0[ok])
         return cand[ok][order], t0[ok][order], t1[ok][order]
 
-    @staticmethod
-    def _seg_hit(p, s, L, seg):
-        """Ray parameter t of the intersection with segment seg (2, 2), or None."""
+    def _faces(self, T):
+        """[(point on face, outward normal)] of the cells T (M, dim + 1, dim): triangle edges (CCW) or tet faces."""
+        out = []
+        if self.dim == 2:
+            for j in range(3):
+                a, b = T[:, j], T[:, (j + 1) % 3]
+                e = b - a
+                out.append((a, np.stack([e[:, 1], -e[:, 0]], axis=1)))
+            return out
+        for j in range(4):
+            idx = [i for i in range(4) if i != j]
+            a, b, c = T[:, idx[0]], T[:, idx[1]], T[:, idx[2]]
+            n = np.cross(b - a, c - a)
+            flip = np.einsum("ij,ij->i", n, T[:, j] - a) > 0         # point away from the opposite vertex
+            n[flip] *= -1.0
+            out.append((a, n))
+        return out
+
+    def _seg_hit(self, p, s, L, seg):
+        """Ray parameter t of the intersection with a facet (segment (2, 2) or triangle (3, 3)), or None."""
+        if self.dim == 3:
+            return self._tri_hit(p, s, L, seg)
         a, b = seg
         e = b - a
         den = s[0] * (-e[1]) - s[1] * (-e[0])
@@ -132,6 +150,25 @@ class EnvironmentProbe:
         u = (s[0] * rhs[1] - s[1] * rhs[0]) / den
         if 1e-9 < t <= L + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
             return float(t)
+        return None
+
+    @staticmethod
+    def _tri_hit(p, s, L, tri):
+        """Moeller-Trumbore ray / triangle intersection."""
+        a, b, c = tri
+        e1, e2 = b - a, c - a
+        h = np.cross(s, e2)
+        det = float(e1 @ h)
+        if abs(det) < 1e-15:
+            return None
+        f = 1.0 / det
+        q = p - a
+        u = f * float(q @ h)
+        qe = np.cross(q, e1)
+        v = f * float(s @ qe)
+        t = f * float(e2 @ qe)
+        if 1e-9 < t <= L + 1e-9 and u >= -1e-9 and v >= -1e-9 and u + v <= 1 + 1e-9:
+            return t
         return None
 
     def _side(self, p, s) -> SideProbe:
@@ -179,8 +216,14 @@ class EnvironmentProbe:
         return [self.probe(graph.X[k], graph.normal[k]) for k in range(graph.n_vertices)]
 
     def probe_edges(self, graph) -> list[ProbeResult]:
-        """Probe at edge midpoints with the edge normal oriented like the vertex normals (gate side)."""
+        """Probe at edge midpoints with the edge normal oriented like the vertex normals (gate side); in 3D the
+        normalised mean of the two vertex normals."""
         out = []
+        if graph.dim == 3:
+            for k, l in graph.edges:
+                n = graph.normal[k] + graph.normal[l]
+                out.append(self.probe(0.5 * (graph.X[k] + graph.X[l]), n / np.linalg.norm(n)))
+            return out
         for k, l in graph.edges:
             t = graph.X[l] - graph.X[k]
             nrm = np.array([-t[1], t[0]]) / np.linalg.norm(t)
