@@ -126,17 +126,24 @@ def analytic_moscap_cgg(material: SheetMaterial, V_G, t_ox_nm: float = T_HFO2_D1
 def gated_sheet(material: SheetMaterial, L_g: float = 250.0, L_acc: float = 250.0, L_c: float = 100.0,
                 t_ox: float = T_HFO2_D1, t_sub: float = 300.0, t_air: float = 60.0, h_x: float = 5.0,
                 contacts: str = "lumped", R_CW: float = 5e-4, mu: float = 1.0, scaling: Scaling = Scaling(),
-                gate_wf: float = PHI0_EV * Q_E, back_wf: float = PHI0_EV * Q_E, recombination=None) -> Structure:
-    """Planar top-gated graphene strip (GFET-like built-in mesh): back plane B, SiO2, Gamma, conformal oxide over
-    the whole length, air above, metal gate block G on the oxide over the channel; sheet contacts S/D at the ends.
+                gate_wf: float = PHI0_EV * Q_E, back_wf: float = PHI0_EV * Q_E, recombination=None,
+                profile=None, n_ox: int = 4) -> Structure:
+    """Top-gated graphene strip (GFET-like built-in mesh): back plane B, SiO2, Gamma, conformal oxide over the whole
+    length, air above, metal gate block G on the oxide over the channel; sheet contacts S/D at the ends.
+
+    profile: optional curved Gamma (meshmodel.curved Profile, lengths in nm; e.g. Sin2Bend(A, 250, L_c + L_acc)
+    under the gate): the oxide becomes an exact conformal shell, the gate block follows the stack top, substrate and
+    air rows are blended to the flat box bottom/top.  Gate and contact x-ranges are logical (unmapped) coordinates.
     """
+    from graphen_dd.meshmodel.curved import mesh_2d
+
     Ltot = 2 * L_c + 2 * L_acc + L_g
     x = np.linspace(0.0, Ltot, int(round(Ltot / h_x)) + 1)
     xg0, xg1 = L_c + L_acc, L_c + L_acc + L_g
-    layers = [Layer("substrate", "SiO2", t_sub, 24, 30.0), Layer("oxide", "HfO2", t_ox, 4),
+    layers = [Layer("substrate", "SiO2", t_sub, 24, 30.0), Layer("oxide", "HfO2", t_ox, n_ox),
               Layer("air", "vacuum", t_air, 8, 4.0)]
     gate = RegionOverride("gate", "metal", (xg0, xg1), (t_ox, t_ox + 0.5 * t_air))
-    mesh = layered_mesh_2d(x, layers, gamma_below=0, overrides=[gate])
+    mesh = mesh_2d(x, layers, 0, profile, overrides=[gate])
     eps = cell_permittivity(mesh)
     K = stiffness(mesh, eps)
     g = SheetGraph.from_mesh_interface(mesh)
@@ -252,7 +259,7 @@ def qfsg_seg_fet(L_g: float = 250.0, L_acc: float = 250.0, h_x: float = 5.0, jun
     eps = cell_permittivity(mesh)
     K = stiffness(mesh, eps)
     order = mesh.interface_polyline("gamma")
-    xs = mesh.X[order, 0]
+    xs = (mesh.X if mesh.X_ref is None else mesh.X_ref)[order, 0]
     mat_v = np.where((xs > xj[0] - 1e-6) & (xs < xj[1] + 1e-6), 1, 0)
     g = SheetGraph.from_mesh_interface(mesh, mat_v=mat_v)
     seg_mat = seg_material or seg()

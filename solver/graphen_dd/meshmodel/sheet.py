@@ -65,9 +65,9 @@ class SheetGraph:
         X      (N, 2) vertex coordinates ordered along the curve [L0]
         verts  (N,) global bulk vertex ids (default 0..N-1)
         mat_v  (N,) material ids (default 0);  seg_e (N-1,) segment ids (default 0)
-        up     reference direction for the normal orientation (default +z, i.e. (0, 1)): the normal is the
-               tangent rotated by 90 degrees and flipped to have a positive component along ``up``
-               (gate side, TDD 4.1 convention).
+        up     reference direction for the normal orientation (default +z, i.e. (0, 1)), one vector or one per
+               vertex (N, 2) (closed-around geometries such as a circular sheet): the normal is the tangent rotated
+               by 90 degrees and flipped to have a positive component along ``up`` (gate side, TDD 4.1 convention).
         """
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != 2 or X.shape[0] < 2:
@@ -90,7 +90,7 @@ class SheetGraph:
         t_v /= np.linalg.norm(t_v, axis=1)[:, None]
         nrm = np.stack([-t_v[:, 1], t_v[:, 0]], axis=1)          # tangent rotated by +90 degrees
         up = np.array([0.0, 1.0]) if up is None else np.asarray(up, dtype=float)
-        flip = (nrm @ up) < 0.0
+        flip = (np.sum(nrm * up, axis=-1) if up.ndim == 2 else nrm @ up) < 0.0
         nrm[flip] *= -1.0
         s = np.concatenate([[0.0], np.cumsum(h)])
         return cls(dim=2, X=X, verts=verts, edges=edges, h=h, T=1.0 / h, sigma=np.ones(N - 1), area=area,

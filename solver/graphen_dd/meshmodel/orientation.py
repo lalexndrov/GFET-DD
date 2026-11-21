@@ -4,9 +4,12 @@ eps(x) = eps_inplane (I - m m^T) + eps_normal m m^T, with m the unit layer norma
 
 * isotropic              : scalar eps (m irrelevant)
 * fixed                  : m = crystal axis of the material (2D: the (x, z) components of the 3D axis)
-* follow_offset_surface  : m = normal of the transport sheet at the nearest Gamma vertex (TDD 7.3 fallback
-                           "nearest-Gamma-normal interpolation"; the analytic offset-surface normal of curved
-                           templates is added in step 11)
+* follow_offset_surface  : m = analytic layer normal of the cell exported by the mesh (``MeshModel.cell_normal``:
+                           offset-surface normal of the conformal shell, radial direction of polar meshes); fallback
+                           without an exported field: normal of the nearest Gamma vertex (TDD 7.3 nearest-Gamma-normal
+                           interpolation)
+* follow_membrane        : like follow_offset_surface (D3 membrane mode: the substrate axes follow the bend; the
+                           exported field is the normal of the mapped layer rows); planar +z without an exported field
 """
 
 from __future__ import annotations
@@ -31,7 +34,8 @@ def cell_permittivity(mesh: MeshModel, dielectrics: dict[str, Dielectric] | None
     """Relative permittivity tensor of every cell, shape (M, dim, dim).
 
     dielectrics: optional per-material overrides (default: materials.yaml).  sheet_X / sheet_normal are the
-    Gamma vertex coordinates and normals used by 'follow_offset_surface' (planar +z if not given).
+    Gamma vertex coordinates and normals of the 'follow_offset_surface' fallback for meshes without an exported
+    layer-normal field (planar +z if not given).
     """
     d = mesh.dim
     mats = mesh.cell_materials()
@@ -51,8 +55,10 @@ def cell_permittivity(mesh: MeshModel, dielectrics: dict[str, Dielectric] | None
             ax = np.asarray(die.axis, dtype=float)
             ax2 = ax[[0, 2]] if d == 2 else ax
             m = np.tile(ax2 / np.linalg.norm(ax2), (n, 1))
-        elif die.orientation == "follow_offset_surface":
-            if tree is None:
+        elif die.orientation in ("follow_offset_surface", "follow_membrane"):
+            if mesh.cell_normal is not None:
+                m = mesh.cell_normal[sel]
+            elif tree is None or die.orientation == "follow_membrane":
                 m = np.tile(np.eye(d)[-1], (n, 1))
             else:
                 _, idx = tree.query(cen[sel])

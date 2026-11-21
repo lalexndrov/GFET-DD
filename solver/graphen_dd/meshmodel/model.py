@@ -1,6 +1,8 @@
 """Neutral in-memory mesh model (TDD 7.3, contract C-4).
 
-Coordinates are scaled (units of L0).  Tags follow TDD Appendix C.3:
+Coordinates are scaled (units of L0).  Mapped (curved) built-in meshes also carry their logical coordinates
+``X_ref`` (region overrides and x-ranges refer to them) and the analytic layer-normal field ``cell_normal`` (MR-10).
+Tags follow TDD Appendix C.3:
 
     tags = {"cell_regions": {id: name}, "region_material": {name: material},
             "facet_boundaries": {id: name}, "facet_interfaces": {id: name}}
@@ -24,6 +26,8 @@ class MeshModel:
     interface_facets: np.ndarray       # (F, dim) int32
     interface_id: np.ndarray           # (F,) int16
     tags: dict = field(default_factory=dict)
+    X_ref: np.ndarray | None = None    # (N, dim) logical (unmapped) coordinates of mapped built-in meshes [L0]
+    cell_normal: np.ndarray | None = None   # (M, dim) unit layer normal m(x) per cell (MR-10); None = not exported
 
     @property
     def n_vertices(self) -> int:
