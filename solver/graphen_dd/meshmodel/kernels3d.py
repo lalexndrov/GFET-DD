@@ -120,6 +120,12 @@ def mixed_areas(X: np.ndarray, tris: np.ndarray) -> np.ndarray:
 def vertex_normals(X: np.ndarray, tris: np.ndarray, up=None) -> np.ndarray:
     """Area-weighted unit vertex normals; flipped to a positive component along ``up`` (one vector or (N, 3))."""
     _, n, _ = triangle_geometry(X, tris)
+    if up is not None:
+        # orient every triangle before the accumulation: surfaces assembled from independently wound facets (e.g.
+        # extruded polylines, whose quads follow the 2D vertex numbering) would otherwise cancel at shared vertices
+        upa = np.asarray(up, float)
+        ut = upa[tris].mean(axis=1) if upa.ndim == 2 else upa
+        n = n * np.where(np.sum(n * ut, axis=-1) < 0, -1.0, 1.0)[:, None]
     out = np.zeros((X.shape[0], 3))
     for j in range(3):
         np.add.at(out, tris[:, j], n)                    # |n| = 2 A: area weighting

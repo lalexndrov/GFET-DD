@@ -154,6 +154,18 @@ class SheetDD:
         self.cpsit_n = self.c_n + self.lnN_n
         self.cpsit_p = -self.c_p - self.lnN_p
 
+    def apply_band_shifts(self, dE_c: np.ndarray, dE_v: np.ndarray) -> None:
+        """Position-dependent band-edge shifts on Gamma (TDD 4.3: strain hook, user tables) [J], per vertex:
+        dE_c raises the conduction-band edge (Dirac point for gapless sheets), dE_v raises the valence-band edge.
+        eta_n = (E_Fn - E_c)/kT -> c_n - dE_c/kT;  eta_p = (E_v - E_Fp)/kT -> c_p + dE_v/kT.  Applied on top of the
+        material constants (also to the band-offset continuation target)."""
+        kT = self.scaling.kT
+        dn, dp = -np.asarray(dE_c, float) / kT, np.asarray(dE_v, float) / kT
+        cn, cp = self._c_target
+        self._c_target = (cn + dn, cp + dp)
+        self.c_n, self.c_p = self.c_n + dn, self.c_p + dp
+        self._update_effective_constants()
+
     def set_band_scale(self, lam: float) -> None:
         """Continuation in the band offsets (TDD 13.2 step 10): c = c_ref + lam (c_target - c_ref), with c_ref the
         band constants of material 0 on every vertex (lam = 0: aligned band edges, lam = 1: target offsets)."""

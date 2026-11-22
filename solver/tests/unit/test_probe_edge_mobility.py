@@ -116,6 +116,31 @@ def test_split_edge_mobility_coupled_jacobian_fd():
     assert err < 1e-7
 
 
+def test_vsat_free_edges_use_low_field_mobility():
+    """Masked edges (A-2106): field-independent low-field mobility, unmasked edges unchanged, Jacobian consistent."""
+    s = gated_sheet(graphene("S1p"), h_x=50.0)
+    g, m = s.sheet.graph, s.mesh
+    pr = EnvironmentProbe(m, {"G": m.vertices_of_regions("gate"), "B": m.vertices_of_boundary("bottom")}, 10.0)
+    envs = [scattering_environment(r) for r in pr.probe_edges(g)]
+    tr = [SheetTransport.from_database("graphene")]
+    mask = np.zeros(g.n_edges, bool)
+    mask[:3] = True
+    ref = SplitEdgeMobility(g, tr, envs, s.scaling)
+    mob = SplitEdgeMobility(g, tr, envs, s.scaling, vsat_free=mask)
+    dens = np.full(g.n_vertices, 1e12 * 1e4 / s.scaling.N0)
+    dd = np.ones(g.n_vertices)
+    phi_hi = np.linspace(0.0, 400.0, g.n_vertices)                # strong field: saturated on unmasked edges
+    mu_ref, _ = ref._carrier(dens, dd, phi_hi, g, 1.0)
+    mu_hi, dmu = mob._carrier(dens, dd, phi_hi, g, 1.0)
+    mu_lo, _ = mob._carrier(dens, dd, np.zeros(g.n_vertices), g, 1.0)
+    assert np.allclose(mu_hi[~mask], mu_ref[~mask]) and np.all(mu_ref[mask] < 0.9 * mu_lo[mask])
+    assert np.allclose(mu_hi[mask], mu_lo[mask])                  # no field dependence on masked edges
+    # only the density term remains: d mu / d phi_k,l (columns 2, 3) = - d mu / d psi_k,l (columns 0, 1)
+    assert np.allclose(dmu[mask, 2:4], -dmu[mask, 0:2], rtol=0, atol=1e-14 * np.max(np.abs(dmu)))
+    with pytest.raises(ValueError):
+        SplitEdgeMobility(g, tr, envs, s.scaling, vsat_free=mask[:-1])
+
+
 def test_d1cal_electrostatics():
     p = dict(D.D1CAL)
     assert D.eps_ox_eff(p) == pytest.approx(12.91, abs=0.01)

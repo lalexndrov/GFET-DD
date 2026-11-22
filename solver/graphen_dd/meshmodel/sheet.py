@@ -166,14 +166,13 @@ class SheetGraph:
 
     def line_weights(self, vertices) -> np.ndarray:
         """Contact weights of a line contact: 1 per end vertex in 2D/1D; in 3D/2D the dual length along the contact
-        line, i.e. half of every boundary edge with both end points in ``vertices`` (boundary edges along the side
-        walls do not count)."""
+        line, i.e. half of every sheet edge with both end points in ``vertices`` (sheet-end lines: boundary edges;
+        interior lines such as the inner edge of a top-contact footprint: interior edges along the line; edges along
+        the side walls do not count)."""
         v = np.asarray(vertices, np.int64)
         if self.dim == 2:
             return np.ones(v.size)
-        from graphen_dd.meshmodel.kernels3d import boundary_edges
-
-        be = boundary_edges(self.tris)
+        be = np.asarray(self.edges, np.int64)
         inside = np.zeros(self.n_vertices, bool)
         inside[v] = True
         be = be[inside[be[:, 0]] & inside[be[:, 1]]]

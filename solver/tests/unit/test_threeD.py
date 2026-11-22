@@ -135,3 +135,42 @@ def test_delaunay_flip_noop_on_delaunay_mesh():
     X, F = rectangle_grid(3.0, 3.0, 3, 3)
     F2, n = delaunay_flip(X, F)
     assert n == 0 and np.array_equal(F2, F)
+
+
+def test_vertex_normals_mixed_winding():
+    """Regression (step 21): triangles of an extruded polyline whose 2D vertex numbering is not monotone in x have
+    alternating windings; the normals must be oriented per triangle before the area-weighted accumulation."""
+    import numpy as np
+    from graphen_dd.meshmodel import kernels3d as k3
+
+    x = np.array([0.0, 2.0, 1.0, 3.0])                     # 2D ids not ordered along x -> mixed windings
+    z = 0.1 * np.sin(x)
+    order = np.argsort(x)
+    edges = np.sort(np.stack([order[:-1], order[1:]], 1), axis=1)
+    N2 = x.size
+    X = np.concatenate([np.column_stack([x, np.full(N2, y), z]) for y in (0.0, 1.0)])
+    tris = np.concatenate([np.stack([edges[:, 0], edges[:, 1], edges[:, 1] + N2], 1),
+                           np.stack([edges[:, 0], edges[:, 1] + N2, edges[:, 0] + N2], 1)])
+    n = k3.vertex_normals(X, tris, np.array([0.0, 0.0, 1.0]))
+    t = np.cos(x)                                          # exact: normal of z = 0.1 sin x is (-0.1 cos x, 0, 1)
+    exact = np.column_stack([-0.1 * t, np.zeros(N2), np.ones(N2)])
+    exact /= np.linalg.norm(exact, axis=1)[:, None]
+    assert np.all(np.linalg.norm(n, axis=1) > 0.999)
+    assert np.max(np.abs(n[:N2] - exact)) < 0.03          # discrete (area-weighted) vs exact normal
+
+
+def test_line_weights_interior_line():
+    """Regression (step 21): an interior contact line of a 3D/2D sheet (top-contact footprint edge) has the dual
+    length W along y, like a sheet-end line."""
+    import numpy as np
+    from graphen_dd.meshmodel.builtin import extrude_y
+    from graphen_dd.meshmodel.sheet import SheetGraph
+    from graphen_dd.devtools.cases import gated_sheet, graphene
+
+    s2 = gated_sheet(graphene("S1"), h_x=10.0, n_ox=2)
+    m3 = extrude_y(s2.mesh, np.linspace(0.0, 40.0, 5))
+    g = SheetGraph.from_mesh_interface(m3)
+    xs = np.unique(np.round(g.X[:, 0], 9))
+    for xl in (xs[0], xs[len(xs) // 2], xs[-1]):
+        v = np.nonzero(np.abs(g.X[:, 0] - xl) < 1e-9)[0]
+        assert np.isclose(g.line_weights(v).sum(), 40.0)

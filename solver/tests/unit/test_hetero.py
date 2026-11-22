@@ -79,3 +79,26 @@ def test_T10_ideal_seg_fet():
 def test_T12_te_mesh_convergence():
     a, b = S.junction_current("te", 1.25), S.junction_current("te", 0.625)
     assert abs(b / a - 1) < 0.02
+
+
+@pytest.mark.parametrize("vertex", [0, -1])
+def test_band_shifts_sign_and_equivalence(vertex):
+    """apply_band_shifts (strain hook, TDD 4.3): raising both band edges by dE equals lowering psi by dE/e."""
+    s = qfsg_seg_fet(L_g=60, L_acc=60, h_x=5.0, junction="te")
+    sh = s.sheet
+    N = sh.graph.n_vertices
+    rng = np.random.default_rng(3)
+    psi = rng.uniform(-14, -10, N)
+    phin, phip = np.full(N, -0.2), np.full(N, 0.3)
+    ref = sh.state(psi, phin, phip)
+    cn0, cp0 = sh._c_target[0].copy(), sh._c_target[1].copy()
+    dE = 0.05 * Q_E
+    kT = sh.scaling.kT
+    shift = np.zeros(N)
+    shift[vertex] = dE
+    sh.apply_band_shifts(shift, shift)
+    st = sh.state(psi + shift / kT, phin, phip)          # same local band position -> same densities
+    assert np.allclose(st.n, ref.n, rtol=1e-13) and np.allclose(st.p, ref.p, rtol=1e-13)
+    assert sh.state(psi, phin, phip).n[vertex] < ref.n[vertex]          # raised E_c at fixed psi: fewer electrons
+    assert np.allclose(sh._c_target[0] - cn0, -shift / kT) and np.allclose(sh._c_target[1] - cp0, shift / kT)
+    assert np.allclose(sh.cpsit_n, sh.c_n + sh.lnN_n)

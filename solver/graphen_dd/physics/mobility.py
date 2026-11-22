@@ -50,18 +50,25 @@ class SplitEdgeMobility:
 
     transports : SheetTransport per sheet material id (physics/split_mobility.py)
     edge_envs  : ScatteringEnvironment per edge (from the normal-distance probe at the edge midpoints)
-    ballistic  : if True, the ballistic term uses the length of the edge's segment (contiguous edges with the same
-                 seg_e id), TDD 4.6 item 4
+    ballistic  : if True, the ballistic term uses the length of the edge's segment, TDD 4.6 item 4: ``L_seg_m`` (per
+                 edge, m) if given, else in 2D/1D the length of the contiguous run of polyline edges with the same
+                 seg_e id (step 21: non-contiguous runs with equal ids are separate segments), in 3D/2D the total
+                 length of the edges with that id (pass L_seg_m for extruded devices)
     Each carrier uses its own edge density n_bar = (n_k + n_l)/2 and driving force F = sqrt((dphi/h)^2 + F_min^2)
     with a mesh-independent F_min (default 1e-3 U_T / 1 um = 25.9 V/m; DEV-010: the TDD 5.11.6 value 1e-3 U_T/h grows
     as 1/h and saturates the velocity artificially on fine meshes); the mobility does not depend on the other carrier
     (couples_carriers = False).
+    vsat_free  : optional bool mask per edge: edges evaluated at the low-field mobility (driving force F_min, no
+                 velocity saturation), e.g. the few nm next to an edge contact, where the metal pins the sheet potential
+                 and the depleted strip is crossed quasi-ballistically (step 21, A-2106: drift with v_sat there caps
+                 the current at e n(contact) v_sat on the last edge and does not converge under mesh refinement)
     """
 
     couples_carriers = False
 
     def __init__(self, graph, transports, edge_envs, scaling, ballistic: bool = False,
-                 vertex_density_cm2: float = 1e12, F_min_V_m: float | None = None):
+                 vertex_density_cm2: float = 1e12, F_min_V_m: float | None = None, L_seg_m=None,
+                 vsat_free=None):
         from dataclasses import replace
 
         from graphen_dd.physics.split_mobility import low_field_mobility
@@ -70,10 +77,22 @@ class SplitEdgeMobility:
         # DEV-010: driving-force floor in V/m, independent of the edge length
         self.F_min_V_m = 1e-3 * scaling.U_T / 1e-6 if F_min_V_m is None else float(F_min_V_m)
         E = graph.n_edges
+        self.vsat_free = None if vsat_free is None else np.asarray(vsat_free, bool)
+        if self.vsat_free is not None and self.vsat_free.shape != (E,):
+            raise ValueError("vsat_free needs one flag per edge")
         if len(edge_envs) != E:
             raise ValueError("one ScatteringEnvironment per edge is required")
         L_seg = np.zeros(E)
-        if ballistic:
+        if ballistic and L_seg_m is not None:
+            L_seg = np.asarray(L_seg_m, float).copy()
+            if L_seg.shape != (E,):
+                raise ValueError("L_seg_m needs one length per edge")
+        elif ballistic and graph.dim == 2:
+            # polyline edges are ordered: runs of consecutive edges with the same id
+            brk = np.concatenate([[0], np.nonzero(np.diff(graph.seg_e))[0] + 1, [E]])
+            for a, b in zip(brk[:-1], brk[1:]):
+                L_seg[a:b] = graph.h[a:b].sum() * scaling.L0
+        elif ballistic:
             for sid in np.unique(graph.seg_e):
                 m = graph.seg_e == sid
                 L_seg[m] = graph.h[m].sum() * scaling.L0
@@ -117,6 +136,9 @@ class SplitEdgeMobility:
         Fmin = self.F_min_V_m * sc.L0 / sc.U_T                 # scaled (U_T / L0)
         F = np.sqrt((dphi / h) ** 2 + Fmin ** 2)
         dF_ddphi = dphi / h ** 2 / F
+        if self.vsat_free is not None:
+            F = np.where(self.vsat_free, Fmin, F)
+            dF_ddphi = np.where(self.vsat_free, 0.0, dF_ddphi)
         mu = np.empty(graph.n_edges)
         dmu_dn = np.empty(graph.n_edges)
         dmu_dF = np.empty(graph.n_edges)
