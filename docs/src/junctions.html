@@ -1,0 +1,69 @@
+<!-- title: Heterojunctions (TE / TFE) -->
+<!-- reports: step10 step20 -->
+<h1>Heterojunctions: SG, TE and TFE edge fluxes</h1>
+<p class="lead">In-plane junctions between sheet materials (QFSG/SEG in D3): the effective-potential SG flux for small or
+smooth offsets, and a thermionic / thermionic-field emission interface flux for abrupt band offsets.</p>
+
+<h2>Models in the code</h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>junctions.default</code></th><th>Code</th></tr>
+<tr><td>SG</td><td>effective-potential Scharfetter-Gummel flux across the material change (band offset inside the edge)</td><td><code>sg</code></td><td><code>core/sg_edge.py</code></td></tr>
+<tr><td>TE <span class="tag">default</span></td><td>thermionic emission over the barrier top</td><td><code>te</code></td><td><code>core/te_tfe_edge.py</code></td></tr>
+<tr><td>TFE</td><td>TE plus energy-resolved WKB tunnelling below the barrier top</td><td><code>tfe</code></td><td><code>core/te_tfe_edge.py</code></td></tr>
+<tr><td>band offsets</td><td>from the electron affinities \(\chi\) and gaps \(E_g\) of the two materials (the schema fields <code>dE_C</code>, <code>dE_V</code> are reserved and not used by the runner)</td><td><code>environments.*.chi, E_g</code></td><td><code>physics/sheet_material.py</code></td></tr>
+</table>
+<schem name="heterojunction">D3 band diagram at flat band: the p-doped QFSG access regions (Dirac cones, holes shaded)
+meet the gapped SEG channel. Holes see a barrier of about 0.14 eV at each junction; TE counts the holes emitted over it,
+TFE adds those tunnelling through the barrier tip when the field bends the band.</schem>
+
+<h2>1. Why a special edge flux</h2>
+<p>Across an abrupt offset \(\Delta E\) the SG flux is limited only by the mesh: its effective velocity is
+\(\mu\Delta E/(eh)\) (\(1.2\times10^{10}\) cm/s at h = 1 nm, \(\mu\) = 3000, \(\Delta E\) = 0.4 eV), orders of magnitude above the 2D
+thermal emission velocity (\(1.9\times10^7\) cm/s). A physical, mesh-independent junction current needs an interface
+condition. Edges whose end vertices belong to different sheet materials are flagged as junction edges; the deck selects the
+treatment per material pair (<code>junctions.default: sg | te | tfe</code>).</p>
+
+<h2>2. Band alignment</h2>
+<p>From the electron affinities and gaps of the two sides: QFSG (graphene, Dirac point 4.5 eV below vacuum) and SEG
+(\(\chi\) = 4.3 eV, \(E_g\) = 0.6 eV) give \(\Delta E_C = 0.20\) eV and \(\Delta E_V = 0.40\) eV. With the QFSG doped to
+\(p = 5\times10^{12}\) cm<sup>-2</sup> the effective hole barrier is \(\Delta E_V - |E_{F,\text{QFSG}}| \approx 0.14\) eV
+(extracted from the simulations within 2 meV).</p>
+
+<h2>3. TE flux</h2>
+<p>For holes (electrons mirrored), through the dual facet of junction edge \((k,l)\):</p>
+\[ F^p_{kl} = \sigma_{kl}\,e\,v_{2D}\,\big[p_k^\dagger - p_l^\dagger\big]\,\mathcal T,\qquad v_{2D} = \sqrt{\frac{k_BT}{2\pi m^*}}\ \Big(\tfrac{2v_F}{\pi}\ \text{for a Dirac barrier side}\Big), \]
+<p>where \(p_i^\dagger\) is the hole density of side \(i\) evaluated at the common barrier top: both terms use the
+<b>barrier-side statistics</b> \(N_bG_b\) at the reduced level of side \(i\) shifted to the barrier (A-1001), so that the flux
+vanishes exactly when \(\varphi_{p,k} = \varphi_{p,l}\). The barrier is evaluated at the junction-edge midpoint,
+\(\psi_b = (\psi_k+\psi_l)/2\) (A-1003). Image-force barrier lowering is off by default (the planar formula is not valid for an
+in-plane 2D junction). In the Boltzmann limit the flux reduces to \(ev[p_ke^{-\Delta_k} - p_le^{-\Delta_l}]\).</p>
+
+<h2>4. TFE: tunnelling enhancement</h2>
+<p>Energy-resolved, degenerate thermionic-field emission (A-1002): Fermi occupancy below the barrier top, WKB transmission
+through a triangular barrier,</p>
+\[ T_\text{WKB}(E) = \exp\!\Big(-\frac{4\sqrt{2m_t}\,E^{3/2}}{3\hbar eF_\text{loc}}\Big), \]
+<p>with a tunnelling window equal to the band-edge step, \(m_t\) the barrier-side carrier mass and \(F_\text{loc}\) the
+mean field over 5 nm on the barrier side (A-1004). The factor \(\mathcal T\ge1\) multiplies the TE flux; zero flux at equal
+quasi-Fermi potentials is preserved.</p>
+
+<h2>5. Properties and verification</h2>
+<table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Flux at equal quasi-Fermi potentials, random \(\psi\)</td><td>\(\le10^{-15}\)</td></tr>
+<tr><td>Kernel derivatives (\(\psi_k,\psi_l,\varphi_k,\varphi_l,\psi_m\)) vs FD</td><td>\(\le10^{-6}\) relative</td></tr>
+<tr><td>TE limit: QFSG/SEG/QFSG current vs analytic two-junction series</td><td>within 2 % (also on gmsh meshes: 0.27 %)</td></tr>
+<tr><td>T-12 mesh independence, \(h_j\) = 1.25 &rarr; 0.625 nm</td><td>TE 1.1 %, TFE 0.4 %</td></tr>
+<tr><td>Continuation in the band offsets 0 &rarr; 1</td><td>reaches the direct equilibrium (\(10^{-8}\) U_T)</td></tr>
+</table>
+<div class="figrow">
+<fig src="reports/step10_hetero/band_diagram_seg.png">Band diagram of the QFSG/SEG/QFSG switch from the solution
+(step 10) in the off state, at threshold and in the on state: the gate lowers the SEG bands until holes pass.</fig>
+<fig src="reports/step10_hetero/junction_mesh_dependence.png">T-12: drain current versus junction mesh spacing.
+SG (blue) is mesh-insensitive but makes the junction transparent; TE and TFE change by 1.1 % and 0.4 % between
+\(h_j\) = 1.25 and 0.625 nm.</fig>
+</div>
+<div class="note">DEV-007: implemented with barrier-side statistics for both terms, energy-resolved degenerate TFE, barrier at the
+edge midpoint and \(F_\text{loc}\) over 5 nm. In the QFSG/SEG/QFSG switch the effective-potential SG flux is mesh-insensitive
+because it makes the junction transparent, and overestimates the TE current; TE/TFE is the production choice for D3.</div>
+<p class="muted">Sources: Grinberg et al., IEEE TED 31, 1758 (1984); Horio &amp; Yanai, IEEE TED 37, 1093 (1990); Yang, East,
+Haddad, Solid-State Electron. 36, 321 (1993); Zhao et al., Nature 625, 60 (2024), Extended Data Fig. 7.</p>

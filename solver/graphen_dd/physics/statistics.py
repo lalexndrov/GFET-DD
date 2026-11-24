@@ -1,4 +1,4 @@
-"""Carrier-statistics engine: sheet densities as functions of the reduced Fermi level (TDD 4.4, 5.11.6).
+"""Carrier-statistics engine: sheet densities as functions of the reduced Fermi level.
 
 For one carrier with one-sided band DOS g(eps), eps >= 0 (see ``graphen_dd.physics.dos``):
 
@@ -8,7 +8,7 @@ For one carrier with one-sided band DOS g(eps), eps >= 0 (see ``graphen_dd.physi
 so that F(eta) -> e^eta and gamma(eta) = F(eta) e^-eta -> 1 for eta -> -inf for every DOS.
 For the clean Dirac cone N_ref = N_g and F = F1; for a parabolic band N_ref = N_c and F = F0.
 
-Every model exposes the protocol of TDD 7.4 / 14.4:
+Every model exposes the protocol:
 
     N_ref                       reference (effective) density [m^-2]
     F(eta), dF(eta)             n / N_ref and its derivative            [-]
@@ -84,7 +84,7 @@ def fd_quadrature(g: Callable[[np.ndarray], np.ndarray], eta: float, breakpoints
 
 
 class TabulatedStatistics:
-    """Tabulated Fermi-Dirac statistics of one carrier for an arbitrary band DOS (TDD 4.4 master path)."""
+    """Tabulated Fermi-Dirac statistics of one carrier for an arbitrary band DOS (master path)."""
 
     def __init__(self, g: Callable[[np.ndarray], np.ndarray], T: float = T_DEFAULT, breakpoints=(),
                  eta_grid: np.ndarray | None = None, name: str = ""):
@@ -379,6 +379,6 @@ class SheetStatistics:
         return self.n.N_ref * self.n.F(en), self.p.N_ref * self.p.F(ep)
 
     def quantum_capacitance(self, E_F) -> np.ndarray:
-        """C_q = e^2/kT [N_n F'(eta_n) + N_p F'(eta_p)] [F/m^2] at equilibrium (TDD B.7)."""
+        """C_q = e^2/kT [N_n F'(eta_n) + N_p F'(eta_p)] [F/m^2] at equilibrium."""
         en, ep = self.reduced_levels(E_F)
         return Q_E ** 2 / self.kT * (self.n.N_ref * self.n.dF(en) + self.p.N_ref * self.p.dF(ep))

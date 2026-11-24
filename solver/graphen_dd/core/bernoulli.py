@@ -1,4 +1,4 @@
-"""Bernoulli function B(x) = x / (e^x - 1) and its derivative (TDD 5.11.6, Appendix B.4).
+"""Bernoulli function B(x) = x / (e^x - 1) and its derivative.
 
 The pair (B(x), B(-x)) is evaluated with one exponential through the identity B(-x) = B(x) + x applied
 on |x| (so that no cancellation occurs), and B'(-x) = -1 - B'(x).
@@ -10,7 +10,7 @@ Branches for a >= 0 (a = |x|):
     B'(a):  a < 0.1   -> -1/2 + a/6 - a^3/180 + a^5/5040 - a^7/151200   (series; ASSUMPTION A-0201)
             a > 40    -> e^-a (1 - a)
             otherwise -> B(a) (1 - a - B(a)) / a
-The TDD switches the B' series at 1e-3 with three terms; the extended series up to a = 0.1 removes the
+A three-term B' series switched at 1e-3 is common; the extended series up to a = 0.1 removes the
 cancellation in 1 - a - B(a) (relative error <= 2e-16 instead of ~2e-13 near the switch).
 
 Two implementations with identical results: NumPy (vectorised reference) and Numba (scalar, @njit),

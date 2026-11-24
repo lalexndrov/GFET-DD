@@ -1,0 +1,165 @@
+<!-- title: Metal contacts and electrodes -->
+<!-- reports: step09 step19 step20 step21 -->
+<h1>Metal contacts and electrodes</h1>
+<p class="lead">Metal enters a GRAPHEN-DD device in two roles: as an <b>electrode</b> that fixes the electrostatic
+potential (gate, back plane, contact pads), and as a <b>sheet contact</b> that exchanges carriers with the transport
+sheet. The two roles are deliberately separated: the metal never pins the sheet's quasi-Fermi levels directly; the
+exchange of carriers is always described by a contact model.</p>
+
+<h2>1. Models in the code</h2>
+<table class="catalogue">
+<tr><th>#</th><th>Model</th><th>What it describes</th><th>Deck</th><th>Code</th></tr>
+<tr><td>E1</td><td>electrode (Dirichlet)</td><td>\(\psi = V + (\Phi_0-\Phi_m)/e\) on gate, back plane, pad walls and tops</td><td><code>contacts.G.metal.work_function</code>, <code>back_boundary</code>, <code>contacts.S/D.work_function</code></td><td><code>core/poisson.py</code>, <code>core/assembler.py</code></td></tr>
+<tr><td>E2</td><td>gate work function options</td><td>explicit value, \(\Phi_0\), or centred on the CNP / midgap of the first \(V_G\) sweep</td><td><code>work_function: 4.6 eV | Phi0 | auto_center_CNP | auto_center_midgap</code></td><td><code>workflow/deck.py: gate_work_function_eV</code></td></tr>
+<tr><td>E3</td><td>back boundary</td><td>Dirichlet back gate or Neumann (floating substrate)</td><td><code>template.back_boundary.type</code></td><td><code>workflow/build.py</code></td></tr>
+<tr><td>C1</td><td>ideal contact</td><td>\(\varphi_n = \varphi_p = V_c\) at the contact vertex</td><td><code>model: ideal</code></td><td><code>physics/contacts.py: EdgeContact(kind='ideal')</code></td></tr>
+<tr><td>C2</td><td>lumped line contact <span class="tag">default</span></td><td>contact resistance \(R_CW\) at the contact line</td><td><code>model: lumped_line, R_C_W</code></td><td><code>EdgeContact(kind='lumped')</code></td></tr>
+<tr><td>C3</td><td>distributed ohmic footprint (TLM)</td><td>specific contact resistivity \(\rho_c\) under the pad, thin metal gap in Poisson</td><td><code>model: distributed_ohmic, rho_c, d_gap, eps_gap</code></td><td><code>contacts.py: FootprintContact, robin_gap</code></td></tr>
+<tr><td>C4</td><td>Schottky contact</td><td>lateral 2D thermionic emission over a barrier \(\phi_B\)</td><td><code>schottky_2d</code> (solver API; not yet in the runner)</td><td><code>contacts.py: schottky_J0_line, richardson_J0_area</code></td></tr>
+<tr><td>C5</td><td>charge-neutral edge wall</td><td>wall work function chosen so the metal does not bend the sheet bands (ohmic contact)</td><td><code>work_function: neutral, neutral_ref_length</code></td><td><code>workflow/build.py: neutral_contact_electrodes</code></td></tr>
+<tr><td>C6</td><td>\(v_\text{sat}\)-free strip</td><td>no velocity saturation within 5 nm of an edge contact</td><td><code>vsat_free_length</code></td><td><code>physics/mobility.py</code></td></tr>
+<tr><td>G</td><td>contact geometries</td><td><code>top</code> pad with footprint, <code>edge</code> block, <code>line</code> (no metal)</td><td><code>geometry: top | edge | line</code></td><td><code>workflow/geometry/template.py</code></td></tr>
+</table>
+
+<h2>2. Physics of a metal / graphene contact</h2>
+<p>A current entering graphene from a metal passes two resistances in series:</p>
+<ol>
+<li><b>Metal &rarr; graphene under the metal.</b> On most metals graphene is physisorbed (Au, Cu, Pt, Ag): a van der Waals gap
+of about 0.3 nm separates the two, electrons tunnel through it, and the work-function difference transfers charge, which
+dopes the graphene under the metal (Khomyakov et al. 2009). Chemisorbing metals (Ni, Ti, Pd, Co) bond strongly and
+change the graphene bands. Either way the result is characterised by a specific contact resistivity \(\rho_c\)
+[&Omega;cm<sup>2</sup>].</li>
+<li><b>Graphene under the metal &rarr; channel.</b> The current flows laterally in the doped graphene and leaves the metal
+area over a <b>transfer length</b> \(L_T = \sqrt{\rho_c/R_\text{sh}}\) (current crowding): only the last \(L_T\) of a long pad
+carries current. Between the pad edge and the channel the doping changes from the metal-induced level to the
+gate-controlled level, possibly forming a p-n junction.</li>
+</ol>
+<p>In <b>edge contacts</b> (graphene encapsulated in hBN and contacted only at its etched edge, Wang et al. 2013) the
+metal bonds to the dangling bonds of the edge; there is no footprint, the transfer length is atomic and
+\(R_CW\) = 100-150 &Omega;&middot;&micro;m is reached. Typical top contacts (Cr/Au, Ti/Au) give 500-1000 &Omega;&middot;&micro;m.</p>
+<schem name="metal_band_diagrams">Left: work-function doping of graphene under a top contact; with
+\(\Phi_m&gt;\Phi_\text{Gr}\) electrons leave the graphene, which becomes p-type under the metal, and the Dirac point relaxes
+to its channel value over a few nm. Right: on a gapped sheet (SEG) the metal Fermi level sits inside the gap and forms
+Schottky barriers \(\phi_{Bn}\), \(\phi_{Bp}\) that carriers must cross by thermionic emission.</schem>
+<p>A drift-diffusion solver cannot resolve the tunnelling through a 0.3 nm vdW gap or the chemistry of the edge bond.
+GRAPHEN-DD therefore summarises the metal side in a measured parameter (\(R_CW\), \(\rho_c\) or \(\phi_B\)) and resolves the
+graphene side (doping, current crowding, field-dependent transport) in the simulation.</p>
+
+<h2>3. Contact geometries in the workflow</h2>
+<schem name="contact_geometries">The three contact geometries of the device templates. The open circle marks where the
+contact model acts: the inner edge of a top pad (lumped model) or the whole footprint (distributed model); the end
+vertex of the sheet at a metal wall (edge contact); the sheet end at the box wall (line contact).</schem>
+<table>
+<tr><th>Geometry</th><th>Metal in the mesh</th><th>Sheet</th><th>Contact models</th><th>Used by</th></tr>
+<tr><td><code>top</code></td><td>pad of height 50 nm on the footprint; walls and top are Dirichlet electrodes</td><td>continues under the
+pad (footprint)</td><td>lumped line at the inner pad edge, or distributed footprint</td><td>D1, D3</td></tr>
+<tr><td><code>edge</code></td><td>block over the contact range from the substrate surface</td><td>ends at the metal wall</td><td>lumped line or ideal at the
+sheet end, optionally charge-neutral</td><td>D2 (1D edge contacts)</td></tr>
+<tr><td><code>line</code></td><td>none</td><td>ends at the lateral box wall</td><td>lumped / ideal at the sheet end</td><td>built-in test devices</td></tr>
+</table>
+<fig src="reports/step14_geometry/geometry_D2.png" width="85">D2 geometry from gmsh (step 14) with zooms on the edge
+contact (metal wall at the end of the sheet and the WSe<sub>2</sub>) and on the gate edge.</fig>
+
+<h2>4. Electrodes</h2>
+\[ \psi = V + \frac{\Phi_0-\Phi_m}{e}\qquad\text{on gate, back plane, contact metal}. \]
+<p>The work function sets where the bands of the sheet sit at zero bias: a gate with \(\Phi_m = \Phi_0\) = 4.5 eV puts
+graphene at its Dirac point when nothing else charges it. <code>auto_center_CNP</code> chooses \(\Phi_m = \Phi_0 + eV_c\) with
+\(V_c\) the centre of the first \(V_G\) sweep, so the sweep is centred on the CNP (A-1602); <code>auto_center_midgap</code> does the
+same for the midgap of a gapped channel (A-2001). Electrode charges (for \(C_{gg}\)) are the reactions of the Dirichlet
+rows.</p>
+<div class="note"><b>Owner decision A-1603.</b> Contact pads and edge blocks are holes in the mesh whose boundaries are
+electrodes, but their vertices that lie on the sheet are <b>not</b> Dirichlet. Otherwise the metal would fix \(\psi\) of the
+sheet and, through the statistics, its carrier density - a contact model hidden in the electrostatics. The sheet couples
+to the metal only through C1-C5.</div>
+
+<h2>5. C1: ideal contact</h2>
+<p>Dirichlet \(\varphi_n = \varphi_p = V_c\) at the contact vertices; \(\psi\) free (from Poisson). The terminal current is
+the reaction of the \(\varphi\) rows. Zero contact resistance: useful for verification and as the \(R_C\to0\) limit.</p>
+
+<h2>6. C2: lumped line contact (default)</h2>
+<p>The whole metal/graphene interface is replaced by one resistance per unit width, \(R_CW\), connected to the contact
+vertex. The current leaving the sheet is \(J_\perp = (\varphi_F - V_c)/(R_CW)\), split between electrons and holes in
+proportion to their conductances (a metal accepts both):</p>
+\[ g_{l,n} = \frac{1}{R_CW}\,\frac{n\mu_n}{n\mu_n+p\mu_p},\qquad g_{l,p} = \frac{1}{R_CW} - g_{l,n}, \]
+\[ \mathcal F_{n,k} \mathrel{+}= w_k\,g_{l,n}(\varphi_{n,k}-V_c),\qquad \mathcal F_{p,k} \mathrel{+}= w_k\,g_{l,p}(\varphi_{p,k}-V_c), \]
+<p>with the line weight \(w_k\) = 1 in 2D/1D and the dual length along the contact line in 3D/2D (A-1302). The vertex
+mobilities of the share are the mean of the incident edge mobilities (A-0301 / A-0802). \(R_CW\to0\) recovers the ideal
+contact.</p>
+<schem name="contact_circuits">Equivalent circuits. Left: lumped contact - one resistor to the metal at the contact
+vertex, the sheet continues as a chain of SG edges. Right: distributed contact - a resistor ladder under the pad; the
+current density into the metal grows towards the pad edge as \(\cosh(x/L_T)\).</schem>
+<p>Verification (step 9): \(R_\text{tot}W = 2R_CW + R_\text{sh}L\) within \(10^{-3}\); \(R_C\) recovered from the solution as
+\((V_c-\varphi_F)/J\) = 500.008 &Omega;&middot;&micro;m for an input of 500.</p>
+
+<h2>7. C5, C6: charge-neutral ohmic edge contacts (step 21)</h2>
+<p>At an edge contact the sheet ends on the metal wall. With \(\Phi_m = \Phi_0\) the wall's Dirichlet value drives the sheet
+end to its Dirac point: in D2 the hole density fell from \(8\times10^{12}\) to \(2.4\times10^{11}\) cm<sup>-2</sup> within
+1.5 nm of the wall. That classical transition is already contained in the measured \(R_CW\), and resolving it again made
+the result mesh dependent:</p>
+<ul>
+<li>the conductance share, evaluated at the depleted end vertex, sent 0.6 % (h) to 4 % (h/4) of the current through
+electrons that must recombine in the p-type access, so the effective \(R_CW\) drifted from 150.5 to 154.2 &Omega;&middot;&micro;m;</li>
+<li>with velocity saturation the last edge carried at most \(e\,p\,v_\text{sat}\) and absorbed the drain voltage (\(-34\) % on
+current at h/4).</li>
+</ul>
+<p>The remedy is the ohmic condition of silicon TCAD (Sentaurus-type \(\psi = V + \psi_\text{bi}\): neutrality and equilibrium
+at the contact; the metal work function does not enter):</p>
+<ul>
+<li><code>work_function: neutral</code> (edge contacts with <code>lumped_line</code> / <code>ideal</code>; A-2107): the wall work function is
+iterated (secant on equilibrium Poisson solves) until the wall value equals the equilibrium sheet potential at
+<code>neutral_ref_length</code> (20 nm) from the contact line, so the metal neither dopes nor depletes the sheet. D2:
+\(\Phi_m\) = 4.826 eV; the remaining density dip next to the wall (\(5.9\times10^{12}\) cm<sup>-2</sup>) comes from the metal
+screening the TOS sheet 2 nm above and is mesh independent. D2 on current, h &rarr; h/2 &rarr; h/4: &minus;0.006 % /
+&minus;0.005 %.</li>
+<li><code>vsat_free_length</code> (5 nm; A-2106): edges whose midpoint is this close to an edge-contact line use the low-field
+mobility (the strip is crossed quasi-ballistically, no hot-carrier saturation).</li>
+</ul>
+<schem name="neutral_contact" width="70">Hole density next to the D2 edge contact with a wall at \(\Phi_0\) (red: the sheet
+end is depleted) and with the charge-neutral wall (blue: only the small dip from the screened TOS charge remains). Grey:
+the \(v_\text{sat}\)-free strip.</schem>
+
+<h2>8. C3: distributed footprint contact (TLM)</h2>
+<p>For a top contact whose transfer length is comparable with the pad length, the current distribution under the pad
+matters. The footprint vertices exchange carriers with the metal through a specific contact resistivity, split by
+conductance as in C2 (integrated over the footprint edges only, A-0901):</p>
+\[ g_{n,k} = \frac{1}{\rho_c}\frac{n_k\mu_n}{n_k\mu_n+p_k\mu_p},\qquad g_{p,k} = \frac{1}{\rho_c}-g_{n,k}, \]
+\[ \mathcal F_{n,k} \mathrel{-}= |\omega_k|\,g_{n,k}(V_c-\varphi_{n,k}),\qquad \mathcal F_{p,k} \mathrel{+}= |\omega_k|\,g_{p,k}(\varphi_{p,k}-V_c). \]
+<p>Electrostatically the metal sits 0.3 nm above the footprint: a thin-gap Robin term couples the sheet potential to the
+metal, \(\varepsilon\partial_\nu\psi = C_\text{gap}(\psi_m-\psi)\) with \(C_\text{gap} = \varepsilon_\text{gap}\varepsilon_0/d_\text{gap}\)
+(\(d_\text{gap}\) = 0.3 nm, \(\varepsilon_\text{gap}\) = 1 &rarr; 2.9 \(\mu\)F/cm<sup>2</sup>). Through \(\psi_m = V + (\Phi_0-\Phi_m)/e\)
+this term carries the <b>metal-induced doping</b> of the footprint when the pad work function differs from \(\Phi_0\). Contact
+current into the metal: \(I_c = \sum_k|\omega_k|[g_{n,k}(\varphi_{n,k}-V_c)+g_{p,k}(\varphi_{p,k}-V_c)]\) (&times;W in 2D/1D).</p>
+<div class="figrow">
+<fig src="reports/step09_contacts_sheets/tlm_check.png">T-2: contact resistance of a distributed footprint versus
+\(L_c/L_T\); the simulation (dots) follows \(\sqrt{\rho_cR_\text{sh}}\coth(L_c/L_T)\) within 1 % (on gmsh footprints within
+\(10^{-5}\)). Short pads cost resistance, pads longer than \(\sim2L_T\) do not help.</fig>
+<fig src="reports/step09_contacts_sheets/contact_profiles.png">Current crowding under a 600 nm source footprint:
+the quasi-Fermi potential and the current density leaving the sheet are concentrated at the inner pad edge.</fig>
+</div>
+<p class="muted">Sources: Berger, Solid-State Electron. 15, 145 (1972); Giovannetti et al., PRL 101, 026803 (2008); Khomyakov et
+al., PRB 79, 195425 (2009); Nagashio et al., APL 97, 143514 (2010); Xia et al., Nat. Nanotechnol. 6, 179 (2011); Wang et al.,
+Science 342, 614 (2013).</p>
+
+<h2>9. C4: Schottky contacts (2D thermionic emission)</h2>
+<p>On a gapped sheet the metal Fermi level lies in the gap and a barrier \(\phi_{Bn} = \Phi_m-\chi\) (electrons) or
+\(\phi_{Bp} = E_g-\phi_{Bn}\) (holes) limits injection:</p>
+\[ j_{c,n} = J_{0,n}\big[e^{(V_c-\varphi_n)/U_T}-1\big],\qquad
+   J_{0} = \frac{g_v e\sqrt{m^*}(k_BT)^{3/2}}{\sqrt{2\pi}\,\pi\hbar^2}\,e^{-\phi_B/k_BT}\ \text{(lateral 2D, A-0902)}, \]
+<p>the \(T^{3/2}\) law of lateral 2D Schottky contacts (Ang, Yang, Ang, PRL 121, 056802 (2018)); footprints use the
+Richardson form per area. Verified: \(I/I_\text{sat}\) vs \(e^{V/U_T}-1\) within 1 %, ideality factor 1.00. Not yet
+available in the runner (step-20 limitation); the D3 contacts are on the QFSG access, which is metallic, so lumped
+contacts are appropriate there.</p>
+
+<h2>10. Contact resistance in the results</h2>
+<p>The metrics module extracts \(R_C\) from a solution as the quasi-Fermi drop at the contact divided by the current, and
+the access resistance \(R_\text{acc}\) between contact and gate edge (see <a href="postprocessing.html">metrics</a>). Values of
+the benchmarks: D1 \(R_\text{acc}\) = 2.82 k&Omega;&middot;&micro;m per side with \(R_CW\) = 500 &Omega;&middot;&micro;m (step 19);
+D2 \(R_CW\) = 150 &Omega;&middot;&micro;m edge contacts, \(R_C\) sensitivity in the step-20 matrix.</p>
+
+<h2>11. Deck usage</h2>
+<pre>contacts:
+  S: {model: lumped_line, geometry: top, R_C_W: 500 ohm*um, metal: Cr}
+  # edge contact (D2): {model: lumped_line, geometry: edge, R_C_W: 150 ohm*um, work_function: neutral}
+  D: {model: distributed_ohmic, geometry: top, rho_c: 5e-7 ohm*cm^2, d_gap: 0.3 nm, eps_gap: 1}
+  G: {metal: {work_function: auto_center_CNP}}        # value in eV | Phi0 | auto_center_CNP | auto_center_midgap</pre>
+<p class="muted"><code>metal</code> is a label for the report; the electrostatics use <code>work_function</code> (default \(\Phi_0\)).</p>

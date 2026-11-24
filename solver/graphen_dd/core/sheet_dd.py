@@ -1,16 +1,16 @@
-"""Surface drift-diffusion on Gamma: residual contributions and their derivatives (TDD 5.3, 5.11.4-5.11.7).
+"""Surface drift-diffusion on Gamma: residual contributions and their derivatives.
 
 ``SheetDD`` evaluates, for given (psi on Gamma, phi_n, phi_p) in scaled units,
 
 * the vertex state (densities, degeneracy factors, sheet charge and derivatives),
 * the SG edge fluxes F^n_kl, F^p_kl (outward current from k) and their local derivatives,
-* the contact exchange terms (TDD 4.8, 5.11.5): ohmic with conductance split, + w g_n (phi_n - V_c),
+* the contact exchange terms: ohmic with conductance split, + w g_n (phi_n - V_c),
   + w g_p (phi_p - V_c) (lumped line contacts and distributed footprints), and 2D thermionic (Schottky)
   - w J0n [exp(V_c - phi_n) - 1],  + w J0p [exp(phi_p - V_c) - 1],
 * the list of ideal-contact (Dirichlet) vertices.
 
 It does not know the global unknown vector: the assemblers (sheet-only problem, step 3; coupled problem,
-step 5) scatter the local contributions through their assembly maps.  Residual sign convention (TDD 5.11.4):
+step 5) scatter the local contributions through their assembly maps.  Residual sign convention:
 
     F_n,k = sum_l F^n_kl - |w_k| R_k + (contact outflow of electron current)
     F_p,k = sum_l F^p_kl + |w_k| R_k + (contact outflow of hole current)
@@ -55,7 +55,7 @@ class SheetState:
 
     @property
     def dsigma(self) -> np.ndarray:
-        """(N, 3) derivatives of p - n w.r.t. (psi, phi_n, phi_p): (-dn - dp, +dn, +dp)  (TDD B.7)."""
+        """(N, 3) derivatives of p - n w.r.t. (psi, phi_n, phi_p): (-dn - dp, +dn, +dp)."""
         return np.stack([-self.dn - self.dp, self.dn, self.dp], axis=1)
 
 
@@ -87,7 +87,7 @@ class SheetDD:
                  recombination=None, junctions: dict | None = None, barrier_point: str = "midpoint"):
         """recombination: None, one model for all materials, or {material id: model} (physics/recombination.py).
         junctions: {(mat_a, mat_b): 'sg' | 'te' | 'tfe'} edge treatment of heterojunction edges (unordered pairs of
-        material ids; default 'sg' = effective-potential SG flux, TDD 4.5 (a)); 'te'/'tfe' use core/te_tfe_edge.py."""
+        material ids; default 'sg' = effective-potential SG flux); 'te'/'tfe' use core/te_tfe_edge.py."""
         self.graph, self.materials, self.mobility = graph, materials, mobility
         if recombination is None or isinstance(recombination, dict):
             self.recombination = dict(recombination or {})
@@ -111,7 +111,7 @@ class SheetDD:
         self._c_target = (self.c_n.copy(), self.c_p.copy())
         self.band_scale = 1.0
         self._update_effective_constants()
-        # heterojunction edges (TDD 4.5, 5.11.6)
+        # heterojunction edges
         mk, ml = graph.mat_v[graph.edges[:, 0]], graph.mat_v[graph.edges[:, 1]]
         self.hetero_edges = np.nonzero(mk != ml)[0]
         kinds = np.zeros(graph.n_edges, dtype=np.int8)
@@ -150,12 +150,12 @@ class SheetDD:
         self.mu_n_v, self.mu_p_v = mobility.vertex(graph)
 
     def _update_effective_constants(self):
-        # effective-potential constants (TDD B.3): electrons c_n + lnN_n, holes -c_p - lnN_p
+        # effective-potential constants: electrons c_n + lnN_n, holes -c_p - lnN_p
         self.cpsit_n = self.c_n + self.lnN_n
         self.cpsit_p = -self.c_p - self.lnN_p
 
     def apply_band_shifts(self, dE_c: np.ndarray, dE_v: np.ndarray) -> None:
-        """Position-dependent band-edge shifts on Gamma (TDD 4.3: strain hook, user tables) [J], per vertex:
+        """Position-dependent band-edge shifts on Gamma (strain hook, user tables) [J], per vertex:
         dE_c raises the conduction-band edge (Dirac point for gapless sheets), dE_v raises the valence-band edge.
         eta_n = (E_Fn - E_c)/kT -> c_n - dE_c/kT;  eta_p = (E_v - E_Fp)/kT -> c_p + dE_v/kT.  Applied on top of the
         material constants (also to the band-offset continuation target)."""
@@ -167,7 +167,7 @@ class SheetDD:
         self._update_effective_constants()
 
     def set_band_scale(self, lam: float) -> None:
-        """Continuation in the band offsets (TDD 13.2 step 10): c = c_ref + lam (c_target - c_ref), with c_ref the
+        """Continuation in the band offsets: c = c_ref + lam (c_target - c_ref), with c_ref the
         band constants of material 0 on every vertex (lam = 0: aligned band edges, lam = 1: target offsets)."""
         cn, cp = self._c_target
         m0 = self.graph.mat_v == 0

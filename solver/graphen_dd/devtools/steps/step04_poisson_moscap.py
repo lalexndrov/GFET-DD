@@ -1,4 +1,4 @@
-"""Step 04 - built-in 2D mesh, P1 Poisson with tensor permittivity, sheet charge, MOS capacitor (TDD 13.2 step 4).
+"""Step 04 - built-in 2D mesh, P1 Poisson with tensor permittivity, sheet charge, MOS capacitor.
 
 Verification content: patch test, T-13 tilted uniaxial slab, T-1 graphene MOS capacitor (C_gg vs. the analytic
 C_ox - C_q series, C_q,min), Robin gap, discrete Gauss law, global 3x3 pattern (analytic nnz per block,
@@ -261,13 +261,13 @@ def run() -> StepReport | None:
     _fig_psi(rep, gs, rg.u)
 
     rep.assumptions += [
-        "A-0401: the global pattern is structurally symmetric (TDD 5.12.2), so A_psi_n and A_psi_p carry the "
-        "transposed A_n_psi pattern (3 per Gamma row in 2D/1D) as structural zeros instead of 1 (TDD 5.12.1 table).",
+        "A-0401: the global pattern is structurally symmetric, so A_psi_n and A_psi_p carry the "
+        "transposed A_n_psi pattern (3 per Gamma row in 2D/1D) as structural zeros instead of 1.",
         "A-0402: 4H-SiC permittivity in the layer-normal convention: eps_normal (c axis) = 10.03, eps_inplane = 9.66 "
-        "(Patrick & Choyke; TDD 7.4 lists 9.66/10.03 as perp/par).",
+        "(Patrick & Choyke, where 9.66/10.03 are perp/par relative to the c axis).",
         "A-0403: Dirichlet values are imposed on u before every Newton solve (prepare); the zeroed Dirichlet columns "
-        "of TDD 5.11.7 are then exact.",
-        "A-0404: follow_offset_surface uses the normal of the nearest Gamma vertex (TDD 7.3 fallback); planar here.",
+        "are then exact.",
+        "A-0404: follow_offset_surface uses the normal of the nearest Gamma vertex (fallback without an exported normal field); planar here.",
         "A-0405: metal regions of the built-in mesh are meshed cells whose vertices are all Dirichlet (placeholder "
         "eps = 1).",
     ]
@@ -344,7 +344,7 @@ def _fig_spy(rep, s):
 
 
 def _fig_assembly(rep):
-    """Tiny mesh (3 x 3 bulk vertices, Gamma = middle row) coloured by contribution class (TDD 5.12.7)."""
+    """Tiny mesh (3 x 3 bulk vertices, Gamma = middle row) coloured by contribution class."""
     from graphen_dd.core.assembler import CoupledAssembler
     from graphen_dd.core.poisson import RobinGap
     from graphen_dd.core.sheet_dd import SheetDD

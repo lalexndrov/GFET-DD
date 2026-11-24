@@ -1,0 +1,108 @@
+<!-- title: Architecture and data flow -->
+<h1>Architecture and data flow</h1>
+<p class="lead">Core/periphery separation: the core owns only the discretised physics on an abstract mesh graph; geometry,
+meshing, linear algebra, diagnostics, post-processing and workflow are separate modules behind narrow, versioned data
+contracts.</p>
+
+<h2>Design principles</h2>
+<ol>
+<li><b>Core/periphery separation.</b> Core = assembly (M5) + nonlinear control (M6). Everything that can be produced or
+consumed through a file or a narrow in-memory interface is a separate module.</li>
+<li><b>Ports and adapters.</b> The core depends on abstract interfaces (linear solver, statistics model, edge flux,
+contact model, hooks), never on a concrete tool.</li>
+<li><b>Data-centric contracts.</b> Every boundary has a versioned schema (YAML/JSON metadata, XDMF/HDF5 meshes, HDF5
+results, MatrixMarket / npz matrices). A module may be replaced by anything that honours the schema.</li>
+<li><b>Dimension-agnostic core.</b> Kernels are written against vertices, edges, dual measures and tags; 2D/1D and 3D/2D
+differ only in the geometric kernels (M3). The code path of the surface finite-volume scheme is literally identical.</li>
+<li><b>Observability.</b> Every stage emits structured events; diagnostics subscribe to events and are never special cases
+inside the core.</li>
+<li><b>Reproducibility.</b> Every run records deck hash, mesh hash, code hashes, tool and package versions.</li>
+<li><b>Small, testable units.</b> Physical models are pure functions with analytic derivatives verified against finite
+differences.</li>
+</ol>
+
+<h2>Module map</h2>
+<table>
+<tr><th>ID</th><th>Module</th><th>Package / path</th><th>Responsibility</th></tr>
+<tr><td>M1</td><td>Geometry generator</td><td><code>graphen_dd_workflow.geometry</code></td><td>Parametric D1/D1-CAL/D2/D3 templates,
+EOT-derived stacks, curvature profiles and validity, gmsh-OpenCASCADE construction, <code>geometry.json</code> (C-2).</td></tr>
+<tr><td>M2</td><td>Mesh generator</td><td><code>graphen_dd_workflow.meshing</code></td><td>gmsh driver with exact Gamma nodes and a
+transfinite conformal shell, size fields, 3D extrusion, C-3 files, MR-1...MR-10 checks, adaptivity loop.</td></tr>
+<tr><td>M3</td><td>Mesh model and geometric kernels</td><td><code>graphen_dd.meshmodel</code></td><td>Neutral mesh model, built-in
+layered / curved / extruded meshes, <code>SheetGraph</code> (dual measures, transmissibilities, normals), environment probe,
+orientation field, 2D and 3D kernels.</td></tr>
+<tr><td>M4</td><td>Physics library</td><td><code>graphen_dd.physics</code></td><td>Statistics, mobility (incl. SymPy-generated
+derivatives), recombination, contacts, junction kernels, charge sheets, <code>materials.yaml</code>.</td></tr>
+<tr><td>M5</td><td>Core assembly</td><td><code>graphen_dd.core</code></td><td>DoF map, fixed CSR pattern and scatter maps, P1 Poisson,
+sheet drift-diffusion, couplings, boundary conditions, scaling.</td></tr>
+<tr><td>M6</td><td>Nonlinear solver</td><td><code>graphen_dd.nonlinear</code></td><td>Damped Newton, bias continuation, Gummel
+fallback, homotopies.</td></tr>
+<tr><td>M7</td><td>Linear-solver service</td><td><code>graphen_dd.linsolve</code></td><td>SuperLU, MKL PARDISO, FGMRES with psi|Gamma
+fieldsplit, static condensation, reuse policies.</td></tr>
+<tr><td>M8</td><td>Diagnostics and advisor</td><td><code>graphen_dd.diagnostics</code></td><td>Hook bus, matrix fingerprints, spy plots,
+conditioning, orderings, fill-in, telemetry, solver advisor, matrix dumps.</td></tr>
+<tr><td>M9</td><td>Post-processing and metrics</td><td><code>graphen_dd.post</code>, <code>graphen_dd_workflow.post</code></td><td>Terminal
+quantities, fields, metrics from I-V tables, solution-based R<sub>acc</sub>/R<sub>C</sub>/C<sub>q</sub>, VTU/XDMF export.</td></tr>
+<tr><td>M10</td><td>Workflow</td><td><code>graphen_dd_workflow</code> (<code>deck</code>, <code>build</code>, <code>runner</code>,
+<code>provenance</code>, <code>cli</code>)</td><td>Deck schema (pydantic), physics binding, cached and restartable runner,
+provenance, command line.</td></tr>
+<tr><td>M11</td><td>Tests</td><td><code>solver/tests</code>, <code>workflow/tests</code></td><td>pytest suites with one step marker and
+one category marker per test; verification reports per build step.</td></tr>
+</table>
+
+<h2>Data flow</h2>
+<pre>deck.yaml ─► M10 runner ─► M1 geometry ─ geometry.json + .brep ─► M2 mesh ─ mesh.xdmf + facets.xdmf + tags.json ─► M3 MeshModel
+                │                                                                                              │ SheetGraph, K(eps)
+                │            M4 physics models ───────────── parameters ─────────────► M5 assembly ◄──► M6 Newton / continuation
+                │                                                                          │ CSR Jacobian, DofMap
+                │                                    hooks ─► M8 diagnostics ◄────── M7 linear-solver service
+                ▼
+           results.h5 (states, I-V, provenance) ─► M9 metrics ─► metrics.json, VTU / XDMF</pre>
+
+<h2>Data contracts</h2>
+<table>
+<tr><th>Contract</th><th>Producer → consumer</th><th>Format</th><th>Content</th></tr>
+<tr><td>C-1 DeviceDeck</td><td>user → M10</td><td>YAML (pydantic)</td><td>Template, stack, sheet segments and environments, charge
+sheets, contacts, bias plan, mesh and solver options, variants. See <a href="decks.html">deck reference</a>.</td></tr>
+<tr><td>C-2 Geometry</td><td>M1 → M2</td><td><code>geometry.json</code> + <code>geometry.brep</code> + <code>gamma_samples.csv</code></td>
+<td>Regions (id, material, orientation spec, entities, measure), boundaries (electrodes / Neumann), interfaces (Gamma with
+segments, footprints, contact lines; offset charge sheets), curve data (profile, R<sub>min</sub>, inclination), feature points,
+entity table (centroid, measure) for re-identification.</td></tr>
+<tr><td>C-3 Mesh</td><td>M2 → M3</td><td><code>mesh.xdmf</code> (cells, region tag, layer normal), <code>facets.xdmf</code> (boundary
+/ interface facets with tag and kind), <code>tags.json</code>, <code>gamma.csv</code></td><td>Fitted simplicial mesh, id
+dictionaries, Gamma vertex table (order, xi, s, segment, material), contact-line and footprint vertices.</td></tr>
+<tr><td>C-4 MeshModel</td><td>M3 → M5</td><td>in memory</td><td><code>dim, X, cells, cell_region, boundary_facets, boundary_id,
+interface_facets, interface_id, tags, cell_normal</code>.</td></tr>
+<tr><td>C-5 Linear system</td><td>M5/M6 → M7</td><td>CSR + DofMap + ReusePolicy</td><td>See <a href="solvers.html">solvers</a>.</td></tr>
+<tr><td>C-6 Events</td><td>M5/M6/M7 → M8</td><td>callbacks</td><td><code>on_assemble</code>, <code>on_newton_iter</code>,
+<code>on_linear_solve_*</code>, <code>on_bias_step_*</code>, <code>on_converged/failed</code>.</td></tr>
+<tr><td>C-7 Results</td><td>runner → M9</td><td><code>results.h5</code></td><td>Per bias point: full state u, terminal voltages,
+currents, charges, conservation, Newton iterations; I-V tables per bias entry; deck; provenance.</td></tr>
+<tr><td>C-8 Metrics</td><td>M9 → user</td><td><code>metrics.json</code> + CSV</td><td>Metrics with their definitions (configuration
+included).</td></tr>
+</table>
+
+<h2>Dimension-agnostic core</h2>
+<p>The core sees a bulk operator \(K(\varepsilon)\) (P1 stiffness, assembled once from per-cell permittivity tensors) and one
+<code>SheetGraph</code> per transport sheet: vertex list (global bulk ids), edges with lengths \(h_{kl}\) and
+transmissibilities \(T_{kl}\), dual measures \(|\omega_k|\), material id per vertex, unit normals, contact masks and
+projections to offset sheets. In 2D/1D \(T_{kl} = 1/h_{kl}\) and \(|\omega_k| = (h_{k-1,k} + h_{k,k+1})/2\); in 3D/2D
+\(T_{kl}\) are cotangent weights and \(|\omega_k|\) mixed Voronoi areas. All physics kernels index sheet vertices and edges
+only, which is why the 3D/2D device runs through the same code (verified by the equivalence test T-7).</p>
+
+<h2>Hooks</h2>
+<table>
+<tr><th>Event</th><th>Emitted by</th><th>Payload</th></tr>
+<tr><td><code>on_assemble</code></td><td>M5</td><td>block residual norms, Jacobian (CSR view), DofMap</td></tr>
+<tr><td><code>on_newton_iter</code></td><td>M6</td><td>iteration, norms per block, damping, update size</td></tr>
+<tr><td><code>on_linear_solve_start/end</code></td><td>M7</td><td>solver id, iterations, residual, timings, factorisation statistics</td></tr>
+<tr><td><code>on_bias_step_start/end</code></td><td>continuation</td><td>terminal voltages, step size, outcome</td></tr>
+</table>
+<p>Standard subscribers: <code>NewtonTelemetry</code>, <code>MatrixInspector</code> (fingerprint on chosen events),
+<code>MatrixDumper</code>, conservation monitor.</p>
+
+<h2>Runtime</h2>
+<p>CPython 3.13 on Windows in a project virtual environment; NumPy/SciPy, Numba-compiled edge and vertex kernels, SymPy for
+generated derivative code (build time only), MKL PARDISO (pypardiso), pyamg, gmsh, meshio, h5py, pydantic, mpi4py with
+Intel MPI for independent tasks (bias sweeps, variants, verification campaigns). PETSc is not used (owner decision DEV-008).
+The full list with versions is in <code>LIBRARIES.md</code>.</p>

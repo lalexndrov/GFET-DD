@@ -1,4 +1,4 @@
-"""FGMRES with a psi | Gamma block preconditioner (TDD 7.7 block preconditioner, 8.4 items 3-4; replaces PETSc
+"""FGMRES with a psi | Gamma block preconditioner (replaces PETSc
 PCFIELDSPLIT, DEV-008).
 
 Splits (from the DofMap): P = psi (bulk Poisson incl. the sheet rows, SPD after Dirichlet elimination), G = phi_n,

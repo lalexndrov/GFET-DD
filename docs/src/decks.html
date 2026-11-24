@@ -1,0 +1,94 @@
+<!-- title: Device deck reference -->
+<h1>Device deck reference (C-1)</h1>
+<p class="lead">YAML decks validated by pydantic v2 models (<code>graphen_dd_workflow.deck</code>). Unknown keys are errors on
+every level. Quantities accept a bare number (in the field's unit) or a string with units; dimensions are checked.</p>
+
+<h2>Units of quantity fields</h2>
+<table>
+<tr><th>Kind</th><th>Stored unit</th><th>Examples accepted</th></tr>
+<tr><td>Length</td><td>nm</td><td><code>250</code>, <code>250 nm</code>, <code>0.25 um</code></td></tr>
+<tr><td>Voltage</td><td>V</td><td><code>0.05</code>, <code>50 mV</code></td></tr>
+<tr><td>Energy</td><td>eV</td><td><code>82 meV</code>, <code>-5.6 eV</code></td></tr>
+<tr><td>Density</td><td>cm<sup>-2</sup></td><td><code>5e11 cm^-2</code>, <code>5e15 m^-2</code></td></tr>
+<tr><td>Mobility</td><td>cm<sup>2</sup>/(V s)</td><td><code>1200</code>, <code>0.12 m^2/(V*s)</code></td></tr>
+<tr><td>Time</td><td>s</td><td><code>1 ps</code>, <code>1 ns</code></td></tr>
+<tr><td>R<sub>C</sub>W</td><td>&Omega;&middot;&micro;m</td><td><code>500 ohm*um</code>, <code>0.5 kohm*um</code>, <code>5e-4 ohm*m</code></td></tr>
+<tr><td>&rho;<sub>c</sub></td><td>&Omega;&middot;cm<sup>2</sup></td><td><code>5e-7 ohm*cm^2</code></td></tr>
+<tr><td>Capacitance</td><td>nF/cm<sup>2</sup></td><td><code>762 nF/cm^2</code></td></tr>
+<tr><td>Temperature</td><td>K</td><td>must be 300 K (isothermal, A-1601)</td></tr>
+</table>
+
+<h2>Top-level sections</h2>
+<table>
+<tr><th>Key</th><th>Content</th></tr>
+<tr><td><code>schema</code></td><td><code>graphen_dd.deck/1</code></td></tr>
+<tr><td><code>device</code>, <code>title</code></td><td>identifiers</td></tr>
+<tr><td><code>dimension</code></td><td>2 (2D/1D) or 3 (3D/2D by extrusion)</td></tr>
+<tr><td><code>template</code></td><td><code>L_g, L_acc_S, L_acc_D, L_c, W, t_sub, margin, t_air, t_gate_metal, tos_gate_overlap, EOT</code>;
+<code>gate_stack</code> and <code>substrate</code> lists of layers <code>{material, thickness | derived, extent, name, eps, C_e}</code>;
+<code>back_boundary {type: dirichlet|neumann, terminal, work_function}</code>; <code>curvature</code>: one bend or a list
+<code>{profile: sin2|arc|step|table, A, L_bend, center, R, theta0, n_hills, h, table}</code></td></tr>
+<tr><td><code>sheet</code></td><td><code>segments</code> <code>{name, range: [feature, feature], material, env}</code> (features:
+contact_S_start/end, gate_start/center/end, contact_D_start/end, box_left/right); <code>environments</code> by name;
+<code>footprint_env</code>, <code>footprint_material</code></td></tr>
+<tr><td>environment</td><td><code>statistics: S1|S1b|S1p|S2|S3</code>, <code>sigma_p, n0, E_g, m_eff, chi</code>;
+<code>mobility {model: constant|split_2d3d, mu_n, mu_p, ballistic, rho_LA}</code>;
+<code>vsat {model: none|dorgan|constant, rule: weighted|lowest, alpha, beta, prefactor, v_sat}</code>;
+<code>recombination {model: none|R1|R2|R3, tau_r, tau_n, tau_p, B}</code></td></tr>
+<tr><td><code>charge_sheets</code></td><td><code>{name, kind: fixed|acceptor_gaussian|amphoteric_table, offset, ranges, sigma,
+calibrate_to_p, N, E, width, occupancy, n_tr, shape}</code></td></tr>
+<tr><td><code>anisotropy.orientation</code></td><td>material &rarr; isotropic | fixed | follow_offset_surface | follow_membrane</td></tr>
+<tr><td><code>curvature_mode</code></td><td><code>membrane</code> | <code>facet</code> (or <code>{mode, theta_c, dtheta}</code>)</td></tr>
+<tr><td><code>junctions</code></td><td><code>{default: sg|te|tfe, dE_C, dE_V}</code> (TFE = TE + WKB tunnelling through the band-edge step)</td></tr>
+<tr><td><code>contacts</code></td><td><code>S</code>, <code>D</code>: <code>{model: lumped_line|ideal|distributed_ohmic|schottky_2d,
+geometry: top|edge|line, R_C_W, rho_c, d_gap, eps_gap, phi_B, metal, work_function, height}</code>;
+<code>G: {metal: {work_function: value|Phi0|auto_center_CNP|auto_center_midgap}}</code></td></tr>
+<tr><td><code>bias_plan</code></td><td>list of <code>{name, V_G, V_D, V_S, V_B}</code>; each value is a number, a list (outer loop) or
+<code>{sweep: [start, stop, step]}</code> (at most one sweep per entry)</td></tr>
+<tr><td><code>mesh</code></td><td><code>h_gamma, h_gamma_fine, fine_radius, shell_layers, h_back, h_top, h_margin, h_y, adapt</code></td></tr>
+<tr><td><code>solver</code></td><td><code>nonlinear {max_iter, tol_update, tol_residual, damping, continuation {dV_max}}</code>,
+<code>linear {backend: auto|superlu|pardiso|fieldsplit|condensed}</code></td></tr>
+<tr><td><code>variants</code></td><td>dotted deck path &rarr; list of values (Cartesian product)</td></tr>
+<tr><td><code>diagnostics</code>, <code>outputs</code>, <code>strain</code>, <code>environment</code></td><td>accepted, partly reserved</td></tr>
+</table>
+
+<h2>Consistency checks and derived quantities</h2>
+<ul>
+<li>EOT: one derived layer per stack; explicit stacks inconsistent with the EOT (&gt; 0.005 nm) are rejected.</li>
+<li><code>t_sub</code> must equal the sum of the substrate layers; segment features and environments must exist; charge-sheet
+ranges must name segments; the bias plan must not be empty; contact models need their parameters.</li>
+<li>Derived: gate-stack thicknesses, EOT, substrate thickness, feature positions, gate work function, number of bias points
+(<code>graphen-dd validate</code>).</li>
+</ul>
+
+<h2>Example</h2>
+<pre>schema: graphen_dd.deck/1
+device: demo-GFET
+template:
+  L_g: 250 nm
+  L_acc_S: 250 nm
+  L_acc_D: 250 nm
+  L_c: 0 nm
+  margin: 0 nm
+  EOT: 4.3 nm
+  gate_stack: [{name: oxide, material: HfO2, thickness: derived, extent: sheet}]
+  substrate: [{name: substrate, material: SiO2, thickness: 300 nm, extent: all}]
+sheet:
+  segments:
+    - {name: access_S, range: [contact_S_end, gate_start], env: access}
+    - {name: channel,  range: [gate_start, gate_end],     env: channel}
+    - {name: access_D, range: [gate_end, contact_D_start], env: access}
+  environments:
+    access:  {statistics: S1b, n0: 5e11 cm^-2, mobility: {model: constant, mu_n: 1200, mu_p: 1200},
+              recombination: {model: R1, tau_r: 1 ps}}
+    channel: {statistics: S1b, n0: 5e11 cm^-2, mobility: {model: constant, mu_n: 1000, mu_p: 1000},
+              recombination: {model: R1, tau_r: 1 ps}}
+contacts:
+  S: {model: lumped_line, geometry: line, R_C_W: 500 ohm*um}
+  D: {model: lumped_line, geometry: line, R_C_W: 500 ohm*um}
+  G: {metal: {work_function: auto_center_CNP}}
+bias_plan:
+  - {name: transfer_lin, V_D: 0.05, V_G: {sweep: [-0.5, 1.5, 0.25]}}
+  - {name: output, V_G: [0.5, 1.5], V_D: {sweep: [0.0, 1.0, 0.25]}}
+mesh: {h_gamma: 5 nm, h_gamma_fine: 2.5 nm}</pre>
+<p>More decks: <code>workflow/decks/</code> (templates of the benchmark devices D1-D3, demos, curvature sweep).</p>

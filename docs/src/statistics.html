@@ -1,0 +1,60 @@
+<!-- title: Carrier statistics engine -->
+<!-- reports: step01 -->
+<h1>Carrier statistics engine</h1>
+<p class="lead">How the solver evaluates the sheet densities, their derivatives and their inverse for any density of
+states, fast and smooth enough for Newton's method. The DOS models themselves (S1, S1p, S1b, S2, S3) are described with
+figures on the <a href="dos.html">Densities of states</a> page.</p>
+
+<h2>1. Interface of a statistics model</h2>
+<p>For a sheet DOS \(D(E)\) with band reference \(E_\text{ref}\) (Dirac point, conduction or valence band edge):</p>
+\[ n(\eta) = \int_{E_\text{ref}}^{\infty} D(E)\,f\!\Big(\frac{E-E_\text{ref}}{k_BT}-\eta\Big)dE,\qquad
+   p(\eta) = \int_{-\infty}^{E_\text{ref}} D(E)\big[1-f(\cdot)\big]dE,\qquad f(x) = \frac{1}{1+e^{x}}. \]
+<p>Every model exposes \(n = N_\text{ref}\mathcal F(\eta)\) with</p>
+<ul>
+<li>the normalisation \(N_\text{ref} = \int g(\epsilon)e^{-\epsilon/k_BT}d\epsilon\) (Boltzmann effective density, A-0101), so that
+\(\mathcal F(\eta)\to e^\eta\) for \(\eta\to-\infty\);</li>
+<li>\(\mathcal F(\eta)&gt;0\), monotone, \(C^1\) (\(C^2\) for analytic models), and its derivative \(\mathcal F'(\eta)\);</li>
+<li>the degeneracy factor \(\gamma(\eta) = \mathcal F(\eta)e^{-\eta}\) and \(\ln\gamma\), \((\ln\gamma)'\), used by the
+<a href="numerics.html">effective-potential SG scheme</a> (\(\gamma = 1\) for Boltzmann carriers, \(\gamma\gg1\) when degenerate);</li>
+<li>the inverse \(\eta(\mathcal F)\) (bracketed Newton on the monotone function).</li>
+</ul>
+<p>The reduced Fermi levels follow from the potentials (see <a href="model.html">model</a> and the energy diagram on the
+<a href="dos.html">DOS page</a>): \(\eta_n = (\psi-\varphi_n)/U_T + (\chi-\Phi_0)/k_BT\), \(\eta_p = (\varphi_p-\psi)/U_T +
+(\Phi_0-\chi-E_g)/k_BT\).</p>
+
+<h2>2. Paths: analytic and tabulated</h2>
+<table>
+<tr><th>Path</th><th>Models</th><th>How</th></tr>
+<tr><td>analytic</td><td>S1, S2</td><td>\(\mathcal F_1 = -\mathrm{Li}_2(-e^\eta)\) (dilogarithm), \(\mathcal F_0 = \ln(1+e^\eta)\); derivatives in closed form</td></tr>
+<tr><td>tabulated (master path)</td><td>all, including S1p, S1b, S3</td><td>quadrature once per material, then cubic Hermite tables of \(\ln\mathcal F\)</td></tr>
+</table>
+<ul>
+<li>Quadrature of the Fermi integrals: composite 16-point Gauss-Legendre with unit pieces near \(\eta\), integration to
+\(\max(\eta,0)+50\) above the band reference.</li>
+<li>Tables of \(\ln\mathcal F\) on \(\eta\in[-60, 600]\) (step 0.02 on [-20, 40], 0.25 elsewhere; 5401 nodes, 0.6 s per carrier)
+as cubic Hermite polynomials with <b>exact quadrature slopes</b> (\(C^1\); A-0104): errors \(&lt;5\times10^{-11}\) in
+\(\mathcal F\) and \(&lt;2\times10^{-8}\) in \(\mathcal F'\).</li>
+<li>Tails: Boltzmann below the grid, power law above, value- and slope-continuous.</li>
+<li>Asymptotics used as checks: \(\mathcal F\to\eta^2/2+\pi^2/6\) (S1) and \(\to\eta\) (S2) for \(\eta\gg1\).</li>
+<li>Puddles (S1p): the clean-cone \(\mathcal F_1\) is averaged over the Gaussian shift with Gauss-Hermite quadrature before
+tabulation (<code>statistics.py: puddle_dirac_statistics</code>).</li>
+</ul>
+
+<h2>3. Quantum capacitance in the Jacobian</h2>
+\[ C_q = \frac{\partial(e\,(p-n))}{\partial(-\psi)} = \frac{e^2}{k_BT}\big[N_n\mathcal F_n'(\eta_n)+N_p\mathcal F_p'(\eta_p)\big] \]
+<p>enters the Poisson block diagonal as \(+|\omega_k|C_{q,k}\); see the <a href="dos.html#7-quantum-capacitance">DOS page</a>
+for its meaning and values.</p>
+
+<h2>4. Verification (step 1)</h2>
+<table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>\(\mathcal F_1(0) = \pi^2/12\); analytic vs <code>scipy.quad</code></td><td>\(10^{-15}\)</td></tr>
+<tr><td>tabulated vs analytic (S1, S2, tables of both), \(\eta\in[-40, 300]\)</td><td>\(\mathcal F\): \(5\times10^{-11}\), \(\mathcal F'\): \(1.2\times10^{-8}\)</td></tr>
+<tr><td>derivatives vs central finite differences, all models</td><td>\(\le2\times10^{-8}\)</td></tr>
+<tr><td>inverse round trip \(|\eta(\mathcal F(\eta))-\eta|\) including tails</td><td>\(\le9\times10^{-12}\)</td></tr>
+<tr><td>asymptotics at \(\eta\) = 300 and 1000; Boltzmann limit at \(\eta = -20\)</td><td>\(10^{-8}\) / \(5\times10^{-10}\)</td></tr>
+</table>
+<fig src="reports/step01_statistics/n_vs_eta.png" width="85">Density versus \(\eta\) for all models and the error of the
+tabulated path (step 1).</fig>
+<p class="muted">Code: <code>solver/graphen_dd/physics/statistics.py</code> (engine), <code>physics/dos.py</code> (DOS models),
+<code>physics/fermi.py</code> (Fermi integrals).</p>

@@ -42,7 +42,7 @@ def inv_mu_ballistic(nt, L, e, h):
 
 
 def regularised_force(dphi, Fmin):
-    """F = sqrt(dphi^2 + Fmin^2) (TDD 5.11.6) and dF/d(dphi)."""
+    """F = sqrt(dphi^2 + Fmin^2) and dF/d(dphi)."""
     F = sqrt(Fmin**2 + dphi**2)
     dF_ddphi = dphi/sqrt(Fmin**2 + dphi**2)
     return F, dF_ddphi

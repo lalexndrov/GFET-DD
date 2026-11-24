@@ -38,7 +38,7 @@ def test_derivative():
 
 
 @pytest.mark.parametrize("n,d,ref", [(1e13, 2.0, 10.4), (5e12, 2.0, 5.8), (4e12, 2.6, 7.3)])
-def test_G_values_tdd(n, d, ref):
+def test_G_values_reference(n, d, ref):
     x = math.sqrt(math.pi * n * 1e4) * d * 1e-9
     assert float(get_table(0.5).G(np.array([x]))[0]) == pytest.approx(ref, abs=0.1)
 

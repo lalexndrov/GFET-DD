@@ -1,4 +1,4 @@
-"""Step 03 - 1D sheet graph and sheet-only transport: the graphene resistor (TDD 13.2 step 3).
+"""Step 03 - 1D sheet graph and sheet-only transport: the graphene resistor.
 
 Verification content: Ohm's law on a degenerate sheet (ideal and lumped contacts), current conservation,
 second-order mesh convergence for a non-linear potential, analytic Jacobian vs. finite differences, sparsity
@@ -204,7 +204,7 @@ def run() -> StepReport | None:
         "A-0301: vertex mobility for the conductance split of lumped contacts = mean of the incident edge mobilities.",
         "A-0303: Newton residual floor = max(1e-14, 64 eps ||sum |contributions| ||, 16 eps || |J| |u| ||): the "
         "residual cannot drop below the resolution of the unknowns (observed at N = 40961, h = 0.024 nm); "
-        "updates are bounded componentwise, |du_i| <= 5 U_T (TDD 5.6 item 3).",
+        "updates are bounded componentwise, |du_i| <= 5 U_T.",
         "A-0302: SheetGraph stores scaled lengths (L0); the polyline normal is the tangent rotated by +90 deg and "
         "flipped towards the 'up' direction (gate side, default +z).",
     ]

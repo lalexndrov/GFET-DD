@@ -1,4 +1,4 @@
-"""Split 2D/3D mobility and saturation-velocity model as pure functions (TDD 4.6, PS 3.2; 04 sec. 2).
+"""Split 2D/3D mobility and saturation-velocity model as pure functions.
 
 All quantities SI (densities m^-2, distances m, mobilities m^2/(V s), velocities m/s, fields V/m).  For one carrier
 with sheet density n (array) in a fixed scattering environment:
@@ -37,7 +37,7 @@ CM2 = 1e-4          # cm^2 -> m^2 (mobilities) ; densities: cm^-2 * 1e4 -> m^-2
 # ---------------------------------------------------------------------------------------------------------
 @dataclass
 class ScatteringEnvironment:
-    """Environment of a sheet edge/vertex as delivered by the normal-distance probe (TDD 4.6, step 8)."""
+    """Environment of a sheet edge/vertex as delivered by the normal-distance probe (step 8)."""
 
     kappa_env: float                                        # (kappa_above + kappa_below) / 2
     imp_density: np.ndarray = field(default_factory=lambda: np.empty(0))   # m^-2 per impurity plane
@@ -51,7 +51,7 @@ class ScatteringEnvironment:
 
     @staticmethod
     def kappa_of(name: str) -> float:
-        """Screening permittivity of a dielectric: sqrt(eps_normal eps_inplane) (TDD 4.6)."""
+        """Screening permittivity of a dielectric: sqrt(eps_normal eps_inplane)."""
         d = dielectric(name)
         return math.sqrt(d.eps_normal * d.eps_inplane)
 
@@ -103,7 +103,7 @@ class SheetTransport:
     alpha: float = 0.55                 # v_sat cap alpha v_F
     beta: float = 1.0
     vsat_const: float | None = None     # m/s, overrides the Dorgan form
-    vsat_prefactor: float = 1.0         # calibration factor on the Dorgan form (TDD 4.6, D1-CAL)
+    vsat_prefactor: float = 1.0         # calibration factor on the Dorgan form (D1-CAL)
     L_ballistic: float | None = None    # m, None = off
     omega_rule: str = "weighted"        # 'weighted' | 'min_energy'
     T: float = 300.0
@@ -190,7 +190,7 @@ def low_field_mobility(n, sheet: SheetTransport, env: ScatteringEnvironment):
 
 
 def omega_eff(n, sheet: SheetTransport, env: ScatteringEnvironment):
-    """Effective SO-phonon energy [J] and d/dn (TDD 4.6, rules 'weighted' / 'min_energy')."""
+    """Effective SO-phonon energy [J] and d/dn (rules 'weighted' / 'min_energy')."""
     n = np.asarray(n, dtype=float)
     if env.so_energy.size == 0:
         raise ValueError("no SO modes within reach: use vsat_const")
@@ -241,5 +241,5 @@ def mean_free_path(n, mu, band: str = "dirac"):
 
 
 def ballistic_factor(l, L):
-    """mu_eff / mu = 1 / (1 + pi l / (2 L)) (TDD 3.3)."""
+    """mu_eff / mu = 1 / (1 + pi l / (2 L))."""
     return 1.0 / (1.0 + math.pi * np.asarray(l) / (2.0 * L))

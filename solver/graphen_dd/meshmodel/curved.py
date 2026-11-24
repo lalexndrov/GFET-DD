@@ -1,4 +1,4 @@
-"""Curved transport sheets for the built-in meshes (TDD 3.8, 7.1 curved-sheet construction, 13.1 item 5, PS 3.4).
+"""Curved transport sheets for the built-in meshes (exact offset rows of the conformal shell).
 
 Profiles z_Gamma(x) (lengths in L0) with exact derivatives:
 
@@ -250,7 +250,7 @@ class ProfileSum(Profile):
 
 
 def coaxial_cox_ratio(R: float, t: float, side: str) -> float:
-    """Local gate capacitance of a conformal shell / planar eps/t (TDD 3.8): hill (gate outside) t/(R ln(1 + t/R)),
+    """Local gate capacitance of a conformal shell / planar eps/t: hill (gate outside) t/(R ln(1 + t/R)),
     valley (gate inside) t/(R ln(R/(R - t)))."""
     if side == "hill":
         return t / (R * math.log1p(t / R))
@@ -259,7 +259,7 @@ def coaxial_cox_ratio(R: float, t: float, side: str) -> float:
     raise ValueError(side)
 
 
-# --- validity checks (TDD 7.1) --------------------------------------------------------------------------------------
+# --- validity checks --------------------------------------------------------------------------------------
 class CurvatureError(ValueError):
     pass
 
@@ -271,7 +271,7 @@ def validate_profile(profile: Profile, a: float, b: float, t_shell: float, R_all
     need = max(R_allowed, t_shell + margin)
     rep["R_required"] = need
     if rep["R_min"] < need * (1.0 - 1e-9):
-        raise CurvatureError(f"R_min = {rep['R_min']:.3f} < required {need:.3f} (TDD 3.8)")
+        raise CurvatureError(f"R_min = {rep['R_min']:.3f} < required {need:.3f}")
     if rep["max_slope"] > max_slope * (1.0 + 1e-12):
         raise CurvatureError(f"max slope {rep['max_slope']:.3f} > {max_slope:.3f}")
     return rep

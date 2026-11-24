@@ -1,4 +1,4 @@
-"""MKL PARDISO backend via pypardiso (TDD 7.7, 5.12.4).
+"""MKL PARDISO backend via pypardiso.
 
 The PARDISO phases are driven directly: 11 (symbolic analysis: ordering, fill-in), 22 (numeric factorisation), 33
 (solve with iterative refinement).  ReusePolicy.PATTERN runs phase 11 once per CSR pattern (the assemblers keep

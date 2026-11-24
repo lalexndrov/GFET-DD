@@ -1,4 +1,4 @@
-"""Sheet densities of states D(E) of the transport-sheet materials (TDD 4.4, PS 3.1).
+"""Sheet densities of states D(E) of the transport-sheet materials.
 
 Every DOS is a full, two-sided function D(E) [J^-1 m^-2] on an energy axis with an arbitrary origin,
 plus two band reference energies:
@@ -12,7 +12,7 @@ only needs the one-sided band DOS
     g_n(eps) = D(E_c + eps),   g_p(eps) = D(E_v - eps),   eps >= 0,
 
 because n = int_0^inf g_n(eps) f(eps/kT - eta_n) deps and p = int_0^inf g_p(eps) f(eps/kT - eta_p) deps
-with eta_n = (E_Fn - E_c)/kT and eta_p = (E_v - E_Fp)/kT (TDD 4.1).  For a broadened Dirac cone the
+with eta_n = (E_Fn - E_c)/kT and eta_p = (E_v - E_Fp)/kT.  For a broadened Dirac cone the
 split at the Dirac point is a convention; the net charge p - n is exact for any split.
 
 All energies in J, DOS values in J^-1 m^-2.

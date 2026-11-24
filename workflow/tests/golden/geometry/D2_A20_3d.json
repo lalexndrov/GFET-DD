@@ -1,0 +1,1007 @@
+{
+ "schema": "graphen_dd.geometry/1",
+ "dimension": 3,
+ "units": "nm",
+ "source": "template",
+ "device": "D2",
+ "coordinates": "(x, y, z)",
+ "template": {
+  "L_g": 250.0,
+  "L_acc_S": 250.0,
+  "L_acc_D": 250.0,
+  "L_c": 200.0,
+  "W": 1000.0,
+  "margin": 200.0,
+  "t_air": 100.0,
+  "t_gate_metal": 50.0,
+  "back_boundary": "dirichlet"
+ },
+ "features": {
+  "box_left": -200.0,
+  "contact_S_start": 0.0,
+  "contact_S_end": 200.0,
+  "gate_start": 450.0,
+  "gate_center": 575.0,
+  "gate_end": 700.0,
+  "contact_D_start": 950.0,
+  "contact_D_end": 1150.0,
+  "box_right": 1350.0
+ },
+ "box": {
+  "x": [
+   -200.0,
+   1350.0
+  ],
+  "z": [
+   -300.0,
+   181.21997300944668
+  ],
+  "y": [
+   0.0,
+   1000.0
+  ]
+ },
+ "gate": {
+  "x": [
+   450.0,
+   700.0
+  ],
+  "z_top": 81.21997300944669
+ },
+ "stack": {
+  "gate_stack": [
+   {
+    "name": "WSe2",
+    "material": "WSe2",
+    "thickness": 2.0,
+    "extent": "sheet",
+    "x": [
+     200.0,
+     950.0
+    ],
+    "zeta": [
+     0.0,
+     2.0
+    ],
+    "conformal": true,
+    "derived_from_EOT": false,
+    "eps_normal": 3.8,
+    "eps_inplane": 3.8,
+    "eps_override": null
+   },
+   {
+    "name": "HfO2",
+    "material": "HfO2",
+    "thickness": 9.219973009446692,
+    "extent": "gate",
+    "x": [
+     450.0,
+     700.0
+    ],
+    "zeta": [
+     2.0,
+     11.219973009446692
+    ],
+    "conformal": true,
+    "derived_from_EOT": true,
+    "eps_normal": 16.0,
+    "eps_inplane": 16.0,
+    "eps_override": null
+   }
+  ],
+  "substrate": [
+   {
+    "name": "hBN",
+    "material": "hBN",
+    "thickness": 25.0,
+    "zeta": [
+     -25.0,
+     0.0
+    ],
+    "conformal": true,
+    "flat_bottom_z": null,
+    "eps_normal": 3.76,
+    "eps_inplane": 6.9
+   },
+   {
+    "name": "SiO2",
+    "material": "SiO2",
+    "thickness": 275.0,
+    "zeta": [
+     null,
+     -25.0
+    ],
+    "conformal": false,
+    "flat_bottom_z": -300.0,
+    "eps_normal": 3.9,
+    "eps_inplane": 3.9
+   }
+  ],
+  "EOT": {
+   "EOT_target": 4.3,
+   "EOT_obtained": 4.3,
+   "derived": [
+    "HfO2"
+   ],
+   "layers": [
+    {
+     "name": "WSe2",
+     "material": "WSe2",
+     "thickness": 2.0,
+     "eps_eot": 3.8
+    },
+    {
+     "name": "HfO2",
+     "material": "HfO2",
+     "thickness": 9.219973009446692,
+     "eps_eot": 16.0
+    }
+   ]
+  }
+ },
+ "regions": [
+  {
+   "id": 1,
+   "name": "SiO2",
+   "material": "SiO2",
+   "orientation": {
+    "spec": "isotropic"
+   },
+   "entities": [
+    2
+   ],
+   "measure": 428652445.61281216
+  },
+  {
+   "id": 2,
+   "name": "hBN",
+   "material": "hBN",
+   "orientation": {
+    "spec": "follow_offset_surface",
+    "field": "gamma_normal"
+   },
+   "entities": [
+    1
+   ],
+   "measure": 38847558.662942
+  },
+  {
+   "id": 3,
+   "name": "WSe2",
+   "material": "WSe2",
+   "orientation": {
+    "spec": "follow_offset_surface",
+    "field": "gamma_normal"
+   },
+   "entities": [
+    3
+   ],
+   "measure": 1507802.0644138271
+  },
+  {
+   "id": 4,
+   "name": "HfO2",
+   "material": "HfO2",
+   "orientation": {
+    "spec": "follow_offset_surface",
+    "field": "gamma_normal"
+   },
+   "entities": [
+    4
+   ],
+   "measure": 2340974.8366697924
+  },
+  {
+   "id": 5,
+   "name": "air",
+   "material": "vacuum",
+   "orientation": {
+    "spec": "isotropic"
+   },
+   "entities": [
+    5
+   ],
+   "measure": 239585964.91228068
+  }
+ ],
+ "boundaries": [
+  {
+   "id": 11,
+   "name": "gate",
+   "kind": "electrode",
+   "entities": [
+    37,
+    46,
+    47,
+    48
+   ],
+   "terminal": "G"
+  },
+  {
+   "id": 12,
+   "name": "back",
+   "kind": "electrode",
+   "entities": [
+    26
+   ],
+   "terminal": "B"
+  },
+  {
+   "id": 13,
+   "name": "S_walls",
+   "kind": "electrode",
+   "entities": [
+    22,
+    34,
+    49,
+    50,
+    51
+   ],
+   "terminal": "S"
+  },
+  {
+   "id": 14,
+   "name": "D_walls",
+   "kind": "electrode",
+   "entities": [
+    18,
+    30,
+    43,
+    44,
+    45
+   ],
+   "terminal": "D"
+  },
+  {
+   "id": 16,
+   "name": "y_min",
+   "kind": "neumann",
+   "entities": [
+    1,
+    2,
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "id": 17,
+   "name": "y_max",
+   "kind": "neumann",
+   "entities": [
+    25,
+    29,
+    35,
+    39,
+    52
+   ]
+  },
+  {
+   "id": 18,
+   "name": "top",
+   "kind": "neumann",
+   "entities": [
+    41
+   ]
+  },
+  {
+   "id": 19,
+   "name": "lateral",
+   "kind": "neumann",
+   "entities": [
+    16,
+    24,
+    27,
+    28,
+    40,
+    42
+   ]
+  }
+ ],
+ "interfaces": [
+  {
+   "id": 21,
+   "name": "gamma",
+   "kind": "transport",
+   "entities": [
+    19,
+    20,
+    21
+   ],
+   "x": [
+    200.0,
+    950.0
+   ],
+   "segments": [
+    {
+     "id": 1,
+     "name": "access_S",
+     "material": "graphene",
+     "x": [
+      200.0,
+      450.0
+     ],
+     "s": [
+      0.0,
+      250.0
+     ],
+     "entities": [
+      21
+     ]
+    },
+    {
+     "id": 2,
+     "name": "channel",
+     "material": "graphene",
+     "x": [
+      450.0,
+      700.0
+     ],
+     "s": [
+      250.0,
+      503.90227508765656
+     ],
+     "entities": [
+      20
+     ]
+    },
+    {
+     "id": 3,
+     "name": "access_D",
+     "material": "graphene",
+     "x": [
+      700.0,
+      950.0
+     ],
+     "s": [
+      503.90227508765656,
+      753.9022750876566
+     ],
+     "entities": [
+      19
+     ]
+    }
+   ],
+   "footprints": [],
+   "contacts": [
+    {
+     "terminal": "S",
+     "kind": "edge",
+     "metal": "Cr",
+     "height": 50.0,
+     "x": [
+      0.0,
+      200.0
+     ],
+     "line_x": 200.0,
+     "line_group": 31,
+     "line_entities": [
+      75
+     ]
+    },
+    {
+     "terminal": "D",
+     "kind": "edge",
+     "metal": "Cr",
+     "height": 50.0,
+     "x": [
+      950.0,
+      1150.0
+     ],
+     "line_x": 950.0,
+     "line_group": 32,
+     "line_entities": [
+      69
+     ]
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "name": "gamma_TOS",
+   "kind": "charge",
+   "parent": 21,
+   "offset": 2.0,
+   "x": [
+    [
+     200.0,
+     450.0
+    ],
+    [
+     700.0,
+     950.0
+    ]
+   ],
+   "entities": [
+    31,
+    33
+   ]
+  }
+ ],
+ "charge_sheets": [
+  {
+   "name": "TOS",
+   "kind": "acceptor_gaussian",
+   "parent": 21,
+   "offset": 2.0,
+   "ranges": [
+    "access_S",
+    "access_D"
+   ],
+   "x": [
+    [
+     200.0,
+     450.0
+    ],
+    [
+     700.0,
+     950.0
+    ]
+   ],
+   "params": {
+    "N_cm2": 50000000000000.0,
+    "E_eV": -5.6,
+    "width_eV": 0.2,
+    "occupancy": "local_quasi_equilibrium"
+   },
+   "coincident_with_gamma": false,
+   "interface_id": 22
+  }
+ ],
+ "curve": {
+  "profile": "Sin2Bend(A=20.0, L_bend=250.0, x0=450.0)",
+  "bends": [
+   {
+    "profile": "sin2",
+    "A": 20.0,
+    "L_bend": 250.0,
+    "x0": 450.0,
+    "R_min_formula": 158.31434944115276
+   }
+  ],
+  "samples": "gamma_samples.csv",
+  "R_min": 158.31434944115279,
+  "x_R_min": 575.0,
+  "max_slope": 0.2513273150515061,
+  "max_angle_deg": 14.10779713139542,
+  "R_required": 50.0,
+  "max_zeta_kappa": 0.15791367041742974,
+  "self_intersections": {
+   "0": 0,
+   "2": 0,
+   "11.22": 0,
+   "-25": 0
+  },
+  "arc_length": 753.9022750876566,
+  "curvature_extrema_x": [
+   450.0125,
+   575.0,
+   699.9875
+  ]
+ },
+ "curvature_mode": {
+  "mode": "membrane",
+  "theta_c_deg": 10.0,
+  "dtheta_deg": 2.0,
+  "max_inclination_deg": 14.107801703197921,
+  "inclined_ranges": [
+   [
+    480.95,
+    544.025
+   ],
+   [
+    605.9749999999999,
+    669.05
+   ]
+  ]
+ },
+ "feature_points": [
+  0.0,
+  200.0,
+  450.0,
+  700.0,
+  950.0,
+  1150.0
+ ],
+ "size_hints": {
+  "gamma": 2.0,
+  "gamma_fine": 1.0,
+  "fine_radius": 30.0
+ },
+ "files": {
+  "brep": "geometry.brep",
+  "samples": "gamma_samples.csv"
+ },
+ "entities": {
+  "3": [
+   {
+    "tag": 1,
+    "centroid": [
+     574.9999999999999,
+     500.0,
+     -10.897185584577125
+    ],
+    "measure": 38847558.662942
+   },
+   {
+    "tag": 2,
+    "centroid": [
+     575.0000000000001,
+     499.99999999999994,
+     -161.68791690672623
+    ],
+    "measure": 428652445.61281216
+   },
+   {
+    "tag": 3,
+    "centroid": [
+     574.9999999999967,
+     499.99999999999994,
+     4.372965569188949
+    ],
+    "measure": 1507802.0644138271
+   },
+   {
+    "tag": 4,
+    "centroid": [
+     575.0000000000026,
+     500.00000000000006,
+     16.710793306567684
+    ],
+    "measure": 2340974.8366697924
+   },
+   {
+    "tag": 5,
+    "centroid": [
+     574.9999999999998,
+     500.00000000000006,
+     100.69847136276682
+    ],
+    "measure": 239585964.91228068
+   }
+  ],
+  "2": [
+   {
+    "tag": 1,
+    "centroid": [
+     574.9999999999995,
+     0.0,
+     -10.897182998898755
+    ],
+    "measure": 38847.56455323675
+   },
+   {
+    "tag": 2,
+    "centroid": [
+     575.0000000000001,
+     0.0,
+     -161.68791826931013
+    ],
+    "measure": 428652.4415227422
+   },
+   {
+    "tag": 3,
+    "centroid": [
+     574.99999999999,
+     0.0,
+     4.372987093463191
+    ],
+    "measure": 1507.8065845854571
+   },
+   {
+    "tag": 4,
+    "centroid": [
+     575.0000000000094,
+     0.0,
+     16.71080310922862
+    ],
+    "measure": 2340.969767125132
+   },
+   {
+    "tag": 8,
+    "centroid": [
+     575.0,
+     0.0,
+     100.69847136276678
+    ],
+    "measure": 239585.96491228067
+   },
+   {
+    "tag": 9,
+    "centroid": [
+     -100.0,
+     500.0,
+     -25.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 10,
+    "centroid": [
+     100.0,
+     500.0,
+     -25.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 11,
+    "centroid": [
+     325.0,
+     499.99999999999994,
+     -25.0
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 12,
+    "centroid": [
+     574.9999999999994,
+     500.0,
+     -15.381295621529015
+    ],
+    "measure": 253902.40507897848
+   },
+   {
+    "tag": 13,
+    "centroid": [
+     825.0,
+     499.99999999999994,
+     -25.0
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 14,
+    "centroid": [
+     1050.0,
+     500.0,
+     -25.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 15,
+    "centroid": [
+     1250.0,
+     500.0,
+     -25.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 16,
+    "centroid": [
+     1350.0,
+     500.0,
+     -12.5
+    ],
+    "measure": 25000.0
+   },
+   {
+    "tag": 17,
+    "centroid": [
+     1250.0,
+     500.0,
+     0.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 18,
+    "centroid": [
+     1050.0,
+     500.0,
+     0.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 19,
+    "centroid": [
+     825.0,
+     499.99999999999994,
+     0.0
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 20,
+    "centroid": [
+     574.9999999999997,
+     500.0,
+     10.00000090104678
+    ],
+    "measure": 253902.21597234646
+   },
+   {
+    "tag": 21,
+    "centroid": [
+     325.0,
+     499.99999999999994,
+     0.0
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 22,
+    "centroid": [
+     100.0,
+     500.0,
+     0.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 23,
+    "centroid": [
+     -100.0,
+     500.0,
+     0.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 24,
+    "centroid": [
+     -200.0,
+     500.0,
+     -12.5
+    ],
+    "measure": 25000.0
+   },
+   {
+    "tag": 25,
+    "centroid": [
+     574.9999999999995,
+     1000.0,
+     -10.897182998898755
+    ],
+    "measure": 38847.56455323675
+   },
+   {
+    "tag": 26,
+    "centroid": [
+     575.0,
+     500.0,
+     -300.0
+    ],
+    "measure": 1550000.0000000002
+   },
+   {
+    "tag": 27,
+    "centroid": [
+     1350.0,
+     499.9999999999999,
+     -162.5
+    ],
+    "measure": 275000.0
+   },
+   {
+    "tag": 28,
+    "centroid": [
+     -200.0,
+     499.9999999999999,
+     -162.5
+    ],
+    "measure": 275000.0
+   },
+   {
+    "tag": 29,
+    "centroid": [
+     575.0000000000001,
+     1000.0,
+     -161.68791826931013
+    ],
+    "measure": 428652.4415227422
+   },
+   {
+    "tag": 30,
+    "centroid": [
+     950.0,
+     499.99999999999994,
+     1.0
+    ],
+    "measure": 2000.0
+   },
+   {
+    "tag": 31,
+    "centroid": [
+     825.0,
+     499.99999999999994,
+     2.0
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 32,
+    "centroid": [
+     575.0000000000008,
+     500.0,
+     12.030502200909845
+    ],
+    "measure": 253901.7897424187
+   },
+   {
+    "tag": 33,
+    "centroid": [
+     325.0,
+     499.99999999999994,
+     2.0
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 34,
+    "centroid": [
+     200.0,
+     499.99999999999994,
+     1.0
+    ],
+    "measure": 2000.0
+   },
+   {
+    "tag": 35,
+    "centroid": [
+     574.99999999999,
+     1000.0,
+     4.372987093463191
+    ],
+    "measure": 1507.8065845854571
+   },
+   {
+    "tag": 36,
+    "centroid": [
+     700.0,
+     499.99999999999994,
+     6.609986504723346
+    ],
+    "measure": 9219.97300944669
+   },
+   {
+    "tag": 37,
+    "centroid": [
+     575.0000000000009,
+     500.0,
+     21.39108988284039
+    ],
+    "measure": 253902.41399742494
+   },
+   {
+    "tag": 38,
+    "centroid": [
+     450.0,
+     499.99999999999994,
+     6.609986504723346
+    ],
+    "measure": 9219.97300944669
+   },
+   {
+    "tag": 39,
+    "centroid": [
+     575.0000000000094,
+     1000.0,
+     16.71080310922862
+    ],
+    "measure": 2340.969767125132
+   },
+   {
+    "tag": 40,
+    "centroid": [
+     -200.0,
+     499.99999999999994,
+     90.60998650472334
+    ],
+    "measure": 181219.97300944666
+   },
+   {
+    "tag": 41,
+    "centroid": [
+     575.0,
+     500.0,
+     181.21997300944668
+    ],
+    "measure": 1550000.0000000002
+   },
+   {
+    "tag": 42,
+    "centroid": [
+     1350.0,
+     499.99999999999994,
+     90.60998650472334
+    ],
+    "measure": 181219.97300944666
+   },
+   {
+    "tag": 43,
+    "centroid": [
+     1150.0,
+     500.0,
+     25.0
+    ],
+    "measure": 50000.0
+   },
+   {
+    "tag": 44,
+    "centroid": [
+     1050.0,
+     500.0,
+     50.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 45,
+    "centroid": [
+     950.0,
+     500.0,
+     26.0
+    ],
+    "measure": 48000.0
+   },
+   {
+    "tag": 46,
+    "centroid": [
+     700.0,
+     499.9999999999999,
+     46.21997300944669
+    ],
+    "measure": 70000.0
+   },
+   {
+    "tag": 47,
+    "centroid": [
+     575.0,
+     499.99999999999994,
+     81.21997300944669
+    ],
+    "measure": 249999.99999999994
+   },
+   {
+    "tag": 48,
+    "centroid": [
+     450.0,
+     499.9999999999999,
+     46.21997300944669
+    ],
+    "measure": 70000.0
+   },
+   {
+    "tag": 49,
+    "centroid": [
+     200.0,
+     500.0,
+     26.0
+    ],
+    "measure": 48000.0
+   },
+   {
+    "tag": 50,
+    "centroid": [
+     100.0,
+     500.0,
+     50.0
+    ],
+    "measure": 200000.0
+   },
+   {
+    "tag": 51,
+    "centroid": [
+     0.0,
+     500.0,
+     25.0
+    ],
+    "measure": 50000.0
+   },
+   {
+    "tag": 52,
+    "centroid": [
+     575.0,
+     1000.0,
+     100.69847136276678
+    ],
+    "measure": 239585.96491228067
+   }
+  ]
+ }
+}

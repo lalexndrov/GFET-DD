@@ -1,4 +1,4 @@
-"""Step 06 - recombination and the ambipolar regime (TDD 13.2 step 6, T-11, PS 3.3).
+"""Step 06 - recombination and the ambipolar regime (T-11).
 
 Verification content: properties and derivatives of R1-R4; T-11: tau_r -> 0 reproduces the single-Fermi-level
 charge-sheet current, current continuity through pinch-off, recombination-zone width vs. the drift-diffusion
@@ -128,7 +128,7 @@ def run() -> StepReport | None:
                  "equations, tau_r homotopy, and the ambipolar / pinch-off regime of graphene FETs (T-11)."))
     rep.add_input("device", "long-channel GFET (gate overlapping the sheet), clean graphene S1, mu = 1000 cm^2/Vs, "
                             "constant mobility, ideal contacts, L_g = 1 um (3 um for the tau -> 0 comparison)")
-    rep.add_input("tau_r", "1 ps default (TDD 4.7), sweep 0.1-10 ps, 1 fs for the single-Fermi-level limit")
+    rep.add_input("tau_r", "1 ps default, sweep 0.1-10 ps, 1 fs for the single-Fermi-level limit")
     rep.add_input("V0 (Dirac-point gate voltage)", "0 V (gate work function = Phi0, back plane grounded)")
     _model_checks(rep)
 

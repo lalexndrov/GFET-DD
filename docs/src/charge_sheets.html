@@ -1,0 +1,103 @@
+<!-- title: Charge sheets: fixed, traps, D_it, TOS -->
+<!-- reports: step09 step20 -->
+<h1>Charge sheets</h1>
+<p class="lead">Sheets that carry charge but no current: fixed charge and polarization doping on \(\Gamma\), occupancy-dependent
+traps and amphoteric interface states on \(\Gamma\), and the TOS charge-transfer layer on its own interface above the
+sheet.</p>
+
+<h2>Models in the code</h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>charge_sheets[].kind</code></th><th>Code (<code>physics/sheets.py</code>)</th><th>Used by</th></tr>
+<tr><td>fixed charge</td><td>constant \(\sigma\) on \(\Gamma\) or an offset interface (oxide charge)</td><td><code>fixed</code> + <code>sigma</code></td><td><code>fixed_on_gamma</code>, <code>ChargeSheet</code></td><td>sensitivity studies</td></tr>
+<tr><td>polarization doping</td><td>fixed charge calibrated to a target hole density (SiC spontaneous polarization)</td><td><code>fixed</code> + <code>calibrate_to_p</code></td><td>idem + <code>workflow/build.py</code></td><td>D3 QFSG access</td></tr>
+<tr><td>TOS acceptor band</td><td>Gaussian acceptor band on the WSe<sub>2</sub> top, referenced to the local vacuum level</td><td><code>acceptor_gaussian</code></td><td><code>LevelDistribution</code>, <code>offset_interface</code></td><td>D2 access</td></tr>
+<tr><td>amphoteric \(D_{it}\)</td><td>interface traps: acceptor-like above, donor-like below the CNL</td><td><code>amphoteric_table</code> + <code>shape</code></td><td><code>LevelDistribution.amphoteric_dit</code>, <code>states_on_gamma</code></td><td>D3 channel</td></tr>
+<tr><td>discrete traps</td><td>single acceptor / donor levels (adsorbates)</td><td>API only</td><td><code>LevelDistribution</code></td><td>-</td></tr>
+</table>
+<schem name="charge_sheets">The three charge sheets of the benchmarks. D2: the TOS layer 2 nm above the graphene pulls
+electrons out of it and leaves holes in the access regions. D3: amphoteric interface traps in the SEG gap (their charge
+follows the Fermi level and degrades the subthreshold swing) and the fixed polarization charge of SiC under the QFSG.</schem>
+
+<h2>1. Common structure</h2>
+<p>A charge sheet is a set of bulk vertices with dual measures (on \(\Gamma\) or on an offset interface), a charge per area
+\(\sigma_c(\cdot)\) and, for occupancy-dependent sheets, a projection onto the sheet vertex whose quasi-Fermi level sets the
+occupancy (nearest vertex along the normal, A-0903). It contributes \(-|\omega_c|\sigma_c\) to the Poisson rows of its own
+vertices; the projection creates Jacobian entries \((\psi_c, \varphi_{p,k})\) but no terms in the sheet rows.</p>
+
+<h2>2. Fixed sheet charge and polarization doping</h2>
+<p>\(\sigma_f\) [C/m<sup>2</sup>] on \(\Gamma\) or a subset (deck: <code>kind: fixed, sigma: ... cm^-2</code> in units of e).
+For QFSG on SiC the spontaneous polarization of the hexagonal substrate p-dopes the sheet; the deck gives the target density
+instead (<code>calibrate_to_p</code>) and the runner computes \(\sigma\) from a laterally uniform 1D stack (A-2002):</p>
+\[ p(\psi) = p_\text{target}\ \text{at}\ \varphi = 0\ \Rightarrow\ \psi,\qquad
+   \sigma_\text{pol} = C_b\,\psi - e\,(p-n),\qquad C_b = \Big(\sum_i\frac{t_i}{\varepsilon_0\varepsilon_{\perp,i}}\Big)^{-1}. \]
+<p>For \(p = 5\times10^{12}\) cm<sup>-2</sup> on 300 nm SiC: \(\sigma_\text{pol} = -5.05\times10^{12}\,e\) cm<sup>-2</sup>, identical
+to the mesh-based calibration of step 9 within \(10^{-12}\).</p>
+<p class="muted">Sources: Riedl et al., PRL 103, 246804 (2009); Ristein, Mammadov, Seyller, PRL 108, 246104 (2012).</p>
+
+<h2>3. Level distributions (traps, D<sub>it</sub>, TOS)</h2>
+<p>Occupancy-dependent sheets are described by a <code>LevelDistribution</code>: a set of levels \(E_j\) (relative to a
+reference: midgap of the local sheet material or the local vacuum level minus a depth) with densities \(w_j\), kinds
+(acceptor / donor) and degeneracies:</p>
+\[ \sigma_t = -e\sum_{j\in\text{acc}}\frac{w_j}{1+g_je^{(E_j-E_F^\text{ref})/k_BT}} + e\sum_{j\in\text{don}}\frac{w_j}{1+g_je^{(E_F^\text{ref}-E_j)/k_BT}} . \]
+<p>Continuous distributions are discretised on panels of \(k_BT/4\). The reference Fermi level is the hole quasi-Fermi level of
+the projected sheet vertex (default) or the electron one.</p>
+
+<h3>3.1 Discrete traps / adsorbates</h3>
+<p>Single levels (acceptor or donor) with density \(N\), level \(E_t\), degeneracy \(g\) (e.g. O<sub>2</sub> adsorbates on
+uncapped SEG).</p>
+
+<h3>3.2 Amphoteric interface traps \(D_{it}(E)\) (D3)</h3>
+<p>Acceptor-like above and donor-like below a charge-neutrality level \(E_\text{CNL}\) (default midgap) over the gap
+\([-E_g/2, E_g/2]\):</p>
+<table>
+<tr><th>Shape</th><th>\(D_{it}(E)\)</th></tr>
+<tr><td><code>uniform</code></td><td>\(n_{tr}/E_g\)</td></tr>
+<tr><td><code>gaussian_midgap</code></td><td>\(\propto\exp\big(-\tfrac12((E-E_\text{CNL})/w)^2\big)\), \(w\) = 0.1 eV</td></tr>
+<tr><td><code>band_tails</code></td><td>\(\propto e^{-(E_c-E)/E_\text{tail}} + e^{-(E-E_v)/E_\text{tail}}\)</td></tr>
+<tr><td><code>table</code></td><td>user table</td></tr>
+</table>
+<p>normalised to the total \(n_{tr}\) (or to a peak \(D_{it}\)). Their capacitance degrades the subthreshold swing,
+\(SS = \ln10\,\tfrac{k_BT}{e}\big(1 + \tfrac{e^2D_{it}+C_b+C_q}{C_\text{ox}}\big)\); verified within 2 % for \(D_{it}\) up to
+\(10^{13}\) eV<sup>-1</sup>cm<sup>-2</sup>. At \(C_\text{ox}\) = 803 nF/cm<sup>2</sup>, uniform \(n_{tr}\) = \(10^{12}\), \(3\times10^{12}\),
+\(10^{13}\) over 0.6 eV correspond to 79, 119, 257 mV/dec.</p>
+<p class="muted">Source: Nicollian &amp; Brews, MOS Physics and Technology (1982).</p>
+<div class="figrow">
+<fig src="reports/step09_contacts_sheets/ss_vs_dit.png">Subthreshold swing versus a uniform \(D_{it}\) (step 9):
+the simulation (dots) follows \(59.5\,(1+e^2D_{it}/C_\text{ox})\) mV/dec.</fig>
+<fig src="studies/reports/step20_d2_d3/d2_d3_overview.png">D3 SS map over trap density and shape (right panel, step 20):
+69 mV/dec without traps, 88-342 mV/dec for \(n_{tr}\) = \(10^{12}\)-\(10^{13}\) cm<sup>-2</sup>.</fig>
+</div>
+
+<h2>4. TOS charge-transfer layer (D2 access regions)</h2>
+<h3>Physics</h3>
+<p>The high-work-function tungsten oxyselenide monolayer draws electrons from graphene across the WSe<sub>2</sub> spacer
+until the potential drop across the spacer plus the Fermi-level shift balance the work-function mismatch
+(\(\Phi_\text{TOS} = \Phi_\text{Gr} + pt/\varepsilon\)); the transferred holes dope the access regions to
+\(\sim10^{13}\) cm<sup>-2</sup> (modulation doping).</p>
+<h3>Model</h3>
+<p>A Gaussian acceptor band on the offset interface \(\Gamma_\text{TOS}\) (top of the 2.0 nm WSe<sub>2</sub> over the access
+ranges), referenced to the local vacuum level:</p>
+\[ D_\text{TOS}(E) = \frac{N_\text{TOS}}{\sqrt{2\pi}w}\exp\!\Big(-\frac{(E-E_\text{TOS})^2}{2w^2}\Big),\qquad
+   E_\text{TOS} = E_\text{vac}(x) - \text{depth}, \]
+<p>occupied according to the hole quasi-Fermi level of the projected graphene vertex (local quasi-equilibrium).
+Parameters: \(N_\text{TOS} = 5\times10^{13}\) cm<sup>-2</sup>, \(w\) = 0.2 eV, depth 5.385 eV (fitted to Choi Fig. 4a; nominal
+5.6 eV as a variant). The calibration reaches the Choi data at 1 L and 3 L within 15 %, not at 0 L and 4 L with any single
+\((N, E)\) (DEV-006). The geometry module places the TOS interface on the WSe<sub>2</sub> top over the access segments, with an
+optional gate overlap (&plusmn;20 nm sweep).</p>
+<div class="figrow">
+<fig src="reports/step09_contacts_sheets/tos_doping_vs_t.png">TOS calibration (step 9): zero-bias hole density
+versus TOS-graphene distance; the model (orange) matches Choi's 1L and 3L points within 15 % (DEV-006 for 0L / 4L).</fig>
+<fig src="reports/step09_contacts_sheets/sheet_band_cut.png">Potential across the stack at the access: the 0.76 V
+drop over the 2 nm WSe<sub>2</sub> spacer between graphene and TOS that supports \(p = 8\times10^{12}\) cm<sup>-2</sup>.</fig>
+</div>
+<fig src="studies/reports/step20_d2_d3/d2_densities.png" width="85">D2 hole and electron densities along the sheet (step 20):
+the TOS keeps the access regions at \(p\approx8\times10^{12}\) cm<sup>-2</sup> while the gate modulates the channel.</fig>
+<p class="muted">Sources: Choi et al., Nat. Electron. 4, 731 (2021); Chen et al., APL 96, 213104 (2010); Meyer et al., Sci. Rep. 4,
+5380 (2014).</p>
+
+<h2>5. Deck usage</h2>
+<pre>charge_sheets:
+  - {name: TOS, kind: acceptor_gaussian, offset: 2.0 nm, ranges: [access_S, access_D], N: 5e13 cm^-2, E: -5.3854 eV, width: 0.2 eV}
+  - {name: Dit, kind: amphoteric_table, ranges: [channel], n_tr: 3e12 cm^-2, shape: gaussian_midgap, width: 0.1 eV}
+  - {name: pol, kind: fixed, ranges: [access_S, access_D], calibrate_to_p: 5e12 cm^-2}
+  - {name: oxide, kind: fixed, ranges: [channel], sigma: -2e11 cm^-2}</pre>

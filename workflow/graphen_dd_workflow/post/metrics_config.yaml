@@ -1,0 +1,15 @@
+# Metric definitions - machine-readable, applied to stored results without re-simulation.
+schema: graphen_dd.metrics/1
+V_DD: 1.0                    # V, constant window of I_on/I_off and of the SS search
+switch: auto                 # n | p | auto (larger windowed ratio)
+step: 0.001                  # V, resampling grid of the PCHIP interpolants
+zero_gap_SS_mV_dec: 1000.0   # SS above this value is reported with the zero-gap caveat (no exponential regime)
+entries:                     # bias-plan entry names
+  transfer_lin: transfer_lin
+  transfer_sat: transfer_sat
+  gds_probe: transfer_sat_m  # second saturation transfer at V_D - dV_D for g_ds (optional)
+  output: output
+access_segments: [access_S, access_D]
+virtual_probe: {segment: access_S, fractions: [0.3, 0.7]}
+cq_point: channel_center     # Gamma point of the quantum capacitance
+deembed_min_denominator: 0.1  # g_m de-embedding reported as ill-conditioned below this |1 - g_m R_s - g_ds (R_s + R_d)|

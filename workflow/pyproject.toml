@@ -1,0 +1,33 @@
+# Workflow package of GRAPHEN-DD (steps 14-18): geometry (M1), meshing (M2), decks/runner (M10), metrics.
+# Depends on the solver package (pip install -e ../solver).  Third-party dependencies: ../LIBRARIES.md.
+# Licence: GPL-3.0-or-later (../LICENSE).
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graphen-dd-workflow"
+version = "0.0.1"
+description = "Geometry, meshing, decks and metrics around the GRAPHEN-DD solver (isothermal, T = 300 K)"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+
+[project.scripts]
+graphen-dd = "graphen_dd_workflow.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["graphen_dd_workflow*"]
+
+[tool.setuptools.package-data]
+graphen_dd_workflow = ["**/*.yaml"]
+
+[tool.pytest.ini_options]
+# Every test carries one step marker (stepNN) and one category marker.
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "workflow: workflow-phase tests",
+    "threeD: 3D/2D path tests (nightly)",
+    "slow: tests running longer than 60 s",
+    "step14", "step15", "step16", "step17", "step18", "step19", "step20", "step21", "mpi",
+]

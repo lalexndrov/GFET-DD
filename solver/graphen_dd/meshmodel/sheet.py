@@ -1,4 +1,4 @@
-"""Transport-sheet graph (TDD 5.11.2): the dimension-agnostic data of Gamma used by the core.
+"""Transport-sheet graph: the dimension-agnostic data of Gamma used by the core.
 
 A ``SheetGraph`` is a weighted vertex-edge graph.  2D/1D: Gamma is a polyline, T_kl = 1/h_kl, sigma_kl = 1,
 |omega_k| = half-edge sums (everything per unit width).  3D/2D (step 13): Gamma is a triangulated surface with
@@ -68,7 +68,7 @@ class SheetGraph:
         mat_v  (N,) material ids (default 0);  seg_e (N-1,) segment ids (default 0)
         up     reference direction for the normal orientation (default +z, i.e. (0, 1)), one vector or one per
                vertex (N, 2) (closed-around geometries such as a circular sheet): the normal is the tangent rotated
-               by 90 degrees and flipped to have a positive component along ``up`` (gate side, TDD 4.1 convention).
+               by 90 degrees and flipped to have a positive component along ``up`` (gate side).
         """
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != 2 or X.shape[0] < 2:
@@ -104,7 +104,7 @@ class SheetGraph:
     @classmethod
     def from_triangulation(cls, X, tris, verts=None, n_global: int = 0, mat_v=None, up=None,
                            renumber: bool = True) -> "SheetGraph":
-        """Build the 3D/2D sheet graph of a triangulated surface (TDD 5.11.1-5.11.2).
+        """Build the 3D/2D sheet graph of a triangulated surface.
 
         X (N, 3) vertex coordinates, tris (F, 3) local triangles, verts (N,) global bulk ids.  Edges are the unique
         triangle edges with cotangent transmissibilities T_kl = (cot alpha + cot beta)/2 (one term on boundary edges)
@@ -190,7 +190,7 @@ class SheetGraph:
         return self.bverts[np.abs(xb - ref) <= tol * max(1.0, abs(ref))]
 
     def check(self) -> dict:
-        """Quality report (TDD MR-2): negative transmissibilities, measures, conservation of length/area."""
+        """Quality report (MR-2): negative transmissibilities, measures, conservation of length/area."""
         return {"n_vertices": self.n_vertices, "n_edges": self.n_edges,
                 "negative_T_edges": np.nonzero(self.T < -1e-12 * np.abs(self.T).max())[0].tolist(),
                 "total_area": float(self.area.sum()), "min_h": float(self.h.min()), "max_h": float(self.h.max())}

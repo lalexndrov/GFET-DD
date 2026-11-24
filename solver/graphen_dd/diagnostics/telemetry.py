@@ -1,4 +1,4 @@
-"""Standard subscribers: Newton / continuation telemetry and the conservation monitor (TDD 6.6, 8.5)."""
+"""Standard subscribers: Newton / continuation telemetry and the conservation monitor."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ class NewtonTelemetry:
 
 
 def conservation_error(currents: dict[str, float]) -> float:
-    """|sum I| / max |I| over all terminals (TDD 4.10)."""
+    """|sum I| / max |I| over all terminals."""
     vals = np.array(list(currents.values()), dtype=float)
     m = np.max(np.abs(vals)) if vals.size else 0.0
     return float(abs(vals.sum()) / m) if m > 0 else 0.0

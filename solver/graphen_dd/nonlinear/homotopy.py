@@ -1,4 +1,4 @@
-"""Parameter homotopies (TDD 5.6 item 5): solve a sequence of problems with a model parameter moved from an easy
+"""Parameter homotopies: solve a sequence of problems with a model parameter moved from an easy
 value to the target, each solve starting from the previous solution (e.g. tau_r: large -> target)."""
 
 from __future__ import annotations

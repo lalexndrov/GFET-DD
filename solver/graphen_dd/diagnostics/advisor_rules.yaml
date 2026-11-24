@@ -1,4 +1,4 @@
-# SolverAdvisor decision rules (TDD 8.3).  Rules are data: expressions are evaluated on the metrics of a MatrixReport
+# SolverAdvisor decision rules.  Rules are data: expressions are evaluated on the metrics of a MatrixReport
 # (see diagnostics/advisor.py: n, dim, n_gamma, fill_best, mem_budget, coupling, kappa1, psi_spd, psi_z, gamma_z,
 # neg_T, ...).  Backend rules: first match wins.  'always' rules add options / warnings independently.
 # PETSc (PCFIELDSPLIT, MUMPS, BoomerAMG) is replaced by the Python stack (DEV-008): PARDISO, FGMRES + pyamg fieldsplit.

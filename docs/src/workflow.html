@@ -1,0 +1,108 @@
+<!-- title: Geometry, meshing, runner -->
+<h1>Workflow: geometry, meshing, runner</h1>
+<p class="lead">From a device deck to results: gmsh-OpenCASCADE geometry with exact offset curves, fitted meshes with a
+semi-structured conformal shell, and a cached, restartable runner.</p>
+
+<h2>1. Geometry (M1)</h2>
+<h3>Template</h3>
+<pre>box_left | margin | contact S (L_c) | access S | gate (L_g) | access D | contact D (L_c) | margin | box_right</pre>
+<p>Lengths in nm; the source footprint starts at x = 0; \(\Gamma\) is the substrate surface \(z_\Gamma(x)\) (flat at z = 0 apart
+from bends). Gate-stack layers (bottom to top) and conformal substrate layers are offset strips of \(\Gamma\) with extents
+<code>gate</code>, <code>sheet</code> (between the contacts) or <code>all</code>; the bottom substrate layer has a flat back
+plane. Gate metal (50 nm, A-1401) on the stack top with vertical walls; contacts <code>top</code> / <code>edge</code> /
+<code>line</code>; air box 100 nm above the gate (Neumann top).</p>
+<h3>Construction</h3>
+<ol>
+<li>Conformal <i>levels</i> (sheet, stack tops, substrate layer bottoms) split at all feature points, profile breakpoints and
+extent ends. Flat pieces are lines; curved pieces are OCC C2 splines through exact offset points with the exact unit tangent
+at every sample (400 samples per bend width; deviation \(\le2\times10^{-8}\) nm).</li>
+<li>Bottom-up surfaces from shared curve entities (strips with normal end faces, bottom layer, metal blocks); vertical
+walls pass through every level point lying on them.</li>
+<li><code>occ.fragment</code> of the bounding box with all surfaces: the air region is the uncovered remainder; metals are
+removed afterwards (their boundaries remain as electrodes).</li>
+<li>Geometric classification of every curve (foot point on an exact level + adjacency) into sheet segments / footprints,
+charge sheets, electrodes, box boundaries, internal interfaces; physical groups with the C-2 ids (regions 1..,
+gate 11, back 12, S_walls 13, D_walls 14, y_min 16, y_max 17, top 18, lateral 19, gamma 21, offset sheets 22.., contact lines
+31/32).</li>
+<li>3D: extrusion of all surfaces by W along y (shared faces preserved); volumes and faces matched to their 2D generators.</li>
+</ol>
+<h3>Checks</h3>
+<p>Region areas against analytic values (Steiner formula for strips, parametric quadrature elsewhere; Green's-theorem areas
+of the OCC faces, \(\le10^{-10}\)), sheet arc lengths (\(\le10^{-10}\)), topological conformity, curvature validity, .brep round
+trip (entities re-identified by centroid and measure), 3D sections at y = W/2 vs 2D areas (\(4\times10^{-7}\)).</p>
+<div class="figrow">
+<fig src="reports/step14_geometry/geometry_D1.png">D1 template geometry (step 14): SiO<sub>2</sub>, HfO<sub>2</sub>
+gate stack from EOT 4.3 nm, top contacts; zooms on the source pad and the gate edge.</fig>
+<fig src="reports/step14_geometry/geometry_D3.png">D3 template: 4H-SiC, Al<sub>2</sub>O<sub>3</sub> gate, QFSG
+access and SEG channel; zooms on the QFSG footprint under the source pad and on the QFSG/SEG junction at the gate
+edge.</fig>
+</div>
+
+<h2>2. Meshing (M2, gmsh only - DEV-009)</h2>
+<ol>
+<li><b>Sheet nodes.</b> Size function \(h(\xi)\) = min(\(h_\Gamma\) in the sheet, \(h_\text{fine}\) within the fine radius of
+features and junctions, \(R/10\) on bends, \(h_\text{margin}\), adaptivity map), Lipschitz-smoothed (slope 0.2) and measured
+as arc length; nodes equidistributed in \(\int ds/h\). Every conformal level gets the nodes of its \(\xi\) range: the 1D
+transfinite nodes are moved to \(\Gamma(\xi_i)+\zeta n(\xi_i)\) before 2D meshing (sheet nodes exactly on the profile).</li>
+<li><b>Conformal shell.</b> Every offset strip is a transfinite surface (element rows \(\ge3\), \(\ge2\) for layers &lt; 2.5 nm,
+thickness \(\le h_\Gamma\)); its interior rows are exact normals of \(\Gamma\).</li>
+<li><b>Remainder.</b> gmsh Frontal-Delaunay with fixed boundary nodes and the background size
+\(h = \min(h_\Gamma + 0.3\,d,\ 0.75\,h_\text{cap})\), \(h_\text{cap}\) = 50 nm below / 100 nm above \(\Gamma\) (MR-5).</li>
+<li><b>Extraction</b> into the solver's <code>MeshModel</code> with C-2 ids, per-cell layer normal (exact in the shell) and the
+sheet vertex table (order, \(\xi\), s, segment, material, footprints, contact lines).</li>
+<li><b>3D</b>: conforming extrusion with \(h_y\) = 25 nm (MR-8).</li>
+<li><b>Adaptivity</b> (MR-9): edge indicator \(\eta = |\Delta\psi|+|\Delta\varphi_n|+|\Delta\varphi_p|+|\Delta\ln n|+|\Delta\ln p|\)
+(U<sub>T</sub> units), new size \(h\,\mathrm{clip}(\text{tol}/\eta, 1/2, 2)\), regeneration, P1 transfer of \(\psi\) on the old
+triangulation and of \(\varphi_n,\varphi_p\) along \(\xi\); Newton from the transferred state converges in 2-3 iterations.</li>
+</ol>
+<p>Files (C-3): <code>mesh.xdmf</code> (cells, region tag, layer normal), <code>facets.xdmf</code> (facets with tag and kind),
+<code>tags.json</code>, <code>gamma.csv</code>. The core verification problems of steps 3-13 were re-run on gmsh meshes with the
+original tolerances (all pass).</p>
+<div class="figrow">
+<fig src="reports/step15_mesh/mesh_D1_overview.png">D1 mesh (step 15): 16 085 vertices, 736 on the sheet; zooms on
+the contact edge and on the gate edge with the 9-row HfO<sub>2</sub> shell and the graded remainder.</fig>
+<fig src="reports/step15_mesh/adaptivity_cycles.png">Adaptivity loop (MR-9): sheet edge size per cycle,
+refined at the gate edges, and the drain current versus the number of sheet vertices compared with uniform
+refinement.</fig>
+</div>
+
+<h2>3. Runner (M10)</h2>
+<pre>&lt;workdir&gt;/cache/geometry/&lt;key16&gt;/   geometry.json, geometry.brep, gamma_samples.csv
+&lt;workdir&gt;/cache/mesh/&lt;key16&gt;/       mesh.xdmf, facets.xdmf, tags.json, gamma.csv
+&lt;workdir&gt;/runs/&lt;device&gt;-&lt;key12&gt;/    results.h5, deck.yaml, provenance.json, run_log.md</pre>
+<ul>
+<li><b>Content-hash caching.</b> Geometry key: template, sheet segments, charge-sheet geometry, orientation spec, geometry code,
+gmsh version. Mesh key: geometry key, mesh spec, dimension, W, meshing code. Results key: mesh key, physics, bias plan, solver
+settings, solver sources and the workflow run code (build, runner, deck, mesh I/O). An existing stage directory is a cache
+hit; directories are published by rename (safe for concurrent MPI ranks).</li>
+<li><b>Physics binding</b> (<code>build.py</code>): statistics per environment, constant or split mobility with probe
+environments, recombination, junction treatment per material pair, charge sheets, contacts and electrodes (no Dirichlet on
+sheet vertices), effective permittivities, orientation overrides.</li>
+<li><b>Bias plan.</b> Each entry fixes some terminals, lists values of others (outer loops) and sweeps at most one; the runner
+ramps from the previous state (continuation) and stores every converged point immediately.</li>
+<li><b>Restart.</b> A rerun with the same key skips finished points and continues from the last stored state and terminal
+voltages; results agree with an uninterrupted run at round-off level.</li>
+<li><b>Variants</b> (<code>variants:</code> dotted deck paths &rarr; values, Cartesian product) run as independent cached runs,
+distributed over MPI ranks.</li>
+<li><b>Provenance</b>: solver git SHA and dirty flag, source hashes, package versions (gmsh, meshio, h5py, pydantic, ...), host,
+time, stage keys - in <code>results.h5</code>, <code>provenance.json</code> and <code>run_log.md</code>.</li>
+</ul>
+
+<h2>4. results.h5 (C-7)</h2>
+<pre>/                      attrs: schema, deck (JSON), provenance (JSON), W_m, dim, n_dof, complete
+/&lt;entry&gt;/&lt;combo&gt;/      attrs: fixed (JSON), swept, values
+    p0000 ...          dataset u (full state, gzip); attrs V, V_scaled, currents, charges, conservation, newton_iterations, done
+    iv                 table: V_G V_D V_S V_B [V], I_G I_D I_S I_B [A/m], conservation, newton_iterations</pre>
+
+<h2>5. Command line</h2>
+<table>
+<tr><th>Command</th><th>Action</th></tr>
+<tr><td><code>graphen-dd validate deck.yaml</code></td><td>schema and consistency checks, derived quantities, number of variants</td></tr>
+<tr><td><code>graphen-dd schema [file]</code></td><td>JSON schema of the deck</td></tr>
+<tr><td><code>graphen-dd mesh deck.yaml --workdir W</code></td><td>geometry and mesh stages</td></tr>
+<tr><td><code>graphen-dd run deck.yaml --workdir W [--force] [--stop-after N]</code></td><td>full pipeline; variants over MPI ranks</td></tr>
+<tr><td><code>graphen-dd inspect-matrix results.h5 --entry E --bias K</code></td><td>MatrixReport of a stored bias point</td></tr>
+<tr><td><code>graphen-dd metrics results.h5 [--config cfg.yaml]</code></td><td>metrics.json without re-simulation</td></tr>
+<tr><td><code>graphen-dd export results.h5 --entry E --bias K</code></td><td>VTU / XDMF fields and a pvpython view script</td></tr>
+</table>
+<p>Exit codes: 0 ok, 1 invalid deck or failed / unsupported run, 2 usage.</p>

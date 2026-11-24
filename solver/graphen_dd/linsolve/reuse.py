@@ -1,4 +1,4 @@
-"""ReusePolicy.FACTORIZATION_WITH_REFINEMENT (TDD 8.4 item 2: Newton-Krylov economy mode).
+"""ReusePolicy.FACTORIZATION_WITH_REFINEMENT (Newton-Krylov economy mode).
 
 A direct backend is factorised only when needed: a new Jacobian is first solved by FGMRES preconditioned with the
 previous LU; if that does not reach ``tol`` within ``max_inner`` iterations, the Jacobian is refactorised and solved

@@ -1,4 +1,4 @@
-"""Step 03: sheet-only transport on a graphene resistor (TDD 13.2 step 3 acceptance criteria)."""
+"""Step 03: sheet-only transport on a graphene resistor (step 3 acceptance criteria)."""
 
 from __future__ import annotations
 

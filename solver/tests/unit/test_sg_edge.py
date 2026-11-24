@@ -1,4 +1,4 @@
-"""Step 02: degenerate Scharfetter-Gummel edge kernel (TDD 5.11.6, App. B.3/B.5, test T-3)."""
+"""Step 02: degenerate Scharfetter-Gummel edge kernel (test T-3)."""
 
 from __future__ import annotations
 

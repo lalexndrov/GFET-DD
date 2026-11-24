@@ -1,4 +1,4 @@
-"""SciPy SuperLU backend (TDD 7.7).
+"""SciPy SuperLU backend.
 
 SuperLU in SciPy does not expose a reusable symbolic factorisation; ``ReusePolicy.PATTERN`` therefore reuses
 only the column ordering choice and the CSC conversion map (data permutation without re-sorting).
@@ -23,7 +23,7 @@ class SciPySuperLU:
 
     def __init__(self, permc_spec: str = "COLAMD", check_residual: bool = True,
                  reuse: ReusePolicy = ReusePolicy.PATTERN, refine_steps: int = 0):
-        """refine_steps: classical iterative refinement steps x += LU^-1 (b - A x) after the solve (TDD 8.3 rule
+        """refine_steps: classical iterative refinement steps x += LU^-1 (b - A x) after the solve (advisor rule
         kappa_1 > 1e14; 0 keeps the plain LU solve)."""
         self.permc_spec = permc_spec
         self.refine_steps = refine_steps

@@ -1,4 +1,4 @@
-"""Coupled assembly of bulk Poisson + surface drift-diffusion on Gamma (TDD 5.4, 5.5, 5.11.5, 5.12).
+"""Coupled assembly of bulk Poisson + surface drift-diffusion on Gamma.
 
 Unknowns u = [psi (N_Omega) | phi_n (N_Gamma) | phi_p (N_Gamma)], scaled by U_T.  Residual:
 
@@ -9,13 +9,13 @@ Unknowns u = [psi (N_Omega) | phi_n (N_Gamma) | phi_p (N_Gamma)], scaled by U_T.
 The CSR pattern (structurally symmetric, explicit diagonal) and all assembly maps are built once; the Jacobian
 is a persistent CSR object whose ``data`` is refilled by one scatter-add per evaluation.
 
-Dirichlet rows (TDD 5.11.7): electrode psi rows and ideal-contact phi rows are replaced by u - u_D; their
+Dirichlet rows: electrode psi rows and ideal-contact phi rows are replaced by u - u_D; their
 Jacobian rows become unit rows and the matching columns are zeroed in all other rows (keeps the psi block
 symmetric).  This is exact once u satisfies the Dirichlet values, which ``prepare(u)`` enforces before a solve.
 The pre-replacement residuals are kept as *reactions*: electrode charges and ideal-contact currents.
 
 ``EquilibriumPoisson`` solves the nonlinear Poisson equation in psi only for prescribed quasi-Fermi
-potentials (TDD 5.6 item 1) on the psi-psi sub-pattern.
+potentials on the psi-psi sub-pattern.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ class CoupledAssembler:
         couple = bool(sheet.mobility.couples_carriers)
         Kc = self.K.tocoo()
         self._K_rows, self._K_cols, self._K_vals = Kc.row.astype(np.int64), Kc.col.astype(np.int64), Kc.data
-        # --- structural couplings (TDD 5.12.1) -------------------------------------------------
+        # --- structural couplings -------------------------------------------------
         rows = [self._K_rows, verts, verts]
         cols = [self._K_cols, on + loc, op + loc]
         for o in (on, op):
@@ -232,7 +232,7 @@ class CoupledAssembler:
 
 
 class EquilibriumPoisson:
-    """Nonlinear Poisson problem in psi for prescribed quasi-Fermi potentials on Gamma (TDD 5.6 item 1)."""
+    """Nonlinear Poisson problem in psi for prescribed quasi-Fermi potentials on Gamma."""
 
     def __init__(self, asm: CoupledAssembler, phi_n: np.ndarray | float = 0.0, phi_p: np.ndarray | float | None = None):
         """phi_n, phi_p: prescribed quasi-Fermi potentials on Gamma (scaled); phi_p defaults to phi_n."""

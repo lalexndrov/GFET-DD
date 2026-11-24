@@ -1,4 +1,4 @@
-"""Generation-recombination models on Gamma (TDD 4.7, App. B.6; PS 3.3).
+"""Generation-recombination models on Gamma.
 
 All models are vectorised over sheet vertices and return the net recombination rate R (> 0: recombination) and
 its derivatives w.r.t. (psi, phi_n, phi_p) in scaled units:
@@ -18,7 +18,7 @@ R3  direct:  R = B n p (1 - e^-(phi_p - phi_n)).
 R4  Auger:   R = (C_n n + C_p p) n p (1 - e^-(phi_p - phi_n)).
 
 The models receive a ``density`` callable: density(eta_n, eta_p) -> (n, dn, p, dp) for the vertices they act on
-(with dn = dn/deta_n, dp = dp/deta_p), and the vertex arrays psi, phi_n, phi_p, c_n, c_p (eta definitions TDD 4.1).
+(with dn = dn/deta_n, dp = dp/deta_p), and the vertex arrays psi, phi_n, phi_p, c_n, c_p (eta definitions as in physics/sheet_material.py).
 """
 
 from __future__ import annotations
@@ -155,7 +155,7 @@ class Auger:
 
 
 def srh_for_material(material, scaling, tau_s: float = 1e-9, E_t: float = 0.0) -> SRH:
-    """Statistics-consistent SRH defaults (TDD 4.7 R2, D3: tau = 1 ns): tau_n = tau_p = tau, trap level E_t [J]
+    """Statistics-consistent SRH defaults (R2, D3: tau = 1 ns): tau_n = tau_p = tau, trap level E_t [J]
     relative to midgap, n1 = n(E_F = E_t), p1 = p(E_F = E_t) of the material statistics (scaled)."""
     kT = scaling.kT
     Eg = material.E_g

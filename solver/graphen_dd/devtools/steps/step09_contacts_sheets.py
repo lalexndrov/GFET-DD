@@ -1,4 +1,4 @@
-"""Step 09 - contacts and charge sheets (TDD 13.2 step 9, T-2; PS 3.3).
+"""Step 09 - contacts and charge sheets (T-2).
 
 Verification content: distributed ohmic contact (TLM, R_C = sqrt(rho_c R_sh) coth(L_c/L_T)/W) and lumped line
 contact on a sheet with prescribed potential; Schottky 2D thermionic contacts (ideal-diode law, footprint and edge);
@@ -39,7 +39,7 @@ from graphen_dd.physics.sheets import LevelDistribution, fixed_on_gamma, offset_
 SC = Scaling()
 EV = Q_E
 DATA = Path(__file__).resolve().parents[3] / "tests" / "data" / "choi2021"
-TOS_WIDTH = 0.2 * EV                       # TDD 4.5 default w_TOS
+TOS_WIDTH = 0.2 * EV                       # nominal w_TOS
 LN10_UT_MV = 1e3 * K_B * 300.0 / Q_E * math.log(10.0)
 
 
@@ -124,7 +124,7 @@ def schottky_iv(V, kind: str = "footprint", J0: float = 1e4, Lc_nm: float = 200.
 # --- 2. subthreshold swing vs D_it -------------------------------------------------------------------------------------
 def ss_vs_dit(D_it_cm2: float, dE: float = 0.24 * EV, transport_check: bool = False):
     """SS of a long-channel S2 sheet with uniform amphoteric D_it at E_c - E_F = dE (mid-channel, equilibrium);
-    returns (SS [mV/dec], expected full, expected TDD form, info)."""
+    returns (SS [mV/dec], expected full, expected simple form, info)."""
     mat = seg()
     s = long_channel_gfet(mat, L_g=1000.0, h_x=20.0)            # no R1: graphene-specific (SRH in step 10)
     sh = s.sheet
@@ -158,7 +158,7 @@ def ss_vs_dit(D_it_cm2: float, dE: float = 0.24 * EV, transport_check: bool = Fa
     _, st0 = solve(VG0)
     Cq = Q_E * SC.N0 * (st0.dn[mid] + st0.dp[mid]) / SC.U_T
     full = LN10_UT_MV * (1 + (Cit + Cb + Cq) / Cox)
-    tdd = 59.5 * (1 + Cit / Cox)
+    simple = 59.5 * (1 + Cit / Cox)
     info = {"V_G": VG0, "n_cm2": st0.n[mid] * SC.N0 / 1e4, "Cq_over_Cox": Cq / Cox, "Cb_over_Cox": Cb / Cox,
             "SS_n_plus_p": SS_np}
     if transport_check:
@@ -170,7 +170,7 @@ def ss_vs_dit(D_it_cm2: float, dE: float = 0.24 * EV, transport_check: bool = Fa
             u = ramp(a, eq.full_state(u0), {"D": 0.01}).u
             I.append(terminal_quantities(a, u, 1.0)["current"]["D"])
         info["SS_transport"] = 2 * dV / (math.log10(abs(I[1])) - math.log10(abs(I[0]))) * 1e3
-    return SS, full, tdd, info
+    return SS, full, simple, info
 
 
 # --- 3. TOS charge transfer (Choi 2021) --------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ def load_choi(kind: str = "data"):
 def tos_stack(t_nm: float, N_tos_cm2: float = 5e13, E_tos_eV: float = 5.6, width: float = TOS_WIDTH,
               t_sub: float = 285.0, t_hbn: float = 20.0):
     """1D TOS / WSe2(t) / graphene / hBN / SiO2 / back gate (grounded, Phi0) stack at zero bias (Choi Fig. 4a);
-    clean Dirac graphene (S1): on hBN the thermal density dominates the disorder floor (TDD 3.6 item 4)."""
+    clean Dirac graphene (S1): on hBN the thermal density dominates the disorder floor."""
     x = np.array([0.0, 5.0, 10.0])
     nsp = max(2, int(round(t_nm / 0.1)))
     layers = [Layer("sio2", "SiO2", t_sub, 24, 30.0), Layer("hbn", "hBN", t_hbn, 10, 5.0),
@@ -212,7 +212,7 @@ def tos_stack(t_nm: float, N_tos_cm2: float = 5e13, E_tos_eV: float = 5.6, width
 
 
 def tos_fit(N_tos_cm2: float | None = 5e13):
-    """Least-squares (log p) fit to Choi Fig. 4a at w_TOS = 0.2 eV: E_TOS at fixed N_TOS (TDD default 5e13), or
+    """Least-squares (log p) fit to Choi Fig. 4a at w_TOS = 0.2 eV: E_TOS at fixed N_TOS (nominal 5e13), or
     (N_TOS, E_TOS) jointly for N_tos_cm2 = None (N_TOS bounded by 1e15 cm^-2).  Returns (N, E [eV], deviations)."""
     d = load_choi()
     t, p = d[:, 1], d[:, 2] * 1e12
@@ -232,7 +232,7 @@ def tos_fit(N_tos_cm2: float | None = 5e13):
 
 
 def qfsg_polarization(p_target_cm2: float = 5e12, t_sub: float = 300.0):
-    """Fixed sheet charge on Gamma (SiC spontaneous polarization) giving p_QFSG = p_target at V = 0 (TDD 3.7)."""
+    """Fixed sheet charge on Gamma (SiC spontaneous polarization) giving p_QFSG = p_target at V = 0."""
     x = np.array([0.0, 5.0, 10.0])
     mesh = layered_mesh_2d(x, [Layer("sic", "SiC", t_sub, 24, 30.0), Layer("air", "vacuum", 50.0, 10, 5.0)],
                            gamma_below=0)
@@ -262,7 +262,7 @@ def run() -> StepReport | None:
                  "Gaussian acceptor band with occupancy from the projected graphene hole quasi-Fermi level; all with "
                  "exact Jacobian entries in the coupled problem."))
     rep.add_input("TLM sheet", "graphene S1, psi^ = 10 (n ~ 4.6e12 cm^-2), mu 1000 cm^2/Vs, L_T = 200 nm, h = 2 nm, L_ch 1 um")
-    rep.add_input("TOS", "Gaussian acceptor band, w_TOS = 0.2 eV (TDD 4.5); fit (N_TOS, E_TOS) to Choi Fig. 4a")
+    rep.add_input("TOS", "Gaussian acceptor band, w_TOS = 0.2 eV; fit (N_TOS, E_TOS) to Choi Fig. 4a")
     rep.add_input("SEG (S2)", "m* 0.25/0.25, E_g 0.6 eV, chi 4.3 eV; long channel 1 um, EOT 4.3 nm HfO2, 300 nm SiO2")
 
     # --- T-2 TLM ------------------------------------------------------------------------------------------------
@@ -294,8 +294,8 @@ def run() -> StepReport | None:
     # --- SS vs D_it -------------------------------------------------------------------------------------------------
     dits = [0.0, 1e12, 1e13]
     ss = parallel_map(lambda d: ss_vs_dit(d, transport_check=(d == 1e12)), dits)
-    for d, (S, full, tdd, info) in zip(dits, ss):
-        rep.check(f"SS vs 59.5 (1 + e^2 D_it / C_ox), D_it = {d:.0e} eV^-1 cm^-2", tdd, S, tol=0.02, unit="mV/dec",
+    for d, (S, full, simple, info) in zip(dits, ss):
+        rep.check(f"SS vs 59.5 (1 + e^2 D_it / C_ox), D_it = {d:.0e} eV^-1 cm^-2", simple, S, tol=0.02, unit="mV/dec",
                   mode="rel", note=f"with C_b + C_q: {full:.2f}")
         rep.notes.append(f"D_it = {d:.0e}: SS = {S:.2f} mV/dec at V_G = {info['V_G']:+.3f} V, n = {info['n_cm2']:.2e} "
                          f"cm^-2, C_b/C_ox = {info['Cb_over_Cox']:.4f}, C_q/C_ox = {info['Cq_over_Cox']:.4f}"
@@ -316,11 +316,11 @@ def run() -> StepReport | None:
             rep.check(f"TOS: zero-bias p at {int(L)} L (t = {t:.2f} nm) vs Choi Fig. 4a (D2 spacer range)", p,
                       p * (1 + e), tol=0.15, unit="1e12 cm^-2", mode="rel", note=f"Choi model: {ec:+.3f}")
     rms = lambda e: float(np.sqrt(np.mean(np.log1p(e) ** 2)))
-    rep.notes.append(f"TOS fit (N_TOS fixed at the TDD default 5e13): E_TOS = {E_tos:.4f} eV below vacuum, w = 0.2 eV; "
+    rep.notes.append(f"TOS fit (N_TOS fixed at the nominal 5e13): E_TOS = {E_tos:.4f} eV below vacuum, w = 0.2 eV; "
                      f"deviations 0/1/3/4 L {np.round(dev, 3).tolist()} (rms log {rms(dev):.3f}). Joint fit: N_TOS -> "
                      f"{Nf:.2e} (bound; infinite-DOS limit = Choi Eq. 2), E_TOS = {Ef:.4f} eV, deviations "
                      f"{np.round(devf, 3).tolist()} (rms log {rms(devf):.3f}). Choi's own model: "
-                     f"{np.round(pm, 3).tolist()} (rms log {rms(pm):.3f}). The TDD 15 % criterion at 0 L and 4 L is not "
+                     f"{np.round(pm, 3).tolist()} (rms log {rms(pm):.3f}). The 15 % criterion at 0 L and 4 L is not "
                      "reachable by this model class (DEV-006).")
     _fig_tos(rep, N_tos, E_tos, d, model)
     _fig_band_cut(rep, N_tos, E_tos)
@@ -348,13 +348,13 @@ def run() -> StepReport | None:
         "A-0903: occupancy-dependent sheets use one reference quasi-Fermi level (E_Fp default, E_Fn optional) of the "
         "nearest Gamma vertex (normal projection of a polyline); charge sheets do not carry current.",
         "A-0904: TOS calibration uses Choi's own distances t = 0.3 + 0.7 L nm (Fig. 4a) and eps(WSe2) = 3.8 for the "
-        "whole TOS-graphene gap; the TOS band width stays at the TDD default 0.2 eV.",
+        "whole TOS-graphene gap; the TOS band width stays at the nominal 0.2 eV.",
         "A-0905: SS is evaluated at E_c - E_F = 0.24 eV at mid-channel (deep subthreshold, C_q/C_ox < 0.5 %).",
     ]
     rep.limitations += [
         "Footprint profiles and the TLM use a prescribed uniform potential (sheet-only problem); the coupled problem "
         "adds the Robin gap (verified through the Jacobian check).",
-        "The TDD's quoted Choi values (3.2, 2.0, 1.4, 1.0, 0.4 x 1e13 for 0-4 L) differ from the digitised Fig. 3a/4a "
+        "Rounded Choi values often quoted (3.2, 2.0, 1.4, 1.0, 0.4 x 1e13 for 0-4 L) differ from the digitised Fig. 3a/4a "
         "(3.20, 1.16, -, 0.76, 0.39 for 0, 1, 3, 4 L; no 2 L sample) - see DEV-006.",
     ]
     rep.tests += ["tests/unit/test_contacts_sheets.py"]
@@ -468,7 +468,7 @@ def _fig_band_cut(rep, N, E):
     drop_exp = Q_E * p * 1e4 * 2.0e-9 / (3.8 * EPS0)
     drop = float(np.interp(0.0, z, ps) - np.interp(2.0, z, ps))
     rep.check("TOS stack (t = 2.0 nm): potential drop across WSe2 vs e p t / eps", drop_exp, drop, tol=0.02, unit="V",
-              mode="rel", note=f"p = {p:.3e} cm^-2 (TDD: 0.95 V at 1e13)")
+              mode="rel", note=f"p = {p:.3e} cm^-2 (estimate: 0.95 V at 1e13)")
     fig, ax = plt.subplots(figsize=(5.5, 3.8))
     ax.plot(z[m], ps[m], "-")
     for zz, lab in ((0.0, "graphene"), (2.0, "TOS")):

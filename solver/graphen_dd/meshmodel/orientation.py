@@ -1,4 +1,4 @@
-"""Orientation field and rotated permittivity tensors per cell (TDD 4.2, 7.3 OrientationField, PS 3.4).
+"""Orientation field and rotated permittivity tensors per cell .
 
 eps(x) = eps_inplane (I - m m^T) + eps_normal m m^T, with m the unit layer normal of the cell:
 
@@ -6,7 +6,7 @@ eps(x) = eps_inplane (I - m m^T) + eps_normal m m^T, with m the unit layer norma
 * fixed                  : m = crystal axis of the material (2D: the (x, z) components of the 3D axis)
 * follow_offset_surface  : m = analytic layer normal of the cell exported by the mesh (``MeshModel.cell_normal``:
                            offset-surface normal of the conformal shell, radial direction of polar meshes); fallback
-                           without an exported field: normal of the nearest Gamma vertex (TDD 7.3 nearest-Gamma-normal
+                           without an exported field: normal of the nearest Gamma vertex (nearest-Gamma-normal
                            interpolation)
 * follow_membrane        : like follow_offset_surface (D3 membrane mode: the substrate axes follow the bend; the
                            exported field is the normal of the mapped layer rows); planar +z without an exported field

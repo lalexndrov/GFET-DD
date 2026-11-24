@@ -1,4 +1,4 @@
-"""Step 01: carrier-statistics engine (TDD 13.2 step 1 acceptance criteria)."""
+"""Step 01: carrier-statistics engine (step 1 acceptance criteria)."""
 
 from __future__ import annotations
 
@@ -169,7 +169,7 @@ def test_s1p_reproduces_n0(s1p):
 
 
 def test_s1p_sigma_calibration_within_1meV():
-    """TDD 13.2 step 1 criterion (sigma_p reproduces n + p = 5e11 within 1 meV) with the S1p model."""
+    """Step 1 criterion (sigma_p reproduces n + p = 5e11 within 1 meV) with the S1p model."""
     def n0(sig_meV):
         st = SheetStatistics(PuddleDiracDOS(sig_meV * MEV), eta_grid=np.linspace(-30, 30, 1201))
         n, p = st.densities(0.0)
@@ -199,7 +199,7 @@ def test_s1p_same_electrostatics_as_s1b(s1p):
     assert np.max(np.abs((p1 - n1) - (p2 - n2))) < 1e-6 * np.max(np.abs(p2 - n2))
 
 
-def test_s1p_cq_min_close_to_tdd_observer_value(s1p):
+def test_s1p_cq_min_close_to_expected_value(s1p):
     assert float(s1p.quantum_capacitance(0.0)) / 1e-2 == pytest.approx(1.5, rel=0.10)
 
 

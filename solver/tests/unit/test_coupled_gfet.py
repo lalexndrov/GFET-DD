@@ -1,4 +1,4 @@
-"""Step 05: coupled Poisson + sheet DD on planar GFETs (TDD 13.2 step 5 acceptance criteria)."""
+"""Step 05: coupled Poisson + sheet DD on planar GFETs (step 5 acceptance criteria)."""
 
 from __future__ import annotations
 

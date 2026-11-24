@@ -1,4 +1,4 @@
-"""2D geometric kernels: P1 triangle gradients and the tensor-permittivity stiffness matrix (TDD 5.2, 7.3).
+"""2D geometric kernels: P1 triangle gradients and the tensor-permittivity stiffness matrix.
 
 Scaled units: coordinates in L0, permittivities relative (eps_r), so that the assembled matrix is the scaled
 Poisson operator K^ of ``graphen_dd.core.scaling`` (dimensionless in 2D, per unit width).

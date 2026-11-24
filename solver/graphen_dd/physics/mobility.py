@@ -1,4 +1,4 @@
-"""Edge mobility models (TDD 4.6, 7.4): constant model (step 3) and the split 2D/3D
+"""Edge mobility models: constant model (step 3) and the split 2D/3D
 environment-aware model with high-field saturation evaluated per edge (step 8).
 
 Interface (scaled units, mobility in units of mu0):
@@ -46,16 +46,16 @@ class ConstantMobility:
 
 
 class SplitEdgeMobility:
-    """Split 2D/3D mobility with high-field saturation evaluated per Gamma edge (TDD 4.6, 5.11.6; step 8).
+    """Split 2D/3D mobility with high-field saturation evaluated per Gamma edge (step 8).
 
     transports : SheetTransport per sheet material id (physics/split_mobility.py)
     edge_envs  : ScatteringEnvironment per edge (from the normal-distance probe at the edge midpoints)
-    ballistic  : if True, the ballistic term uses the length of the edge's segment, TDD 4.6 item 4: ``L_seg_m`` (per
+    ballistic  : if True, the ballistic term uses the length of the edge's segment: ``L_seg_m`` (per
                  edge, m) if given, else in 2D/1D the length of the contiguous run of polyline edges with the same
                  seg_e id (step 21: non-contiguous runs with equal ids are separate segments), in 3D/2D the total
                  length of the edges with that id (pass L_seg_m for extruded devices)
     Each carrier uses its own edge density n_bar = (n_k + n_l)/2 and driving force F = sqrt((dphi/h)^2 + F_min^2)
-    with a mesh-independent F_min (default 1e-3 U_T / 1 um = 25.9 V/m; DEV-010: the TDD 5.11.6 value 1e-3 U_T/h grows
+    with a mesh-independent F_min (default 1e-3 U_T / 1 um = 25.9 V/m; DEV-010: a floor 1e-3 U_T/h grows
     as 1/h and saturates the velocity artificially on fine meshes); the mobility does not depend on the other carrier
     (couples_carriers = False).
     vsat_free  : optional bool mask per edge: edges evaluated at the low-field mobility (driving force F_min, no

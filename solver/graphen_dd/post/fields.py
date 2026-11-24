@@ -1,8 +1,8 @@
-"""Electrostatic field post-processing on 2D P1 meshes (TDD 7.9, 13.2 step 11).
+"""Electrostatic field post-processing on 2D P1 meshes.
 
 * ``cell_fields``: piecewise-constant E = -grad psi and D = eps0 eps_r E per triangle
 * ``local_gate_capacitance``: local gate capacitance per unit Gamma area C(s) from the electrode reactions of a
-  linear Laplace problem with Gamma held as a metallic Dirichlet sheet (TDD 3.8 local C_ox extraction)
+  linear Laplace problem with Gamma held as a metallic Dirichlet sheet (local C_ox extraction)
 """
 
 from __future__ import annotations

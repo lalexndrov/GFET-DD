@@ -1,4 +1,4 @@
-"""Step 00: scale factors of the dimensionless system (TDD 4.11, core/scaling.py docstring)."""
+"""Step 00: scale factors of the dimensionless system (core/scaling.py docstring)."""
 
 from __future__ import annotations
 

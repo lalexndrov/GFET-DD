@@ -1,8 +1,8 @@
-"""Neutral in-memory mesh model (TDD 7.3, contract C-4).
+"""Neutral in-memory mesh model (contract C-4).
 
 Coordinates are scaled (units of L0).  Mapped (curved) built-in meshes also carry their logical coordinates
 ``X_ref`` (region overrides and x-ranges refer to them) and the analytic layer-normal field ``cell_normal`` (MR-10).
-Tags follow TDD Appendix C.3:
+Tags:
 
     tags = {"cell_regions": {id: name}, "region_material": {name: material},
             "facet_boundaries": {id: name}, "facet_interfaces": {id: name}}

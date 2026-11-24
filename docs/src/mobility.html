@@ -1,0 +1,197 @@
+<!-- title: Mobility and saturation -->
+<!-- reports: step07 step08 step19 step20 step21 -->
+<h1>Mobility and velocity saturation</h1>
+<p class="lead">How fast carriers drift in a given field. GRAPHEN-DD separates the <b>low-field mobility</b> \(\mu_0\)
+(scattering by phonons and impurities, set by the sheet's surroundings) from the <b>high-field law</b> (velocity
+saturation by optical-phonon emission). Each sheet edge gets its own mobility from the materials found around it by a
+geometric probe, so the same graphene is slower under HfO<sub>2</sub> than under hBN.</p>
+
+<h2>1. Models in the code</h2>
+<table class="catalogue">
+<tr><th>#</th><th>Model</th><th>What it describes</th><th>Deck (<code>environments.&lt;env&gt;</code>)</th><th>Code (<code>graphen_dd/physics/</code>)</th></tr>
+<tr><td>M1</td><td>constant mobility <span class="tag">default</span></td><td>one \(\mu_n\), \(\mu_p\) per environment</td><td><code>mobility: {model: constant, mu_n, mu_p}</code></td><td><code>mobility.py: ConstantMobility</code></td></tr>
+<tr><td>M2</td><td>split 2D/3D low-field mobility</td><td>Matthiessen sum of the mechanisms M2a-M2c</td><td><code>mobility: {model: split_2d3d, rho_LA, ...}</code></td><td><code>split_mobility.py: low_field_mobility</code></td></tr>
+<tr><td>M2a</td><td>LA phonons</td><td>intrinsic acoustic-phonon limit of graphene / QFSG / SEG</td><td><code>rho_LA</code></td><td>idem</td></tr>
+<tr><td>M2b</td><td>charged impurities</td><td>in-plane and remote Coulomb scatterers, Thomas-Fermi screened</td><td><code>impurity_planes</code> (default: material-pair table)</td><td><code>split_mobility.py</code>, <code>angular_integral.py</code></td></tr>
+<tr><td>M2c</td><td>remote SO phonons</td><td>surface-optical modes of polar dielectrics</td><td><code>remote_phonons</code> (default: SO table)</td><td><code>split_mobility.py</code></td></tr>
+<tr><td>M3</td><td>ballistic correction</td><td>Landauer bound for short segments</td><td><code>mobility.ballistic: true</code></td><td><code>split_mobility.py: ballistic_factor</code></td></tr>
+<tr><td>M4</td><td>Caughey-Thomas law</td><td>\(\mu(F)\) bending over to \(v_\text{sat}\)</td><td><code>vsat.beta</code> (1)</td><td><code>split_mobility.py: field_mobility</code></td></tr>
+<tr><td>M5</td><td>Dorgan \(v_\text{sat}(n)\)</td><td>density-dependent saturation velocity of graphene</td><td><code>vsat: {model: dorgan, rule: weighted | lowest, alpha, prefactor}</code></td><td><code>split_mobility.py: saturation_velocity, omega_eff</code></td></tr>
+<tr><td>M6</td><td>constant \(v_\text{sat}\) / none</td><td>one saturation velocity (SEG: \(1.5\times10^7\) cm/s), or linear transport</td><td><code>vsat: {model: constant, v_sat}</code> / <code>{model: none}</code> <span class="tag">default</span></td><td>idem</td></tr>
+<tr><td>M7</td><td>edge mobility + environment probe</td><td>per-edge \(\mu(\bar n, F)\) from the local stack; \(v_\text{sat}\)-free strip at edge contacts</td><td>automatic; <code>contacts.*.vsat_free_length</code></td><td><code>mobility.py: SplitEdgeMobility</code>, <code>meshmodel/probe.py</code></td></tr>
+</table>
+<p>Which device uses what: D1 uses M1 (1200 cm<sup>2</sup>/Vs, Meric) with M4+M5 and M2 as a variant; D2 uses M2 with
+M4+M5 (TOS access, gated channel); D3 uses M2 (SEG/QFSG intrinsic limits, AlO<sub>x</sub> impurities) with M6.</p>
+
+<h2>2. Where the mobility enters the equations</h2>
+<p>The Scharfetter-Gummel flux of a sheet edge \(k\to l\) uses one mobility per carrier and edge, \(\mu^n_{kl}\),
+\(\mu^p_{kl}\). In the split model it depends on the carrier's own edge density \(\bar n = (n_k+n_l)/2\) and on the edge
+driving force, the gradient of the quasi-Fermi potential (correct for degenerate carriers):</p>
+\[ F = \sqrt{\Big(\frac{\varphi_{l}-\varphi_{k}}{h_{kl}}\Big)^2 + F_\text{min}^2},\qquad F_\text{min} = 10^{-3}\,U_T/(1\,\mu\text{m}) = 25.9\ \text{V/m}. \]
+<p>The floor \(F_\text{min}\) only keeps \(\mu(F)\) differentiable at \(F = 0\); it is mesh-independent (DEV-010: a floor
+value \(10^{-3}U_T/h\) grows as \(1/h\) and saturated the velocity artificially on fine meshes). All derivatives
+\(\partial\mu/\partial(\psi_k,\psi_l,\varphi_k,\varphi_l)\) enter the Jacobian; the mobility does not depend on the other
+carrier.</p>
+
+<h2>3. M1: constant mobility</h2>
+<p>\(\mu_n\), \(\mu_p\) per environment (cm<sup>2</sup>/Vs). On edges between two environments the harmonic mean is used
+(A-1604). Simple and transparent: the right choice when a measured mobility is available and the question is about
+electrostatics or contacts (D1 default, \(\mu\) = 1200 cm<sup>2</sup>/Vs from Meric). It can be combined with velocity
+saturation (M4-M6).</p>
+
+<h2>4. M2: split 2D/3D low-field mobility</h2>
+<p>"Split 2D/3D" means: the carriers are 2D (they live in the sheet), the scatterers are 3D (impurities and polar
+phonons sit in the surrounding layers at a distance). Each mechanism gives a mobility, and the scattering rates add
+(Matthiessen's rule):</p>
+\[ \frac{1}{\mu_0} = \frac{1}{\mu_\text{LA}} + \sum_i\frac{1}{\mu_{\text{imp},i}} + \sum_j\frac{1}{\mu_{\text{rp},j}} + \frac{1}{\mu_B}\ \Big(+\frac{1}{\mu_\text{int}}\Big). \]
+<schem name="mobility_mechanisms">Where the mechanisms live. LA phonons belong to the sheet itself. Charged impurities sit
+in planes at distances \(d_i\) above and below (oxide interfaces, the TOS layer); a spacer weakens them. Polar dielectrics
+(SiO<sub>2</sub>, HfO<sub>2</sub>, Al<sub>2</sub>O<sub>3</sub>, SiC) carry surface-optical phonon fields that reach into
+the sheet.</schem>
+<schem name="matthiessen_sum" width="62">Matthiessen's rule in practice: the total (black) follows the lowest of the
+individual mobilities. LA phonons dominate at very high density, impurities at low density, remote phonons in
+between.</schem>
+<p>Matthiessen's rule is exact only if the rates add at every energy; for energy-averaged mobilities it is the standard
+engineering approximation (errors \(\lesssim\)20 % when two mechanisms are comparable). All density-dependent terms use
+the floored density \(\tilde n = \sqrt{n^2+n_0^2}\) in \(k_F = \sqrt{\pi\tilde n}\) (A-0703); the LA term uses \(n\).</p>
+
+<h3>M2a: intrinsic acoustic (LA) phonons</h3>
+<p>Above the Bloch-Gr&uuml;neisen temperature the LA-phonon resistivity of graphene does not depend on density:</p>
+\[ \rho_\text{LA} = \frac{\pi D_A^2k_BT}{4e^2\hbar\rho_mv_s^2v_F^2},\qquad \mu_\text{LA} = \frac{1}{en\rho_\text{LA}}, \]
+<p>default \(\rho_\text{LA}\) = 30 &Omega;/sq at 300 K (\(D_A\approx18\) eV) &rarr; \(2.1\times10^4\) cm<sup>2</sup>/Vs at
+\(10^{13}\) cm<sup>-2</sup>; 65 &Omega;/sq is the variant that reproduces a 24 000 cm<sup>2</sup>/Vs ceiling. SEG and QFSG use
+constant intrinsic limits \(\mu_\text{int}\) (5500 and 3000 cm<sup>2</sup>/Vs). Sources: Hwang &amp; Das Sarma, PRB 77, 115449
+(2008); Chen et al., Nat. Nanotechnol. 3, 206 (2008).</p>
+
+<h3>M2b: charged impurities, in-plane and remote</h3>
+<p>Thomas-Fermi screened Coulomb scattering with the chiral factor of Dirac fermions (back-scattering suppressed, hence
+the \(\sin^2\theta\)); for an impurity plane \(i\) at normal distance \(d_i\) with density \(n_{\text{imp},i}\):</p>
+\[ \mu_{\text{imp},i} = \frac{20e}{hn_{\text{imp},i}}\Big(\frac{\kappa_\text{env}}{\kappa_\text{ref}}\Big)^2
+   \frac{I(0, r_{s,\text{ref}})}{I(k_Fd_i, r_s)},\qquad
+   I(x, r_s) = \int_0^{2\pi}\frac{\sin^2\theta\;e^{-4x\sin(\theta/2)}}{\big(2\sin(\theta/2)+4r_s\big)^2}\,d\theta, \]
+<p>\(\kappa_\text{ref} = 2.45\), \(r_{s,\text{ref}} = 2.19/\kappa_\text{ref}\), \(r_s = 2.19/\kappa_\text{env}\),
+\(\kappa_\text{env} = (\kappa_\text{above}+\kappa_\text{below})/2\) with \(\sqrt{\varepsilon_\parallel\varepsilon_\perp}\) for
+anisotropic layers. The factor \(e^{-4x\sin(\theta/2)}\) is the remote suppression: a scatterer at distance \(d\) cannot
+transfer momenta much larger than \(1/d\). The exact ratio \(G = I(0)/I(k_Fd)\) is used (not \(e^{2k_Fd}\), which has the
+wrong asymptotics): \(G\approx10.4\) at \(p = 10^{13}\), \(d\) = 2 nm. SEG: non-chiral integral, \(k_F = \sqrt{2\pi\tilde n}\),
+\(\mu_{\text{imp,ref}}(10^{12}) = 1000\) cm<sup>2</sup>/Vs (A-0704). Impurity planes are assigned by material pairs along the
+probe ray:</p>
+<table>
+<tr><th>Plane</th><th>Density (cm<sup>-2</sup>)</th><th>Origin</th></tr>
+<tr><td>SiO<sub>2</sub>/graphene</td><td>\(8\times10^{11}\)</td><td>from \(n_0 = 2n^*\), \(n^* = 0.3n_\text{imp}\) (Adam 2007)</td></tr>
+<tr><td>HfO<sub>2</sub>/graphene (D1)</td><td>\(2.5\times10^{12}\)</td><td>calibrated to Meric's 1200 cm<sup>2</sup>/Vs</td></tr>
+<tr><td>HfO<sub>2</sub> on WSe<sub>2</sub> (D2)</td><td>\(10^{12}\)</td><td>clean ALD</td></tr>
+<tr><td>TOS</td><td>\(8.12\times10^{11}\)</td><td>fitted to Choi 3L / 4L (step 7)</td></tr>
+<tr><td>hBN</td><td>\(3\times10^{10}\)</td><td>owner decision DEV-004 option B</td></tr>
+<tr><td>AlO<sub>x</sub> (D3, defective)</td><td>\(= n_{tr}\)</td><td>estimate</td></tr>
+<tr><td>ideal high-k</td><td>\(10^{11}\)</td><td>estimate</td></tr>
+</table>
+<fig src="reports/step07_mobility/mobility_vs_spacer.png">Remote-impurity suppression: (a) the exact factor \(G\)
+versus spacer thickness compared with the naive \(e^{2k_Fd}\); (b) access mobility of the D2 stack versus WSe<sub>2</sub>
+spacer thickness with the Choi et al. 3L / 4L data points (within 10 %).</fig>
+<p class="muted">Sources: Adam, Hwang, Galitski, Das Sarma, PNAS 104, 18392 (2007); Hwang, Adam, Das Sarma, PRL 98, 186806
+(2007); Jang et al., PRL 101, 146805 (2008); Choi et al., Nat. Electron. 4, 731 (2021).</p>
+
+<h3>M2c: remote surface-optical (SO) phonons</h3>
+<p>Ionic dielectrics have polar optical phonons; at an interface they form surface-optical modes whose electric field
+decays into the graphene. The scattering is weaker the farther the dielectric and the higher the density (shorter
+screening length):</p>
+\[ \mu_{\text{rp},j}(n,d_j) = \mu^0_{\text{rp},j}\,e^{2k_Fd_j}. \]
+<table>
+<tr><th>Dielectric</th><th>SO modes (meV)</th><th>\(\varepsilon_0\) / \(\varepsilon_\infty\)</th><th>\(\mu^0_\text{rp}\) (cm<sup>2</sup>/Vs)</th></tr>
+<tr><td>SiO<sub>2</sub></td><td>59.98, 146.51</td><td>3.9 / 2.5</td><td>\(4\times10^4\)</td></tr>
+<tr><td>HfO<sub>2</sub> (amorphous ALD)</td><td>52.87 (crystalline: 19.42, 52.87)</td><td>22 / 5.03</td><td>\(3\times10^3\)</td></tr>
+<tr><td>Al<sub>2</sub>O<sub>3</sub></td><td>55.01, 94.29</td><td>12.53 / 3.2</td><td>\(8\times10^3\)</td></tr>
+<tr><td>SiC</td><td>116, 167.58</td><td>9.7 / 6.5</td><td>\(10^5\)</td></tr>
+<tr><td>hBN</td><td>100</td><td>5.09 / 3.8</td><td>\(10^6\) (DEV-004)</td></tr>
+</table>
+<p>Mode energies: Konar, Fang, Jena, PRB 82, 115452 (2010), Table I (A-0701). Coupling weight of a mode:
+\(g = \hbar\omega_\text{SO}\,[1/(\varepsilon_\infty+1) - 1/(\varepsilon_0+1)]\) - large for high-\(\kappa\) oxides, which is why
+HfO<sub>2</sub> gates cost mobility.</p>
+<div class="figrow">
+<fig src="reports/step07_mobility/mobility_vs_density.png">Low-field mobility versus density per mechanism for the
+four environments of D1 and D2 (step 7). The black total follows the lowest curve.</fig>
+<fig src="reports/step07_mobility/mobility_decomposition.png">Stacked inverse mobilities at three densities:
+which mechanism limits each environment (impurities under the D1 gate, remote phonons in the D2 gate).</fig>
+</div>
+
+<h2>5. M3: ballistic correction (optional)</h2>
+\[ \mu_B = \frac{4eL_\text{seg}}{hk_F}\quad\Rightarrow\quad \mu_\text{eff} = \frac{\mu}{1+\pi\ell/(2L_\text{seg})},\qquad \ell = \frac{\hbar k_F\mu}{e}, \]
+<p>with \(L_\text{seg}\) the length of the contiguous run of edges of one environment (Shur, IEEE EDL 23, 511 (2002)). When
+the mean free path \(\ell\) approaches the segment length, DD would predict more current than the Landauer limit allows;
+\(\mu_B\) bounds it. A heuristic: results are reported with and without it.</p>
+
+<h2>6. M4-M6: high-field saturation</h2>
+<p>At high fields carriers gain enough energy to emit optical phonons, and the drift velocity stops growing. The
+Caughey-Thomas law interpolates between the ohmic and the saturated regime:</p>
+\[ \mu = \frac{\mu_0}{\big[1+(\mu_0F/v_\text{sat})^\beta\big]^{1/\beta}},\qquad \beta = 1\ \text{(default)}. \]
+<p>In graphene the saturation velocity depends on density (Dorgan, Bae, Pop, APL 97, 082112 (2010)): a carrier at the
+Fermi energy must supply the energy \(\hbar\Omega\) of the lowest strongly coupled phonon, and with more carriers the
+energy per carrier available for this is smaller:</p>
+\[ v_\text{sat}(n) = \min\Big\{\alpha v_F,\ c\,\frac{2}{\pi}\frac{\Omega_\text{eff}}{\sqrt{\pi\tilde n}}
+   \sqrt{1-\frac{\Omega_\text{eff}^2}{4\pi\tilde n\hbar^2v_F^2}}\,\frac{1}{N_\text{OP}+1}\Big\},\qquad \tilde n = \sqrt{n^2+n_0^2}, \]
+<schem name="velocity_saturation">Left: the Caughey-Thomas law for two saturation velocities and \(\beta\) = 1, 2. Right:
+the Dorgan form - low-energy phonons (HfO<sub>2</sub>, SiO<sub>2</sub> SO modes) give low saturation velocities;
+at low density the cap \(\alpha v_F\) applies.</schem>
+<p>with \(\alpha = 0.55\) (Meric's low-density limit \(5.5\times10^7\) cm/s), \(N_\text{OP}\) the Bose occupation at \(T\) and the
+calibration prefactor \(c\) (0.2634 from D1-CAL with the <code>weighted</code> rule, DEV-005). The density floor of
+\(v_\text{sat}\) is the database value \(5\times10^{11}\) cm<sup>-2</sup>, above the validity threshold
+\(\Omega^2/(4\pi\hbar^2v_F^2)\) of the formula (A-2005). The effective phonon energy combines all SO modes within the probe
+cut-off with weights \(w_i\propto g_ie^{-2k_Fd_i}\):</p>
+\[ \text{rule } \texttt{weighted}\ \text{(default)}:\ \frac{1}{\Omega_\text{eff}^2} = \frac{\sum_iw_i\Omega_i^{-2}}{\sum_iw_i},\qquad
+   \text{rule } \texttt{lowest}:\ \Omega_\text{eff} = \min_i\Omega_i\ \ (\text{solver name } \texttt{min_energy}). \]
+<p>For the D1 stack the rule only rescales \(v_\text{sat}(n)\) and is not identifiable from Meric's data; after calibration
+both rules give \(v_\text{sat}(10^{13})\) = \(3.2\times10^6\) cm/s (DEV-005). Alternatives: a constant \(v_\text{sat}\) (SEG:
+\(1.5\times10^7\) cm/s) or <code>vsat: none</code> (\(v_\text{sat}\to\infty\), linear).</p>
+<div class="figrow">
+<fig src="reports/step07_mobility/mu_vs_field.png">Field dependence in the D1 gate environment (step 7): (a)
+\(\mu(F)\) for several densities and \(\beta\); (b) the drift velocity saturates at \(v_\text{sat}(n)\).</fig>
+<fig src="reports/step07_mobility/vsat_vs_n.png">Dorgan \(v_\text{sat}(n)\) for single SO modes, the two rules and
+Meric's extracted values (squares).</fig>
+</div>
+
+<h2>7. M7: the environment probe and edge mobilities</h2>
+<p>For every sheet edge the probe casts a ray along \(\pm\)normal from the edge midpoint through the bulk mesh (up to 10 nm)
+and records the layer stack on both sides, the crossed interfaces and the nearest electrode. From this the mobility model
+gets the impurity planes and their distances (material-pair rules, e.g. graphene|SiO<sub>2</sub> &rarr; SiO<sub>2</sub>_graphene
+at \(d=0\), WSe<sub>2</sub>|HfO<sub>2</sub> &rarr; plane at 2 nm), the polar dielectrics with their SO modes and distances,
+and the screening permittivity. Edges are grouped by (material, environment, ballistic length) and each group is
+evaluated vectorially. On curved sheets the probe follows the local normal, so the mobility is geometry-aware.</p>
+<div class="figrow">
+<fig src="reports/step08_probe_d1cal/probe_strip.png">Probe result along a D2-like sheet (step 8): distance of the
+WSe<sub>2</sub> top, HfO<sub>2</sub> and gate electrode above each edge, and the TOS sheet crossing over the access
+regions.</fig>
+<fig src="reports/step08_probe_d1cal/edge_mobility_along_s.png">Hole edge mobility along a D1-CAL sheet at
+\(V_{sd}\) = 0, 1, 3 V: high in the uncapped access regions, lower under the HfO<sub>2</sub> gate, and reduced further by
+velocity saturation at the drain end of the gate.</fig>
+</div>
+<p><b>Edge contacts (A-2106):</b> edges whose midpoint lies within <code>vsat_free_length</code> (5 nm) of an edge-contact
+line use the low-field mobility: the metal-pinned strip is crossed quasi-ballistically and its physics is in \(R_C\); see
+<a href="contacts.html">contacts</a>.</p>
+
+<h2>8. Calibration and validation</h2>
+<fig src="reports/step08_probe_d1cal/d1cal_output.png" width="70">D1-CAL (step 8): with \(\mu\) = 1200
+cm<sup>2</sup>/Vs, the Dorgan \(v_\text{sat}(n)\) with prefactor 0.2634 and \(R_s\) = 780 &Omega; the full device reproduces
+Meric's output curves (dots) within 6 % for \(V_{gs}\le-1.5\) V; dashed: closed-form charge-sheet model, dotted: Meric's own
+model.</fig>
+<ul>
+<li>Remote-impurity suppression \(\times10\) across a 2 nm spacer at \(10^{13}\) (exact \(G\) vs \(e^{2k_Fd}\)).</li>
+<li>Choi 3L / 4L access mobilities within 10 %; D2 gated mobility \(\approx8.2\times10^3\) cm<sup>2</sup>/Vs at \(5\times10^{12}\).</li>
+<li>D2 virtual 4-point probe: \(R_\text{sh} = 1/(ep\mu_\text{CT}(F))\) within 0.01 %; the Dorgan \(v_\text{sat}\) already lowers
+\(\mu\) by 21 % at 50 mV (step 20).</li>
+</ul>
+
+<h2>9. Implementation notes</h2>
+<ul>
+<li>Derivative code (\(\partial\mu/\partial n\), \(\partial\mu/\partial F\), \(\partial v_\text{sat}/\partial n\)) is generated with SymPy
+(<code>physics/codegen/generate_mobility.py</code>) and verified against finite differences (\(\le10^{-7}\)).</li>
+<li>Contact conductance shares use a vertex mobility equal to the low-field edge mobility at \(10^{12}\) cm<sup>-2</sup> averaged
+over the adjacent edges, held constant during Newton (A-0802).</li>
+</ul>
+
+<h2>10. Deck usage</h2>
+<pre>sheet:
+  environments:
+    channel:
+      mobility: {model: constant, mu_n: 1200, mu_p: 1200, ballistic: false}   # or model: split_2d3d, rho_LA: 30 ohm
+      vsat: {model: dorgan, rule: weighted, alpha: 0.55, beta: 1, prefactor: 0.2634}  # none | dorgan | constant (v_sat in cm/s)</pre>

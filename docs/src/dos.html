@@ -1,0 +1,129 @@
+<!-- title: Densities of states -->
+<!-- reports: step01 step04 step10 step19 -->
+<h1>Densities of states</h1>
+<p class="lead">The density of states \(D(E)\) of the transport sheet decides how many carriers a given Fermi level
+produces, and therefore the sheet charge in Poisson's equation, the quantum capacitance and the conductivity. This page
+shows the five DOS models of the solver, what they look like and when each is used. The numerical machinery that turns a
+DOS into densities is on the <a href="statistics.html">statistics engine</a> page.</p>
+
+<h2>1. Models at a glance</h2>
+<table class="catalogue">
+<tr><th>Model</th><th>DOS \(D(E)\) per area</th><th>Reference energy</th><th>Parameters (defaults)</th><th>Typical use</th></tr>
+<tr><td>S1</td><td>\(\dfrac{2|E|}{\pi\hbar^2v_F^2}\) (spin and valley degeneracy 4)</td><td>Dirac point</td><td>\(v_F = 10^6\) m/s</td><td>clean graphene, graphene on hBN, QFSG</td></tr>
+<tr><td>S1p</td><td>S1 averaged over Gaussian Dirac-point shifts</td><td>Dirac point</td><td>\(n_0\) or \(\sigma_p\) (\(n_0 = 5\times10^{11}\) cm<sup>-2</sup> &rarr; 67.9 meV)</td><td>disordered graphene on SiO<sub>2</sub> (D1, D2)</td></tr>
+<tr><td>S1b</td><td>S1 convolved with a Gaussian</td><td>global Dirac point</td><td>\(\sigma_p\)</td><td>comparison only (DEV-003)</td></tr>
+<tr><td>S2</td><td>\(\dfrac{g_vm^*}{\pi\hbar^2}\) in each band, 0 in the gap</td><td>\(E_C\), \(E_V\)</td><td>\(E_g\) = 0.6 eV, \(m^*\) = 0.25 \(m_0\), \(g_v\) = 1, \(\chi\) = 4.3 eV</td><td>semiconducting epigraphene (D3)</td></tr>
+<tr><td>S3</td><td>any table \(D(E_i)\)</td><td>\(E_C\), \(E_V\) of the table</td><td>table, tail continuation</td><td>measured / calculated DOS</td></tr>
+</table>
+
+<schem name="dos_models">The DOS shapes (black) and the states that are occupied at 300 K: blue = electrons in the
+conduction band, red = empty states (holes) in the valence band; green = Fermi level. A Dirac cone has no gap, so a few
+\(k_BT\) of Fermi-level shift produce large densities of either sign. Puddles fill the cone tip, so the DOS at the Dirac
+point is finite and electrons and holes coexist at the charge-neutrality point (CNP). A gapped sheet has almost no
+carriers while \(E_F\) is inside the gap.</schem>
+
+<h2>2. From a Fermi level to a density</h2>
+<p>All models share one recipe. The electron density is the DOS times the probability that a state is filled, the hole
+density is the DOS times the probability that it is empty:</p>
+\[ n = \int_{E_\text{ref}}^{\infty} D(E)\,f(E)\,dE,\qquad p = \int_{-\infty}^{E_\text{ref}} D(E)\,[1-f(E)]\,dE,\qquad
+   f(E) = \frac{1}{1+e^{(E-E_F)/k_BT}} . \]
+<p>Only the distance between the Fermi level and the band reference matters, measured in \(k_BT\): the <b>reduced Fermi
+level</b> \(\eta = (E_F-E_\text{ref})/k_BT\). The solver writes every model as \(n = N_\text{ref}\,\mathcal F(\eta)\) with a
+dimensionless function \(\mathcal F\) that behaves like \(e^\eta\) for \(\eta\ll0\) (Boltzmann limit, few carriers) and grows
+like a power of \(\eta\) for \(\eta\gg0\) (degenerate, many carriers).</p>
+<schem name="fermi_window">Left: the Fermi function at 300 K; only states within a few \(k_BT\) of \(E_F\) are partially
+filled. Right: density versus reduced Fermi level for a Dirac cone and for a parabolic band. Graphene is practically
+always degenerate in a transistor (\(|\eta|\) of 5-20), so Boltzmann statistics would be badly wrong; the solver uses
+Fermi-Dirac statistics everywhere.</schem>
+
+<h3>Where the Fermi levels come from</h3>
+<p>The solver works with the electrostatic potential \(\psi\) and the quasi-Fermi potentials \(\varphi_n, \varphi_p\). The
+band edges of a sheet sit at fixed distances (electron affinity \(\chi\), gap \(E_g\)) below the local vacuum level
+\(E_\text{vac} = \Phi_0 - e\psi\), and the quasi-Fermi levels are \(E_{Fn} = -e\varphi_n\), \(E_{Fp} = -e\varphi_p\). Hence</p>
+\[ \eta_n = \frac{\psi-\varphi_n}{U_T} + \frac{\chi-\Phi_0}{k_BT},\qquad
+   \eta_p = \frac{\varphi_p-\psi}{U_T} + \frac{\Phi_0-\chi-E_g}{k_BT},\qquad U_T = k_BT/e,\ \Phi_0 = 4.5\ \text{eV}. \]
+<schem name="energy_reference">Energy reference of the model. A metal electrode with work function \(\Phi_m\) fixes the
+potential next to it; graphene has its Dirac point at \(\Phi_0\) below vacuum, SEG its conduction band at \(\chi\) = 4.3 eV.
+Out of equilibrium (current flowing, or recombination too slow) the electron and hole quasi-Fermi levels differ.</schem>
+
+<h2>3. S1: the clean Dirac cone</h2>
+<p>Near the K points the bands of graphene are cones, \(E = \pm\hbar v_F|k|\). Counting states in a circle of radius \(k\)
+with spin and valley degeneracy 4 gives a DOS that grows linearly with \(|E|\) and vanishes at the Dirac point. The
+Fermi-Dirac integral has a closed form with the dilogarithm:</p>
+\[ n = N_g\,\mathcal F_1(\eta_n),\qquad N_g = \frac{2}{\pi}\Big(\frac{k_BT}{\hbar v_F}\Big)^2 = 9.82\times10^{10}\ \text{cm}^{-2},\qquad
+   \mathcal F_1(\eta) = -\mathrm{Li}_2(-e^\eta), \]
+<p>with \(\mathcal F_1(\eta)\to\eta^2/2+\pi^2/6\) at high density, i.e. \(n = E_F^2/(\pi\hbar^2v_F^2)\) at \(T=0\). At the Dirac point
+\(n = p = n_i = N_g\pi^2/12 = 8.08\times10^{10}\) cm<sup>-2</sup> per carrier: purely thermal carriers.</p>
+
+<h2>4. S1p: puddles (default for graphene on SiO<sub>2</sub>)</h2>
+<p>Real graphene on SiO<sub>2</sub> never reaches \(n = p = 8\times10^{10}\): charged impurities in the substrate create
+electron and hole <b>puddles</b> of 10-20 nm in which the local Dirac point is shifted by tens of meV. Transport measures a
+residual density \(n_0\approx5\times10^{11}\) cm<sup>-2</sup> at the CNP and a finite minimum conductivity.</p>
+<schem name="puddles">Left: the local Dirac point fluctuates along the sheet; at the global CNP some regions are
+p-type, others n-type. Right: S1p represents this by a Gaussian distribution of Dirac-point shifts with width
+\(\sigma_p\).</schem>
+<p>S1p averages the clean-cone densities over the shift \(v\):</p>
+\[ n(\eta) = N_g\,\big\langle\mathcal F_1(\eta-v)\big\rangle_v,\quad v\sim\mathcal N\big(0,(\sigma_p/k_BT)^2\big),\qquad
+   n_0 = \frac{\sigma_p^2}{\pi\hbar^2v_F^2} + 2n_i(T), \]
+<p>and the second relation derives \(\sigma_p\) from the measured residual density (owner decision DEV-003, option C):
+\(n_0 = 5\times10^{11}\) cm<sup>-2</sup> gives \(\sigma_p\) = 67.87 meV. Graphene with \(n_0 &lt; 2n_i\) (hBN-encapsulated,
+QFSG: \(\approx7\times10^{10}\)) falls back to S1 (A-2004). S1b, the DOS-convolution variant (electrons and holes split at the
+global Dirac point), has the same net charge and \(C_q\) as S1p, but with the literature value \(\sigma_p\) = 82 meV it yields
+only \(n+p = 3.85\times10^{11}\) cm<sup>-2</sup> at the CNP instead of the intended \(5\times10^{11}\); decks asking for S1b are
+mapped to S1p with the deck's \(n_0\).</p>
+
+<h2>5. S2: gapped 2D parabolic bands (SEG)</h2>
+<p>Semiconducting epigraphene (the buffer layer on SiC, Zhao et al. 2024) has a gap of about 0.6 eV. Near the band edges
+the dispersion is parabolic, \(E = E_C + \hbar^2k^2/2m^*\), and a 2D parabolic band has a <b>constant</b> DOS. The
+integral is elementary:</p>
+\[ n = N_c\ln\big(1+e^{\eta_n}\big),\qquad N_c = \frac{g_vm^*_ek_BT}{\pi\hbar^2} = 2.7\times10^{12}\ \text{cm}^{-2},\qquad
+   p = N_v\ln\big(1+e^{\eta_p}\big), \]
+<p>with DOS \(1.04\times10^{14}\) eV<sup>-1</sup>cm<sup>-2</sup> per band and intrinsic density \(n_i = 2.5\times10^7\)
+cm<sup>-2</sup>, i.e. eight orders of magnitude fewer thermal carriers than graphene - the reason an SEG channel can switch
+off.</p>
+<fig src="reports/step10_hetero/seg_vs_zhao_fig4.png" width="60">Check of S2 against the published SEG sheet
+resistivity (Zhao et al., Fig. 4a, calculated DOS): the S2 model with \(m^*\) = 0.25 \(m_0\), \(E_g\) = 0.6 eV and a
+constant mobility reproduces the shape of the resistivity peak; the height depends on the mobility.</fig>
+
+<h2>6. S3: tabulated DOS</h2>
+<p>For a DOS that is neither a cone nor a parabola (band tails, van Hove singularities, a DOS from DFT or from a
+measurement), the user gives a table \((E_i, D_i)\) with the band edges. Outside the table the DOS is continued as a
+constant (default) or linearly, clipped at zero (A-0103). The same quadrature and tabulation engine as for the analytic
+models is used, and the step-1 report checks that tables of the Dirac and SEG DOS reproduce the analytic models to
+\(5\times10^{-11}\).</p>
+
+<h2>7. Quantum capacitance</h2>
+<p>Adding charge to a sheet requires moving its Fermi level, which costs energy when the DOS is small. This acts as a
+capacitance in series with the gate oxide:</p>
+\[ C_q = e^2\frac{\partial(p-n)}{\partial E_F}\bigg|_\psi = \frac{e^2}{k_BT}\big[N_n\mathcal F_n'(\eta_n)+N_p\mathcal F_p'(\eta_p)\big],\qquad
+   C_{gg} = \Big(\frac{1}{C_\text{ox}}+\frac{1}{C_q}\Big)^{-1}. \]
+<schem name="quantum_capacitance">Quantum capacitance of graphene. Clean graphene reaches only 0.84 \(\mu\)F/cm<sup>2</sup>
+at the Dirac point, which is comparable to a thin high-\(\kappa\) gate oxide (green): near the CNP the gate controls the
+sheet much less than \(C_\text{ox}\) suggests. Puddles raise the minimum to 1.54 \(\mu\)F/cm<sup>2</sup>.</schem>
+<div class="figrow">
+<fig src="reports/step01_statistics/cq_vs_n.png">\(C_q\) versus net density for clean and puddled graphene
+(step 1): the minimum values 0.844 and 1.542 \(\mu\)F/cm<sup>2</sup> agree with the closed form.</fig>
+<fig src="reports/step04_poisson_moscap/mos_cap_cgg.png">Verification problem T-1: the simulated gate capacitance
+of a graphene MOS capacitor equals \((1/C_\text{ox}+1/C_q)^{-1}\) within \(10^{-5}\) (step 4).</fig>
+</div>
+<p>In the D1 template the solution gives \(C_q\) = 1.544 \(\mu\)F/cm<sup>2</sup> at the CNP (step 19), the S1p value.</p>
+
+<h2>8. Report figures of the statistics step</h2>
+<div class="figrow">
+<fig src="reports/step01_statistics/dos_occupation.png">DOS and occupation of S1, S1p and S2 computed by the
+solver (step 1) - the quantitative version of the schematic above.</fig>
+<fig src="reports/step01_statistics/n_vs_eta.png">Density versus reduced Fermi level for all models, and the
+relative error of the tabulated path against the analytic one (below \(10^{-10}\)).</fig>
+</div>
+
+<h2>9. Parameters and sources</h2>
+<table>
+<tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
+<tr><td>\(v_F\)</td><td>\(10^6\) m/s</td><td>standard</td></tr>
+<tr><td>\(n_0\), graphene on SiO<sub>2</sub></td><td>\(5\times10^{11}\) cm<sup>-2</sup></td><td>Meric et al. 2008</td></tr>
+<tr><td>\(n_0\), graphene on hBN, QFSG</td><td>\(\approx7\times10^{10}\) cm<sup>-2</sup> (&lt; \(2n_i\): S1)</td><td>estimate (\(\sigma_p\) = 25 meV)</td></tr>
+<tr><td>SEG \(E_g\), \(m^*\), \(g_v\), \(\chi\)</td><td>0.6 eV, 0.25 \(m_0\), 1, 4.3 eV</td><td>Zhao et al. 2024</td></tr>
+</table>
+<p class="muted">Sources: Fang, Konar, Xing, Jena, APL 91, 092109 (2007); Adam et al., PNAS 104, 18392 (2007); Martin et al.,
+Nat. Phys. 4, 144 (2008) (puddles); Xia et al., Nat. Nanotechnol. 4, 505 (2009) (quantum capacitance); Zhao et al., Nature
+625, 60 (2024).</p>

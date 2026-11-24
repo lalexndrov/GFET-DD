@@ -1,7 +1,7 @@
-"""Symbolic / measured fill-in nnz(L+U) per ordering (TDD 8.2 'fill-in estimate', 8.3 decision rules).
+"""Symbolic / measured fill-in nnz(L+U) per ordering (input of the advisor decision rules).
 
 * SuperLU (numeric factorisation, COLAMD / MMD_AT_PLUS_A / NATURAL / RCM-preordered natural)
-* PARDISO phase 11 (symbolic only: AMD = minimum degree, METIS = nested dissection) - the METIS ordering of the TDD
+* PARDISO phase 11 (symbolic only: AMD = minimum degree, METIS = nested dissection) - the METIS ordering
   (pymetis has no Windows wheels for CPython 3.13; PARDISO ships METIS)
 """
 

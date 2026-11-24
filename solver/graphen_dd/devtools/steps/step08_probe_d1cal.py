@@ -1,4 +1,4 @@
-"""Step 08 - environment probe, edge-integrated split mobility, D1-CAL (TDD 13.2 step 8, T-4, T-14).
+"""Step 08 - environment probe, edge-integrated split mobility, D1-CAL (T-4, T-14).
 
 Verification content: normal-distance probe on planar and oblique rays (T-14: D2 stack, TOS over the access region
 only, D3 AlOx at d = 0); split mobility integrated per Gamma edge with the coupled Jacobian checked by finite
@@ -192,7 +192,7 @@ def run() -> StepReport | None:
     rep.limitations += [
         "Probe is 2D only (3D ray casting in step 13); curved Gamma is represented here by oblique rays.",
         "Fig. 4a V_gs-top labels are assigned bottom-to-top by current (caption order), see the CSV headers.",
-        "Meric's quoted v_sat (TDD 2.1, 6.3e6 cm/s at 1e13) is about twice the calibrated value of this model class; "
+        "Meric's quoted v_sat (6.3e6 cm/s at 1e13) is about twice the calibrated value of this model class; "
         "his density includes a different residual-carrier treatment (n0 floor here: S1p puddles).",
         "The ambipolar kink of the V_gs-top = 0 curve (drain end beyond the Dirac point, V_sd > 2.3 V) is not reproduced: "
         "DD and closed form saturate while the data rise; Meric's own model overshoots it (max deviations 15 % vs 21 %).",

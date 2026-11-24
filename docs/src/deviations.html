@@ -1,0 +1,62 @@
+<!-- title: Assumptions and design decisions -->
+<h1>Assumptions and design decisions</h1>
+<p class="lead">Every modelling or numerical choice not dictated by the physics or the cited sources is logged as an
+assumption (A-SSNN, also tagged <code># ASSUMPTION:</code> in the code). Decisions with a larger impact on the model, the calibration or the software stack are numbered DEV-NNN; the code and the reports refer to these identifiers.</p>
+<p>Full logs: <code>solver/ASSUMPTIONS.md</code> (steps 0-13), <code>workflow/ASSUMPTIONS.md</code> (steps 14-21),
+and the design decisions below.</p>
+
+<h2>Design decisions</h2>
+<table>
+<tr><th>ID</th><th>Subject</th><th>Decision</th></tr>
+
+<tr><td>DEV-002</td><td>Package layout</td><td>Core solver <code>graphen_dd</code> (<code>solver/</code>) and workflow <code>graphen_dd_workflow</code> (<code>workflow/</code>) as two packages; the workflow depends on the solver, never the reverse.</td></tr>
+<tr><td>DEV-003</td><td>Disordered-graphene statistics (S1b with the literature \(\sigma_p\) = 82 meV does not give \(n_0\) = 5e11 at 300 K)</td><td>Puddle model S1p
+with \(\sigma_p\) derived from \(n_0\) at T.</td></tr>
+<tr><td>DEV-004</td><td>Nominal hBN impurity / remote-phonon values prevent the Choi calibration</td><td>hBN impurities 3e10 cm<sup>-2</sup>,
+hBN remote-phonon mobility 1e6 cm<sup>2</sup>/Vs.</td></tr>
+<tr><td>DEV-005</td><td>SO-mode combination rule not identifiable from Meric's data</td><td>Rule <code>weighted</code> with the calibrated
+Dorgan prefactor 0.263.</td></tr>
+<tr><td>DEV-006</td><td>TOS: no single (N, E) reaches 15 % at 0 L and 4 L</td><td>N = 5e13 cm<sup>-2</sup>, E fitted to Choi Fig. 4a (5.385 eV),
+deviations reported.</td></tr>
+<tr><td>DEV-007</td><td>TE/TFE kernel details (thermodynamic consistency, mesh convergence)</td><td>Barrier-side statistics, energy-resolved TFE, barrier at the edge midpoint, field over
+5 nm.</td></tr>
+<tr><td>DEV-008</td><td>Linear algebra without PETSc (Windows-native stack)</td><td> SuperLU, MKL PARDISO, in-house FGMRES fieldsplit with pyamg, static condensation.</td></tr>
+<tr><td>DEV-009</td><td>Meshing without TetGen / MMG</td><td>gmsh only: transfinite conformal shell, Frontal-Delaunay remainder, extrusion for 3D,
+regeneration-based adaptivity.</td></tr>
+<tr><td>DEV-010</td><td>A mobility driving-force floor \(F_\text{min} = 10^{-3}U_T/h\) saturates the velocity on fine meshes</td><td>Mesh-independent
+\(F_\text{min}\) = 25.9 V/m.</td></tr>
+</table>
+
+<h2>Key assumptions by topic</h2>
+<table>
+<tr><th>Topic</th><th>IDs</th><th>Summary</th></tr>
+<tr><td>Scaling, units, constants</td><td>A-0002 ... A-0004</td><td>\(\mu_0\) = 1000 cm<sup>2</sup>/Vs; multiplicative units only; CODATA 2018.</td></tr>
+<tr><td>Statistics</td><td>A-0101 ... A-0105, A-2004</td><td>\(N_\text{ref}\) = Boltzmann effective density; Hermite tables with exact slopes;
+S1p puddle model; S1 below the thermal density.</td></tr>
+<tr><td>Numerics</td><td>A-0201, A-0303, A-0401 ... A-0403, A-0502, A-0503, A-0805</td><td>Bernoulli series; bounded Newton updates;
+symmetric pattern; continuation defaults; equilibrium initial guess.</td></tr>
+<tr><td>Recombination</td><td>A-0601 ... A-0603, A-1005</td><td>R1 minority form; kink and zone-width criteria; SRH 1 ns midgap for SEG.</td></tr>
+<tr><td>Mobility</td><td>A-0701 ... A-0705, A-0801, A-0802, A-2005</td><td>Konar SO energies; hBN SO parameters; density floor; SEG
+impurities; per-edge evaluation; contact shares; Dorgan floor.</td></tr>
+<tr><td>Contacts, sheets, junctions</td><td>A-0901 ... A-0905, A-1001 ... A-1004, A-1603, A-2002, A-2003</td><td>Footprint integration;
+Schottky 2D flux; projected occupancy; TOS calibration; TE/TFE details; no Dirichlet on sheet vertices; polarization
+calibration; D2 calibrated values.</td></tr>
+<tr><td>Curvature, 3D</td><td>A-1101 ... A-1104, A-1301 ... A-1304</td><td>Mapped built-in meshes; exported normals; local C<sub>ox</sub>;
+prism split; contact-line weights; extrinsic flips.</td></tr>
+<tr><td>Solvers</td><td>A-1201 ... A-1204</td><td>Ruge-Stuben AMG; threading; condensation set; advisor rules.</td></tr>
+<tr><td>Workflow</td><td>A-1401 ... A-1404, A-1501 ... A-1503, A-1601 ... A-1604, A-1701 ... A-1703</td><td>Gate height, stack extents,
+end faces, contact geometries; sheet size function, shell rows, adaptivity indicator; T = 300 K, gate work-function rules,
+physics mapping; metric resampling, \(\varphi_F\) weighting, de-embedding guard.</td></tr>
+<tr><td>Benchmarks</td><td>A-1901, A-1902, A-2001 ... A-2005</td><td>D1-CAL configuration; v<sub>sat</sub> prefactor for D1/D2; midgap gate rule
+for D3.</td></tr>
+</table>
+
+<h2>Known model limitations</h2>
+<ul>
+<li>Isothermal (no self-heating); drift-diffusion (ballistic effects only through the optional correction).</li>
+<li>No interband (Klein) tunnelling at graphene p-n junctions: strongly doped junctions (D2 TOS access) are limited by the R1
+relaxation time.</li>
+<li>S3 (digitised SEG DOS) not yet available; D3 uses the parabolic S2 model.</li>
+<li>3D meshes are y-extrusions; general unstructured 3D meshing with surface-Delaunay repair is not implemented.</li>
+<li>No distributed-memory linear solves (PETSc not used).</li>
+</ul>

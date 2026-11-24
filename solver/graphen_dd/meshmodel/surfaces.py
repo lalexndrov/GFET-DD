@@ -1,4 +1,4 @@
-"""Analytic test surfaces for the 3D/2D sheet kernels (TDD 13.2 step 13: T-8 MMS, surface measures, MR-2 checks).
+"""Analytic test surfaces for the 3D/2D sheet kernels (step 13: T-8 MMS, surface measures, MR-2 checks).
 
 * ``icosphere(R, level)``           subdivided icosahedron projected to the sphere (closed, nearly uniform)
 * ``cylinder(R, length, n_theta, n_y)``  structured lateral surface (open at y = 0 and y = length)

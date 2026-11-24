@@ -1,4 +1,4 @@
-"""Matrix inspection on hook events (TDD 8.1): the first Jacobian of a sweep (or of an equilibrium solve) and the
+"""Matrix inspection on hook events: the first Jacobian of a sweep (or of an equilibrium solve) and the
 Jacobian of a failed Newton solve are fingerprinted (MatrixReport) and, optionally, written to ``out_dir``.
 """
 

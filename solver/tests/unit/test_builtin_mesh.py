@@ -68,7 +68,7 @@ def test_uniaxial_tensor_and_tilt():
     th = math.radians(27)
     eps = uniaxial_tensor(3.76, 6.9, np.array([[math.sin(th), math.cos(th)]]))[0]
     assert eps[1, 1] == pytest.approx(3.76 * math.cos(th) ** 2 + 6.9 * math.sin(th) ** 2)
-    assert eps[1, 1] == pytest.approx(4.41, abs=0.01)                    # TDD Appendix A value
+    assert eps[1, 1] == pytest.approx(4.41, abs=0.01)                    # reference value
     np.testing.assert_allclose(eps, eps.T)
     assert np.linalg.eigvalsh(eps) == pytest.approx([3.76, 6.9])
 

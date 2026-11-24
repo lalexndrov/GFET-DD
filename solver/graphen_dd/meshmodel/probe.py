@@ -1,4 +1,4 @@
-"""Normal-distance environment probe (TDD 4.6, 7.3 EnvironmentProbe, PS 3.2).
+"""Normal-distance environment probe .
 
 For a point x on Gamma with unit normal n (gate side = +n), rays x + t s n (s = +1 'above', s = -1 'below'),
 0 < t <= d_max, are clipped against every candidate triangle of the bulk mesh (Cyrus-Beck clipping of a segment by a

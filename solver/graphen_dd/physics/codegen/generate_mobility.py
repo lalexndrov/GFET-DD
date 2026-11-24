@@ -1,4 +1,4 @@
-"""SymPy code generation of the closed-form mobility / saturation expressions and their derivatives (TDD 4.6, 7.4).
+"""SymPy code generation of the closed-form mobility / saturation expressions and their derivatives.
 
 Run once after changing an expression:
 
@@ -51,7 +51,7 @@ def expressions() -> dict[str, tuple[list[sp.Symbol], dict[str, sp.Expr], str]]:
     # regularised driving force
     fr = sp.sqrt(dphi ** 2 + Fmin ** 2)
     out["regularised_force"] = ([dphi, Fmin], {"F": fr, "dF_ddphi": sp.diff(fr, dphi)},
-                                "F = sqrt(dphi^2 + Fmin^2) (TDD 5.11.6) and dF/d(dphi).")
+                                "F = sqrt(dphi^2 + Fmin^2) and dF/d(dphi).")
     return out
 
 

@@ -1,14 +1,14 @@
-"""Damped Newton method with backtracking and bounded updates (TDD 5.6 item 3, 5.13).
+"""Damped Newton method with backtracking and bounded updates.
 
 Works on any problem object exposing ``residual_jacobian(u, want_jac) -> (F, J)`` in scaled units.
-Convergence (TDD 5.6): ||du||_inf < tol_update  and  ||F|| <= max(tol_residual * ||F_0||, floor).  The absolute
+Convergence: ||du||_inf < tol_update  and  ||F|| <= max(tol_residual * ||F_0||, floor).  The absolute
 floor is the round-off level of the residual (ASSUMPTION A-0303):
 
     floor = max(abs_floor, problem.residual_floor() [if provided], 16 eps || |J| |u| ||_2),
 
 the last term being the residual resolution attainable with unknowns represented to machine precision.
 Damping (ASSUMPTION A-0503): every component of the Newton correction du is bounded, |du_i| <= max_step (5 U_T,
-'componentwise', TDD 5.6) or the whole correction is scaled ('global').  The step length alpha in
+'componentwise') or the whole correction is scaled ('global').  The step length alpha in
 {1, 1/2, ..., min_alpha} is then chosen by
 
 * 'monotonicity' (default): natural monotonicity test (Deuflhard), ||J^-1 F(u + alpha du_b)|| <= (1 - lam/4) ||du||

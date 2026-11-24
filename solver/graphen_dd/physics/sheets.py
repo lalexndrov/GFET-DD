@@ -1,4 +1,4 @@
-"""Charge sheets: fixed charge, polarization charge, discrete traps, amphoteric D_it, TOS band (TDD 4.2, 4.5).
+"""Charge sheets: fixed charge, polarization charge, discrete traps, amphoteric D_it, TOS band.
 
 A charge sheet lives on a set of bulk vertices (Gamma itself or an offset interface such as Gamma_TOS) with dual
 measures |w| and contributes  F_psi,i -= lam |w_i| sigma_i  to the Poisson rows.  Occupied-state charges depend on
@@ -14,7 +14,7 @@ energy origin of the state distribution:
 
 A ``LevelDistribution`` is a set of energy nodes eps_j (relative to E_ref) with densities w_j, a charge type
 (acceptor -1 / donor +1) and a degeneracy g_j:
-    acceptor:  sigma_j = -w_j / (1 + g_j exp(eps_j/kT + x))       (TDD: -e N / (1 + g exp((E_t - E_F)/kT)))
+    acceptor:  sigma_j = -w_j / (1 + g_j exp(eps_j/kT + x))       (= -e N / (1 + g exp((E_t - E_F)/kT)))
     donor:     sigma_j = +w_j / (1 + g_j exp(-eps_j/kT - x))
 Continuous distributions are integrated with composite Gauss-Legendre panels (width <= kT/4 at 300 K).
 """
@@ -102,7 +102,7 @@ class LevelDistribution:
     @classmethod
     def gaussian(cls, N_cm2: float, center: float, width: float, kind: str = "acceptor",
                  n_sigma: float = 6.0) -> "LevelDistribution":
-        """Gaussian band (center, standard deviation width [J]) with total density N [cm^-2] (TOS, TDD 4.5)."""
+        """Gaussian band (center, standard deviation width [J]) with total density N [cm^-2] (TOS)."""
         N = N_cm2 * CM2
         dens = lambda E: N / (np.sqrt(2 * np.pi) * width) * np.exp(-0.5 * ((E - center) / width) ** 2)
         d = cls.continuous(dens, center - n_sigma * width, center + n_sigma * width, kind,
@@ -115,7 +115,7 @@ class LevelDistribution:
                        D_it: float | None = None, E_cnl: float = 0.0, width: float = 0.1 * EV,
                        E_tail: float = 0.05 * EV, table=None) -> "LevelDistribution":
         """Amphoteric D_it over the gap [-E_g/2, E_g/2] (relative to midgap): acceptor-like above E_CNL, donor-like
-        below (TDD 4.5).  Shapes: 'uniform' (D_it = n_tr/E_g), 'gaussian_midgap' (center E_CNL, std width),
+        below.  Shapes: 'uniform' (D_it = n_tr/E_g), 'gaussian_midgap' (center E_CNL, std width),
         'band_tails' (exponential from both edges, decay E_tail), 'table' ((E [J] rel. midgap, D [m^-2 J^-1]) arrays).
         Give either the total n_tr [cm^-2] or the peak/uniform D_it [eV^-1 cm^-2]."""
         lo, hi = -0.5 * E_g, 0.5 * E_g
@@ -186,7 +186,7 @@ class ChargeSheet:
         return sig, ds
 
     def freeze(self, psi: np.ndarray, phin: np.ndarray, phip: np.ndarray, scaling) -> "ChargeSheet":
-        """v1 variant: occupancy charge of the current solution, held fixed afterwards (TDD 4.5)."""
+        """v1 variant: occupancy charge of the current solution, held fixed afterwards."""
         phi = (phip if self.fermi == "p" else phin)[self.proj]
         s, _ = self.distribution.charge(self.a - psi[self.vertices] + phi, scaling.kT)
         out = ChargeSheet(self.name + " (frozen)", self.vertices, self.weights, self.proj, self.a, self.fermi,

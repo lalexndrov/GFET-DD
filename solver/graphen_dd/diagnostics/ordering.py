@@ -1,4 +1,4 @@
-"""Fill-reducing / bandwidth-reducing orderings and their measures (TDD 8.2 'Bandwidth/profile').
+"""Fill-reducing / bandwidth-reducing orderings and their measures .
 
 Permutations of the symmetrised pattern: natural, RCM (SciPy csgraph), COLAMD and minimum degree on A^T + A (the
 column orderings SuperLU computes internally, exposed through ``splu(...).perm_c``).  Applied symmetrically they are

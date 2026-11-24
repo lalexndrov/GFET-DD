@@ -1,4 +1,4 @@
-"""Flexible GMRES (right preconditioning, restarted) (TDD 5.7, 7.7; Saad, SIAM J. Sci. Comput. 14, 461 (1993)).
+"""Flexible GMRES (right preconditioning, restarted) (Saad, SIAM J. Sci. Comput. 14, 461 (1993)).
 
 Right preconditioning keeps the monitored residual the true residual ||b - A x||; the flexible variant stores the
 preconditioned directions Z so that the preconditioner may change between iterations (e.g. an inner Krylov solve).

@@ -1,8 +1,8 @@
-"""Verification-report writer (TDD 13.1 rule 3, 14.7).
+"""Verification-report writer.
 
-Every build step produces ``reports/stepNN_<name>/`` containing PNG figures, the plotted data
-as CSV/JSON, ``report.md`` (purpose, inputs, figures, expected-vs-obtained table with pass/fail,
-limitations, regeneration command, provenance) and a row in ``reports/index.md``.
+Every build step produces ``reports/stepNN_<name>/`` at the repository root (generated, not versioned) containing PNG
+figures, the plotted data as CSV/JSON, ``report.md`` (purpose, inputs, figures, expected-vs-obtained table with
+pass/fail, limitations, regeneration command, provenance) and a row in ``reports/index.md``.
 
 Usage (inside a step script)::
 
@@ -26,7 +26,7 @@ from typing import Any
 
 from graphen_dd.devtools import provenance
 
-REPORTS_DIR = provenance.REPO_ROOT / "reports"
+REPORTS_DIR = provenance.REPO_ROOT.parent / "reports"    # <repo>/reports (generated, not versioned)
 
 
 @dataclass
@@ -87,7 +87,7 @@ class StepReport:
     assumptions: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     tests: list[str] = field(default_factory=list)
-    reports_dir: Path | None = None        # default: solver/reports; the workflow phase writes to workflow/reports
+    reports_dir: Path | None = None        # default: graphen-dd/reports (steps 0-17); studies: studies/.../reports
     provenance_extra: dict[str, Any] = field(default_factory=dict)   # merged into the provenance record
     test_command: str = "python -m pytest -m step{step:02d}"
 

@@ -1,4 +1,4 @@
-"""Closed-form reference expressions (TDD Appendix A).
+"""Closed-form reference expressions.
 
 These scalar formulas are used as verification references and for quick estimates.  They are
 not used inside the assembly kernels.  All inputs and outputs are SI unless stated otherwise.
@@ -15,7 +15,7 @@ from graphen_dd.constants import EPS0, HBAR, K_B, M_E, Q_E, T_DEFAULT, V_F_GRAPH
 def dirac_Ng(T: float = T_DEFAULT, v_F: float = V_F_GRAPHENE) -> float:
     """Effective sheet density N_g = (2/pi) (k_B T / (hbar v_F))^2 [m^-2].
 
-    With n = N_g * F_1(eta) for the clean Dirac cone (TDD 4.4, model S1).
+    With n = N_g * F_1(eta) for the clean Dirac cone (model S1).
     """
     return (2.0 / math.pi) * (K_B * T / (HBAR * v_F)) ** 2
 

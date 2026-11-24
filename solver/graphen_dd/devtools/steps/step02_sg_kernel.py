@@ -1,4 +1,4 @@
-"""Step 02 - Bernoulli function and degenerate Scharfetter-Gummel edge kernel (TDD 13.2 step 2, 5.11.6).
+"""Step 02 - Bernoulli function and degenerate Scharfetter-Gummel edge kernel.
 
 Verification content: Bernoulli branches (accuracy vs. 50-digit mpmath, continuity at the switch points,
 identities, overflow safety); SG edge flux (thermodynamic consistency for 1000 random edges incl. heterojunction
@@ -263,7 +263,7 @@ def run() -> StepReport | None:
     _fig_bernoulli(rep, xs, errs)
     _fig_flux_maps(rep, mats)
 
-    rep.assumptions.append("A-0201: B' uses a 5-term series for |x| < 0.1 (TDD: 3 terms for |x| < 1e-3) to avoid the "
+    rep.assumptions.append("A-0201: B' uses a 5-term series for |x| < 0.1 (instead of the usual 3 terms for |x| < 1e-3) to avoid the "
                            "cancellation in 1 - x - B(x); accuracy 3.5e-15 relative everywhere.")
     rep.notes.append("Derivative columns of the kernel: (psi_k, psi_l, phi_k, phi_l, phi'_k, phi'_l); the last two "
                      "(other carrier) are non-zero only through a mobility that depends on the total density.")

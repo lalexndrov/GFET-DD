@@ -1,4 +1,4 @@
-"""Sheet-only drift-diffusion problem with prescribed electrostatic potential (TDD 13.2 step 3).
+"""Sheet-only drift-diffusion problem with prescribed electrostatic potential.
 
 Unknowns u = [phi_n (N_Gamma) | phi_p (N_Gamma)] (scaled by U_T); psi on Gamma is given.  This is the
 transport half of the coupled problem and uses exactly the same local contributions (``SheetDD``),

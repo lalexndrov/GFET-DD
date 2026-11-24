@@ -1,0 +1,125 @@
+<!-- title: Dielectrics, orientation, curvature -->
+<!-- reports: step11 step14 step15 step21 -->
+<h1>Dielectrics, orientation and curvature</h1>
+<p class="lead">Linear, possibly anisotropic dielectrics whose crystal or layer axes follow the local geometry; conformal
+stacks on curved sheets.</p>
+
+<h2>Models in the code</h2>
+<table class="catalogue">
+<tr><th>Model</th><th>What it describes</th><th>Deck</th><th>Code</th></tr>
+<tr><td>uniaxial permittivity</td><td>\(\varepsilon_\perp\) along the layer normal, \(\varepsilon_\parallel\) in plane (hBN, WSe<sub>2</sub>, SiC)</td><td>material database</td><td><code>physics/materials.yaml</code>, <code>meshmodel/kernels2d.py</code>, <code>kernels3d.py</code></td></tr>
+<tr><td>orientation field</td><td>layer normal per cell: flat, following the membrane, or fixed crystal axes</td><td><code>anisotropy.orientation</code></td><td><code>meshmodel/orientation.py</code></td></tr>
+<tr><td>EOT stacks</td><td>layer thickness from an equivalent oxide thickness</td><td><code>thickness: derived</code></td><td><code>workflow/geometry/stacks.py</code></td></tr>
+<tr><td>bends</td><td>sin<sup>2</sup>, arc, step and tabulated profiles of the sheet with conformal shells</td><td><code>template.curvature</code></td><td><code>meshmodel/curved.py</code>, <code>workflow/geometry/curvature.py</code></td></tr>
+<tr><td>curvature modes</td><td>membrane (gap kept) / facet (gap collapses on steep flanks, D3)</td><td><code>curvature_mode</code></td><td><code>workflow/build.py</code></td></tr>
+<tr><td>strain hook</td><td>arc-length strain shifting the Dirac point or the gap</td><td><code>strain</code></td><td><code>core/sheet_dd.py: apply_band_shifts</code></td></tr>
+</table>
+
+<h2>1. Permittivity tensors</h2>
+<p>Each material is uniaxial with an out-of-plane component \(\varepsilon_\perp\) (along the layer normal \(m\)) and an
+in-plane component \(\varepsilon_\parallel\):</p>
+\[ \varepsilon(x) = \varepsilon_\parallel\,(I - m m^T) + \varepsilon_\perp\,m m^T . \]
+<p>The P1 element stiffness uses the per-cell tensor directly; isotropic materials are the special case
+\(\varepsilon_\parallel=\varepsilon_\perp\).</p>
+<table>
+<tr><th>Material</th><th>\(\varepsilon_\perp\)</th><th>\(\varepsilon_\parallel\)</th><th>Orientation default</th><th>Source</th></tr>
+<tr><td>vacuum</td><td>1</td><td>1</td><td>isotropic</td><td>-</td></tr>
+<tr><td>SiO<sub>2</sub></td><td>3.9</td><td>3.9</td><td>isotropic</td><td>thermal oxide</td></tr>
+<tr><td>HfO<sub>2</sub></td><td>16</td><td>16</td><td>follow_offset_surface</td><td>ALD</td></tr>
+<tr><td>Al<sub>2</sub>O<sub>3</sub></td><td>9</td><td>9</td><td>follow_offset_surface</td><td>ALD</td></tr>
+<tr><td>hBN</td><td>3.76</td><td>6.9</td><td>follow_offset_surface</td><td>Laturia et al., npj 2D Mater. Appl. 2, 6 (2018)</td></tr>
+<tr><td>WSe<sub>2</sub></td><td>3.8</td><td>3.8</td><td>follow_offset_surface</td><td>nominal</td></tr>
+<tr><td>4H-SiC</td><td>10.03 (c axis)</td><td>9.66</td><td>fixed, c axis = z (A-0402)</td><td>Patrick &amp; Choyke, PRB 2, 2255 (1970)</td></tr>
+</table>
+<p>Effective permittivities can override a material in a deck (e.g. D1-CAL: \(\varepsilon_\text{eff} = C_et/\varepsilon_0 =
+12.91\) for 15 nm HfO<sub>2</sub> with \(C_e\) = 762 nF/cm<sup>2</sup>).</p>
+
+<h2>2. Orientation field (layer normal per cell)</h2>
+<table>
+<tr><th>Spec</th><th>Layer normal \(m\)</th><th>Use</th></tr>
+<tr><td><code>isotropic</code></td><td>irrelevant</td><td>SiO<sub>2</sub>, vacuum</td></tr>
+<tr><td><code>fixed</code></td><td>crystal axis of the material (2D: (x, z) components)</td><td>SiC c axis; D3 facet mode</td></tr>
+<tr><td><code>follow_offset_surface</code></td><td>normal of the offset of \(\Gamma\) through the cell: the analytic normal
+\(n(\xi)\) at the foot point of the cell centroid</td><td>conformal vdW / ALD layers (hBN, WSe<sub>2</sub>, high-k)</td></tr>
+<tr><td><code>follow_membrane</code></td><td>as above for the substrate (axes rotate with the bend)</td><td>D3 membrane mode</td></tr>
+</table>
+<p>Meshes export the field per cell (<code>cell_normal</code>, MR-10): exact offset-surface normals in the conformal shell
+(verified \(|\Delta m| = 0\)); without an exported field the normal of the nearest sheet vertex is used. Example of why it
+matters: on a 27&deg; slope rotated hBN has \(\varepsilon_{zz} = 3.76\cos^2 + 6.9\sin^2 = 4.41\) (+17 %); a coaxial hBN capacitor
+with a fixed instead of radial axis changes \(C\) at first order.</p>
+
+<h2>3. EOT-derived stacks</h2>
+\[ \mathrm{EOT} = \sum_i t_i\,\frac{3.9}{\varepsilon_{\perp,i}}, \]
+<p>with \(\varepsilon_\perp\) (or the effective override) of each gate-stack layer. One layer may have
+<code>thickness: derived</code>; an explicit stack inconsistent with the deck EOT is rejected (e.g. a nominal
+7.5 nm HfO<sub>2</sub> on 2 nm WSe<sub>2</sub> with EOT 4.3 nm). Results: D1 HfO<sub>2</sub> 17.64 nm, D2 HfO<sub>2</sub>
+9.22 nm, D3 Al<sub>2</sub>O<sub>3</sub> 9.92 nm.</p>
+
+<h2>4. Curved sheets and conformal shells</h2>
+<p>Profiles with exact derivatives:</p>
+<ul>
+<li><b>sin<sup>2</sup> bump</b> \(z = A\sin^2(\pi(x-x_0)/L)\): \(R_\text{min} = L^2/(2\pi^2|A|)\), max slope \(\pi A/L\);</li>
+<li><b>arc train</b>: tangent-continuous circular arcs of radius \(R\) and half-angle \(\theta_0\) (half valley, hills, valleys,
+half valley), constant \(|\kappa| = 1/R\);</li>
+<li><b>step</b>: S-shaped step of height \(h\) from a valley arc and a hill arc of radius \(R\);</li>
+<li><b>table</b>: \(C^2\) cubic spline with zero end slopes; sums of non-overlapping bends.</li>
+</ul>
+<p>Conformal layers are exact offset strips \(\{\Gamma(\xi)+\zeta n(\xi)\}\) with normal end faces; the Steiner formula gives
+their area \(A = \Delta\zeta\,S - \tfrac12(\zeta_\text{hi}^2-\zeta_\text{lo}^2)\Delta\theta\), which the geometry module
+reproduces to \(10^{-11}\). Validity: \(R_\text{min}\ge\max(50\,\text{nm}, t_\text{stack}+2\,\text{nm})\), slope \(\le\tan60^\circ\),
+no offset self-intersection.</p>
+
+<h3>Local gate capacitance on bends</h3>
+<p>A conformal shell of thickness \(t\) on a bend of radius \(R\) behaves like a coaxial capacitor:</p>
+\[ \frac{C_\text{ox}(s)}{\varepsilon/t}\Big|_\text{hill} = \frac{t}{R\ln(1+t/R)},\qquad
+   \frac{C_\text{ox}(s)}{\varepsilon/t}\Big|_\text{valley} = \frac{t}{R\ln(R/(R-t))}. \]
+<p>At \(t\) = 17.6 nm, \(R\) = 50 nm: 1.167 (hill) and 0.811 (valley); the solver reproduces 1.167 / 0.812 on built-in and
+gmsh meshes (local \(C_\text{ox}\) from the Dirichlet reactions of a metallic sheet, A-1103).</p>
+<div class="figrow">
+<fig src="reports/step14_geometry/geometry_curved_A40.png">D1 with a sin<sup>2</sup> bend (A = 40 nm, L = 250 nm)
+under the gate (step 14): the gate oxide is built from exact offset curves; arrows show the layer normal.</fig>
+<fig src="reports/step15_mesh/local_cox_gmsh.png">Local \(C_\text{ox}(s)\) of a train of arcs on a gmsh mesh
+(step 15): the plateaus reach the coaxial hill and valley values.</fig>
+</div>
+<div class="figrow">
+<fig src="studies/reports/step21_curvature/local_cox_vs_s.png">Step 21, D1 template: local gate coupling
+\(d\sigma/dV_G\) along bends at the gate centre and at the gate edge, including \(C_q\) in series; within 0.4 % of the coaxial
+law (hill factor 1.108, valley 0.884).</fig>
+<fig src="reports/step11_curved/field_crowding.png">Field crowding at a bend near the gate edge (step 11):
+\(|E|\) in the oxide is highest where the shell is concave.</fig>
+</div>
+<fig src="studies/reports/step21_curvature/d1_d2_curvature.png">Effect of bends on D1 and D2 transfer curves and of the
+strain hook on the CNP (step 21): +65 mV (D1) and +62 mV (D2) at the default \(f_\text{adh}\) = 0.1, \(g_s\) = 10 eV.</fig>
+
+<h3>D3 curvature modes: membrane and facet (gap collapse)</h3>
+<p><b>Membrane</b> (default): the SiC membrane bends elastically, \(E_g\) stays constant and the substrate axes follow the
+bend (<code>follow_membrane</code>). <b>Facet</b>: the SiC axes are fixed and every SEG vertex of \(\Gamma\) whose
+inclination \(\theta = \arctan|z'|\) exceeds \(\theta_c\) (default 10&deg;) becomes zero-gap graphene (buffer layer replaced by
+graphene on steep facets). The switch is sharp (A-2101); the collapsed vertices form their own environment (undoped S1b,
+\(n_0\) = 5e11 cm<sup>-2</sup>, host mobility, R1 1 ps, A-2102; or <code>curvature_mode.env</code>) and the SEG / graphene edges
+become TE/TFE heterojunctions automatically. For a sin<sup>2</sup> bump the flanks collapse while the top and the feet keep
+the gap: \(A\) = 10 nm at \(L\) = 250 nm (max slope 7.2&deg;) survives \(\theta_c\) = 10&deg;; \(A\) = 20 nm (14&deg;) and 40 nm
+(27&deg;) create graphene islands in series with gapped SEG.</p>
+<pre>curvature_mode: {mode: facet, theta_c: 10 deg, env: null}</pre>
+<div class="figrow">
+<fig src="studies/reports/step21_curvature/gap_collapse_map.png">D3 facet mode (step 21): inclination along sin<sup>2</sup>
+bends and the collapsed fraction of the gate length versus amplitude and \(\theta_c\) (77 / 51 / 0 % at A = 20 nm for
+5 / 10 / 20&deg;).</fig>
+<fig src="studies/reports/step21_curvature/d3_membrane_vs_facet.png">D3 transfer curves at \(V_D\) = 50 mV and 1 V: the
+membrane mode barely changes the switch; collapsed facets add graphene islands and raise the off current.</fig>
+</div>
+
+<h3>Strain hook (optional)</h3>
+<p>Arc-length strain of a sheet stretched over the bend, reduced by an adhesion / slip factor and capped:</p>
+\[ \varepsilon_{xx}(s) = \min\big\{f_\text{adh}\big(\sqrt{1+z'^2}-1\big),\ \varepsilon_\text{max}\big\}, \]
+<p>which enters only through position-dependent band edges on \(\Gamma\) (<code>SheetDD.apply_band_shifts</code>): Dirac sheets
+\(\Delta E_D = g_s\varepsilon_{xx}\) (both band edges), gapped sheets \(\Delta E_g = a_g\varepsilon_{xx}\) symmetric about midgap
+(A-2103). Defaults \(f_\text{adh}\) = 0 (off), \(\varepsilon_\text{max}\) = 2 %; the step-21 sensitivity case uses
+\(f_\text{adh}\) = 0.1, \(g_s\) = 10 eV (max \(\varepsilon_{xx}\) = 1.2 % at \(A\) = 40 nm, \(L\) = 250 nm).</p>
+<pre>strain: {f_adh: 0.1, eps_max: 0.02, g_s: 10 eV, a_g: 0 eV}</pre>
+
+<h2>5. Electrodes</h2>
+<p>Dirichlet \(\psi = V + (\Phi_0-\Phi_m)/e\) on gate, back plane and contact metal. Metal regions are holes in workflow
+meshes (their boundaries are electrodes) and Dirichlet cells in built-in meshes. Gate work-function rules of the decks:
+explicit value, <code>Phi0</code>, <code>auto_center_CNP</code> (\(\Phi_0 + eV_c\), the Dirac point at the window centre
+\(V_c\), A-1602) and <code>auto_center_midgap</code> (\(\chi + E_g/2 + eV_c\) of the channel, A-2001).</p>

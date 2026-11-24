@@ -1,4 +1,4 @@
-"""Step 03: fixed sparse pattern, assembly maps and scatter plan (TDD 5.12)."""
+"""Step 03: fixed sparse pattern, assembly maps and scatter plan."""
 
 from __future__ import annotations
 

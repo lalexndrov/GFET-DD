@@ -1,4 +1,4 @@
-"""Gummel (decoupled) iteration used to improve initial guesses (TDD 5.6 item 4).
+"""Gummel (decoupled) iteration used to improve initial guesses.
 
 One sweep: nonlinear Poisson in psi for frozen (phi_n, phi_p), then the continuity equations in (phi_n, phi_p)
 for frozen psi on Gamma.  Both sub-problems are solved with the damped Newton method.

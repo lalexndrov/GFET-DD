@@ -1,0 +1,87 @@
+<!-- title: Generation-recombination -->
+<!-- reports: step06 step20 -->
+<h1>Generation-recombination</h1>
+<p class="lead">Net recombination rates per sheet vertex. Every model satisfies \(R = 0 \Leftrightarrow \varphi_n=\varphi_p\),
+\(\operatorname{sign}R = \operatorname{sign}(\varphi_p-\varphi_n)\), is differentiable and is valid for Fermi-Dirac statistics.</p>
+
+<h2>Models in the code</h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>environments.*.recombination</code></th><th>Code (<code>physics/recombination.py</code>)</th><th>Use</th></tr>
+<tr><td>none <span class="tag">default</span></td><td>electrons and holes do not exchange</td><td><code>{model: none}</code></td><td>-</td><td>unipolar tests</td></tr>
+<tr><td>R1</td><td>Fermi-level relaxation of gapless graphene</td><td><code>{model: R1, tau_r: 1 ps}</code></td><td><code>FermiLevelRelaxation</code></td><td>graphene, QFSG (D1, D2, D3 access)</td></tr>
+<tr><td>R2</td><td>Shockley-Read-Hall through a trap level</td><td><code>{model: R2, tau_n, tau_p}</code></td><td><code>SRH</code>, <code>srh_for_material</code></td><td>SEG (D3 channel)</td></tr>
+<tr><td>R3</td><td>direct (radiative) band-to-band</td><td><code>{model: R3, B}</code></td><td><code>DirectRecombination</code></td><td>negligible for the benchmarks</td></tr>
+<tr><td>R4</td><td>Auger</td><td>API only</td><td><code>Auger</code></td><td>-</td></tr>
+</table>
+<p>The rate enters the balances as \(-|\omega_k|eR_k\) (electrons) and \(+|\omega_k|eR_k\) (holes); models are selected per
+environment (sheet material) in the deck. Units: m<sup>-2</sup>s<sup>-1</sup>.</p>
+
+<h2>R1 - Fermi-level relaxation (zero-gap graphene)</h2>
+<h3>Physics</h3>
+<schem name="recombination_r1">Left: in a GFET at large drain bias the channel becomes ambipolar - holes come from the
+source, electrons from the drain, and their quasi-Fermi levels separate. Right: R1 relaxes both towards the common level
+\(\varphi^*\) that keeps the local net charge, with the time constant \(\tau_r\).</schem>
+<p>In the ambipolar regime of a GFET holes from the source and electrons from the drain meet at the charge-neutrality point
+and must annihilate. In gapless graphene this interband relaxation is very fast (carrier-carrier / Auger processes and
+optical-phonon emission, 0.1-2 ps) and keeps electrons and holes close to one Fermi level; analytic GFET models therefore use
+a single Fermi level. A two-carrier DD solver needs an explicit term, otherwise the pinch-off region is ill-posed.</p>
+<h3>Formula</h3>
+<p>Find the common quasi-Fermi potential \(\varphi^*\) that conserves the local net charge,</p>
+\[ g(\varphi^*) \equiv p(\eta_p(\varphi^*)) - n(\eta_n(\varphi^*)) - (p_k - n_k) = 0, \]
+<p>and relax towards it with the time constant \(\tau_r\):</p>
+\[ R_k = \frac{p_k - p(\varphi^*)}{\tau_r} = \frac{n_k - n(\varphi^*)}{\tau_r}. \]
+<p>\(g\) is monotone, \(g' = (N/U_T)[\mathcal F'(\eta_p^*)+\mathcal F'(\eta_n^*)]&gt;0\), so a safeguarded scalar Newton per vertex
+(vectorised with an active mask, at most 60 iterations, tolerance \(10^{-14}\)) converges globally. Derivatives by implicit
+differentiation: \(d\varphi^*/dx = -(\partial g/\partial x)/g'\). The rate is evaluated in the minority-carrier form
+\((n-n^*)/\tau_r\) if \(n&lt;p\), else \((p-p^*)/\tau_r\) (identical in exact arithmetic, A-0601).</p>
+<h3>Parameters and validity</h3>
+<p>\(\tau_r\) = 1 ps default (sweep 0.1-10 ps). Recombination length \(\sqrt{D\tau_r}\approx\) 20-60 nm; it sets the width
+of the ambipolar zone and should be resolved by \(h_\Gamma\). \(\tau_r\to0\) reproduces the single-Fermi-level (Meric)
+model: verified (T-11) within 1 % for \(\tau_r\) = 1 fs, with the kink at \(V_{sd} = V_{gs}-V_0\) &plusmn; 50 mV. \(\tau_r\) is an
+effective parameter, not a microscopic rate. Note: in DD without interband tunnelling, R1 is the only path for current
+across graphene p-n junctions; strongly doped junctions (D2 TOS access) are therefore \(\tau_r\)-limited.</p>
+<p class="muted">Sources: Rana, PRB 76, 155431 (2007); Winzer, Knorr, Malic, Nano Lett. 10, 4839 (2010); Johannsen et al., PRL
+111, 027403 (2013); Brida et al., Nat. Commun. 4, 1987 (2013); single-Fermi-level models: Meric et al. (2008), Thiele &amp;
+Schwierz, JAP 107, 094505 (2010), Jimenez &amp; Moldovan, IEEE TED 58, 4049 (2011); two-carrier DD for graphene: Ancona, IEEE
+TED 57, 681 (2010).</p>
+
+<h2>R2 - Shockley-Read-Hall (statistics-consistent)</h2>
+\[ R = \frac{np\big(1-e^{-(\varphi_p-\varphi_n)/U_T}\big)}{\tau_p(n+n_1)+\tau_n(p+p_1)}, \]
+<p>with \(n_1\), \(p_1\) the densities of the material statistics for the Fermi level at the trap level \(E_t\) (midgap
+default). The factor \(1-e^{-(\varphi_p-\varphi_n)/U_T}\) replaces \((np-n_i^2)/np\) and keeps \(R=0\) at equilibrium for
+Fermi-Dirac statistics. Default for SEG: \(\tau_n=\tau_p\) = 1 ns (A-1005); controls the subthreshold leakage floor and
+junction recombination of the gapped device. Sources: Shockley &amp; Read, PR 87, 835 (1952); Hall, PR 87, 387 (1952);
+Farrell et al., in Handbook of Optoelectronic Device Modeling (2017).</p>
+
+<h2>R3 - Direct (radiative)</h2>
+\[ R = B\,np\big(1-e^{-(\varphi_p-\varphi_n)/U_T}\big),\qquad B = 10^{-7}\ \text{cm}^2/\text{s}\ \text{(negligible for the benchmarks)}. \]
+
+<h2>R4 - Auger (sheet)</h2>
+\[ R = (C_nn + C_pp)\,np\big(1-e^{-(\varphi_p-\varphi_n)/U_T}\big). \]
+
+<h2>Report figures</h2>
+<div class="figrow">
+<fig src="reports/step06_recombination/ambipolar_profiles.png">Ambipolar channel at \(V_{DS}\) = 0.75 V (step 6): (a)
+electron and hole densities meet at the pinch-off point; (b) the hole current converts into electron current there;
+(c) the recombination rate R1 is concentrated in a zone of width \(\sim\sqrt{D\tau_r}\).</fig>
+<fig src="reports/step06_recombination/output_curves_kink.png">Output curves with the characteristic kink of
+GFETs (step 6): for \(\tau_r\to0\) the two-carrier model reproduces the single-Fermi-level charge-sheet model (black), and
+the kink appears at \(V_{sd} = V_{gs}-V_0\).</fig>
+</div>
+<fig src="reports/step06_recombination/tau_r_sensitivity.png" width="80">Sensitivity to \(\tau_r\) (step 6): (a)
+output curve for 1 fs ... 10 ps; (b) width of the recombination zone follows \(\sqrt{D\tau_r}\).</fig>
+
+<h2>Verification</h2>
+<table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>\(R=0\Leftrightarrow\varphi_n=\varphi_p\) and sign property (600 random vertices, all models)</td><td>exact</td></tr>
+<tr><td>Analytic derivatives (incl. implicit \(d\varphi^*/dx\) of R1) vs central FD</td><td>\(\le10^{-7}\)</td></tr>
+<tr><td>R1, \(\tau_r\) = 1 fs vs single-Fermi-level charge-sheet current through pinch-off</td><td>&lt; 1 %</td></tr>
+<tr><td>Continuity \(J_n+J_p\) through pinch-off</td><td>\(&lt;10^{-6}\)</td></tr>
+<tr><td>\(\tau_r\) homotopy 10 ps &rarr; 1 fs at \(V_{DS}\) = 1 V</td><td>converges at every stage</td></tr>
+</table>
+
+<h2>Deck usage</h2>
+<pre>recombination: {model: R1, tau_r: 1 ps}                  # graphene, QFSG
+recombination: {model: R2, tau_n: 1 ns, tau_p: 1 ns}       # SEG
+recombination: {model: none}</pre>

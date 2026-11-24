@@ -1,0 +1,35 @@
+# Small, fast deck for the runner demonstration and tests: D1-like GFET with line contacts at the sheet ends,
+# coarse mesh, short sweeps.
+schema: graphen_dd.deck/1
+device: demo-GFET
+title: demo GFET (L_g = 250 nm, line contacts, h_Gamma = 5 nm)
+template:
+  L_g: 250 nm
+  L_acc_S: 250 nm
+  L_acc_D: 250 nm
+  L_c: 0 nm
+  margin: 0 nm
+  t_air: 30 nm
+  t_gate_metal: 30 nm
+  EOT: 4.3 nm
+  gate_stack: [{name: oxide, material: HfO2, thickness: derived, extent: sheet}]
+  substrate: [{name: substrate, material: SiO2, thickness: 300 nm, extent: all}]
+sheet:
+  segments:
+    - {name: access_S, range: [contact_S_end, gate_start], env: access}
+    - {name: channel,  range: [gate_start, gate_end],     env: channel}
+    - {name: access_D, range: [gate_end, contact_D_start], env: access}
+  environments:
+    access:  {statistics: S1b, n0: 5e11 cm^-2, mobility: {model: constant, mu_n: 1200, mu_p: 1200},
+              recombination: {model: R1, tau_r: 1 ps}}
+    channel: {statistics: S1b, n0: 5e11 cm^-2, mobility: {model: constant, mu_n: 1000, mu_p: 1000},
+              recombination: {model: R1, tau_r: 1 ps}}
+contacts:
+  S: {model: lumped_line, geometry: line, R_C_W: 500 ohm*um}
+  D: {model: lumped_line, geometry: line, R_C_W: 500 ohm*um}
+  G: {metal: {work_function: auto_center_CNP}}
+bias_plan:
+  - {name: transfer_lin, V_D: 0.05, V_G: {sweep: [-0.5, 1.5, 0.25]}}
+  - {name: output, V_G: [0.5, 1.5], V_D: {sweep: [0.0, 1.0, 0.25]}}
+mesh: {h_gamma: 5 nm, h_gamma_fine: 2.5 nm}
+solver: {linear: {backend: pardiso}}

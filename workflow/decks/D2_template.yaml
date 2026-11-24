@@ -1,0 +1,33 @@
+# D2 template - TOS/WSe2 modulation-doped GFET.
+schema: graphen_dd.deck/1
+device: D2
+title: D2 template (hBN/SiO2, 3L WSe2, HfO2 from EOT 4.3 nm, TOS doping in the access regions, edge contacts)
+template:
+  L_g: 250 nm
+  L_acc_S: 250 nm
+  L_acc_D: 250 nm
+  L_c: 200 nm
+  EOT: 4.3 nm
+  gate_stack: [{material: WSe2, thickness: 2.0 nm, extent: sheet}, {material: HfO2, thickness: derived}]
+  substrate: [{material: SiO2, thickness: 275 nm, extent: all}, {material: hBN, thickness: 25 nm, extent: all}]
+sheet:
+  segments:
+    - {name: access_S, range: [contact_S_end, gate_start], env: hBN_TOS}
+    - {name: channel,  range: [gate_start, gate_end],     env: hBN_WSe2_HfO2}
+    - {name: access_D, range: [gate_end, contact_D_start], env: hBN_TOS}
+  environments:
+    hBN_TOS:       {statistics: S1b, n0: 7e10 cm^-2, mobility: {model: constant, mu_n: 17000, mu_p: 17000},
+                    vsat: {model: dorgan}, recombination: {model: R1, tau_r: 1 ps}}
+    hBN_WSe2_HfO2: {statistics: S1b, n0: 7e10 cm^-2, mobility: {model: constant, mu_n: 8000, mu_p: 8000},
+                    vsat: {model: dorgan}, recombination: {model: R1, tau_r: 1 ps}}
+charge_sheets:
+  - {name: TOS, kind: acceptor_gaussian, offset: 2.0 nm, ranges: [access_S, access_D], N: 5e13 cm^-2, E: -5.6 eV,
+     width: 0.2 eV, occupancy: local_quasi_equilibrium}
+anisotropy:
+  orientation: {SiO2: isotropic, hBN: follow_offset_surface, WSe2: follow_offset_surface, HfO2: follow_offset_surface}
+contacts:
+  S: {model: lumped_line, geometry: edge, R_C_W: 150 ohm*um}
+  D: {model: lumped_line, geometry: edge, R_C_W: 150 ohm*um}
+bias_plan:
+  - {name: transfer_lin, V_D: 0.05, V_G: {sweep: [-1.0, 2.0, 0.025]}}
+  - {name: transfer_sat, V_D: 1.0, V_G: {sweep: [-1.0, 2.0, 0.025]}}

@@ -1,4 +1,4 @@
-"""Out-of-process linear-algebra mode (TDD 7.7, 5.12.4): dump / load of a linear system and an external solve.
+"""Out-of-process linear-algebra mode: dump / load of a linear system and an external solve.
 
 ``dump(A, b, dofmap, path)`` writes ``<path>.npz`` (indptr/indices/data/shape/b), ``<path>.mtx`` (MatrixMarket),
 ``<path>.rhs.mtx`` and ``<path>.dofmap.json``.  ``solve_external(A, b, cmd, workdir)`` dumps the system, runs an

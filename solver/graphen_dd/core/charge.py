@@ -1,4 +1,4 @@
-"""Sheet charge on Gamma and its derivatives (TDD 4.2, App. B.7).
+"""Sheet charge on Gamma and its derivatives.
 
 sigma = e (p - n) + sigma_f (+ traps, step 9), in units of e N0.  Derivatives w.r.t. (psi, phi_n, phi_p):
 

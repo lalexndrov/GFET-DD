@@ -1,0 +1,63 @@
+<!-- title: Libraries: where and why -->
+<h1>Libraries: where and why</h1>
+<p class="lead">Every third-party package GRAPHEN-DD uses, the modules that import it and the job it does. Versions are
+those verified in the project environment <code>graphen-dd/.venv</code> (Windows 11, CPython 3.13.5); the living list with
+installation notes is <code>graphen-dd/LIBRARIES.md</code>.</p>
+
+<schem name="library_map">Libraries grouped by the part of GRAPHEN-DD that uses them. The solver core needs only
+numpy, scipy and numba; everything else is optional or belongs to the workflow, the linear-solver backends or the
+verification tooling.</schem>
+
+<h2>1. Required by the solver core</h2>
+<table>
+<tr><th>Package</th><th>Version</th><th>Where (<code>solver/graphen_dd/</code>)</th><th>What for</th></tr>
+<tr><td><b>numpy</b></td><td>2.5.5</td><td>everywhere</td><td>arrays and vectorised kernels: all vertex and edge quantities are numpy arrays; groups of edges are evaluated at once</td></tr>
+<tr><td><b>scipy.sparse</b></td><td>1.18.1</td><td><code>core/pattern.py</code>, <code>core/assembler.py</code>, <code>linsolve/*</code></td><td>CSR matrices on a fixed sparsity pattern (assembly by scatter maps), sparse products and slicing</td></tr>
+<tr><td><b>scipy.sparse.linalg</b></td><td>1.18.1</td><td><code>linsolve/scipy_backend.py</code>, <code>linsolve/schur.py</code>, <code>linsolve/fieldsplit.py</code>, <code>diagnostics/*</code></td><td>SuperLU (default direct solver), <code>LinearOperator</code> for the Krylov solver, condition estimates, fill-in statistics</td></tr>
+<tr><td><b>scipy.special</b></td><td>1.18.1</td><td><code>physics/fermi.py</code>, <code>statistics.py</code>, <code>dos.py</code>, <code>sheets.py</code>, <code>core/te_tfe_edge.py</code></td><td><code>spence</code> (dilogarithm of the Dirac Fermi integral \(\mathcal F_1\)), <code>expit</code> / <code>log_expit</code> (overflow-safe Fermi functions), <code>erf</code> (Gaussian-broadened DOS); the quadratures themselves are in-house with numpy's Gauss-Legendre / Gauss-Hermite nodes</td></tr>
+<tr><td><b>scipy.spatial</b></td><td>1.18.1</td><td><code>meshmodel/orientation.py</code>, <code>physics/sheets.py</code></td><td><code>cKDTree</code>: nearest layer-normal sample per cell; projection of charge-sheet vertices onto the transport sheet</td></tr>
+<tr><td><b>numba</b></td><td>0.68.1 (llvmlite 0.50.0)</td><td><code>core/bernoulli.py</code>, <code>core/sg_edge.py</code></td><td>just-in-time compiled Bernoulli function and SG edge kernel (<code>@njit(parallel=True, cache=True)</code>), the innermost loops of the assembly</td></tr>
+<tr><td><b>PyYAML</b></td><td>6.0.3</td><td><code>physics/materials.py</code>, <code>diagnostics/advisor.py</code></td><td>material database <code>physics/materials.yaml</code> (permittivities, SO phonons, impurity planes) and solver-advisor rules</td></tr>
+</table>
+
+<h2>2. Linear-solver backends (M7)</h2>
+<table>
+<tr><th>Package</th><th>Version</th><th>Where</th><th>What for</th></tr>
+<tr><td><b>pypardiso</b></td><td>0.4.7</td><td><code>linsolve/pardiso_backend.py</code></td><td>Intel MKL PARDISO direct solver, driven phase by phase (11 analysis, 22 factorisation, 33 solve) to reuse the symbolic analysis over a bias sweep; AMD / METIS orderings</td></tr>
+<tr><td>mkl (+ intel-openmp, tbb)</td><td>2026.2.1</td><td>dependency of pypardiso</td><td><code>mkl_rt</code> runtime in <code>.venv/Library/bin</code></td></tr>
+<tr><td><b>pyamg</b></td><td>5.4.1</td><td><code>linsolve/fieldsplit.py</code></td><td>algebraic multigrid (Ruge-St&uuml;ben / smoothed aggregation) for the \(\psi\) block of the FGMRES fieldsplit preconditioner on large 3D meshes</td></tr>
+<tr><td><b>threadpoolctl</b></td><td>3.8.0</td><td><code>linsolve/api.py</code></td><td>limits BLAS threads around many small dense LAPACK calls of the static condensation (A-1202)</td></tr>
+</table>
+<p>Not used: PETSc / petsc4py (no native Windows wheels, owner decision DEV-008), scikit-umfpack and pymetis (no wheels for
+CPython 3.13 on Windows). See <a href="solvers.html">solvers</a>.</p>
+
+<h2>3. Workflow (geometry, meshing, decks, results)</h2>
+<table>
+<tr><th>Package</th><th>Version</th><th>Where (<code>workflow/graphen_dd_workflow/</code>)</th><th>What for</th></tr>
+<tr><td><b>gmsh</b></td><td>4.15.2</td><td><code>geometry/occ.py</code>, <code>meshing/gmsh_driver.py</code>, <code>runner.py</code></td><td>OpenCASCADE geometry of the device templates (splines through exact offset points, boolean fragments, extrusion to 3D, <code>.brep</code> export) and all meshing (DEV-009: no TetGen / MMG)</td></tr>
+<tr><td><b>meshio</b></td><td>5.3.5</td><td><code>meshing/io.py</code>, <code>post/export.py</code></td><td>reading / writing the XDMF mesh files of contract C-3 and the VTU / XDMF field export for ParaView</td></tr>
+<tr><td><b>h5py</b></td><td>3.16.0</td><td><code>runner.py</code>, <code>post/solution.py</code>, <code>post/summary.py</code>, <code>cli.py</code></td><td>HDF5 heavy data of the XDMF meshes and the run results <code>results.h5</code> (contract C-7: solutions, I-V tables, provenance)</td></tr>
+<tr><td><b>pydantic</b></td><td>2.14.4</td><td><code>deck.py</code>, <code>cli.py</code></td><td>device-deck schema C-1: strict validation with unit-aware fields, defaults, consistency checks, JSON schema</td></tr>
+<tr><td><b>PyYAML</b></td><td>6.0.3</td><td><code>deck.py</code>, <code>runner.py</code>, <code>post/metrics.py</code></td><td>decks and the metric configuration <code>post/metrics_config.yaml</code></td></tr>
+<tr><td><b>matplotlib</b></td><td>3.11.2</td><td><code>geometry/plot.py</code>, <code>meshing/adapt.py</code>, report tooling, <code>docs/schematics.py</code></td><td>geometry and mesh plots, all report figures and the schematics of this documentation</td></tr>
+</table>
+
+<h2>4. Parallel runs</h2>
+<table>
+<tr><th>Package</th><th>Version</th><th>Where</th><th>What for</th></tr>
+<tr><td><b>mpi4py</b></td><td>4.1.2</td><td><code>solver/graphen_dd/parallel/mpi.py</code></td><td>task farm over independent runs (deck variants, sweep branches) under <code>mpiexec -n 4</code>; serial steps run on rank 0 only. Optional: without it everything runs serially</td></tr>
+<tr><td>impi-rt</td><td>2021.19.1</td><td>runtime</td><td>Intel MPI Library for Windows with <code>mpiexec.exe</code> (from PyPI, in <code>.venv/Library/bin</code>)</td></tr>
+</table>
+
+<h2>5. Build time and verification only</h2>
+<table>
+<tr><th>Package</th><th>Version</th><th>Where</th><th>What for</th></tr>
+<tr><td><b>sympy</b></td><td>1.14.0</td><td><code>physics/codegen/generate_mobility.py</code></td><td>symbolic derivatives of the mobility and saturation laws, written to <code>mobility_generated.py</code>; not needed at run time</td></tr>
+<tr><td><b>mpmath</b></td><td>1.3.0</td><td>tests, report steps</td><td>50-digit reference values (Bernoulli function, Fermi integrals)</td></tr>
+<tr><td><b>pytest</b>, pytest-xdist</td><td>9.2.0, 3.8.0</td><td><code>solver/tests</code>, <code>workflow/tests</code></td><td>regression suite of all steps (<code>-m stepNN</code> markers), parallel execution with <code>-n auto</code></td></tr>
+<tr><td>ParaView / VTK</td><td>(external)</td><td>-</td><td>optional viewer for exported fields</td></tr>
+</table>
+
+<h2>6. Documentation</h2>
+<p>The documentation itself needs only matplotlib (schematics) and the Python standard library (builder); equations are
+rendered in the browser by MathJax 3.2.2 from <code>cdn.jsdelivr.net</code>.</p>

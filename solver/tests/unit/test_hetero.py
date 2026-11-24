@@ -83,7 +83,7 @@ def test_T12_te_mesh_convergence():
 
 @pytest.mark.parametrize("vertex", [0, -1])
 def test_band_shifts_sign_and_equivalence(vertex):
-    """apply_band_shifts (strain hook, TDD 4.3): raising both band edges by dE equals lowering psi by dE/e."""
+    """apply_band_shifts (strain hook): raising both band edges by dE equals lowering psi by dE/e."""
     s = qfsg_seg_fet(L_g=60, L_acc=60, h_x=5.0, junction="te")
     sh = s.sheet
     N = sh.graph.n_vertices

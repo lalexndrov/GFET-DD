@@ -1,4 +1,4 @@
-"""Transport-sheet material: statistics + band alignment (TDD 4.1, 4.5)."""
+"""Transport-sheet material: statistics + band alignment."""
 
 from __future__ import annotations
 
@@ -26,5 +26,5 @@ class SheetMaterial:
         return float(self.stats.dos.E_g)
 
     def band_constants(self, kT: float, Phi0: float = PHI0_EV * Q_E) -> tuple[float, float]:
-        """(c_n, c_p) of TDD 4.1: eta_n = psi - phi_n + c_n, eta_p = phi_p - psi + c_p (scaled by U_T)."""
+        """(c_n, c_p): eta_n = psi - phi_n + c_n, eta_p = phi_p - psi + c_p (scaled by U_T)."""
         return (self.chi - Phi0) / kT, (Phi0 - self.chi - self.E_g) / kT

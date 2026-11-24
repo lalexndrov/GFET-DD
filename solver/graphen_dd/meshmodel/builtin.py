@@ -1,4 +1,4 @@
-"""Built-in structured meshes for the core phase (TDD 13.1 item 5).
+"""Built-in structured meshes for the core phase.
 
 A rectangle x in [x_0, x_N] (given node coordinates), z from the bottom of the first layer to the top of the
 last one, built from horizontal layers so that every stack interface is a node row.  The transport sheet Gamma
@@ -149,13 +149,13 @@ SIDE_IDS = {"front": 15, "back": 16}
 
 
 def extrude_y(mesh2d: MeshModel, y) -> MeshModel:
-    """Extrude a 2D (x, z) mesh along y (node planes ``y``) into a conforming tetrahedral mesh (TDD 13.2 step 13).
+    """Extrude a 2D (x, z) mesh along y (node planes ``y``) into a conforming tetrahedral mesh.
 
     3D vertex id = j * N2 + v (plane j, 2D vertex v); coordinates (x, y, z).  Every prism (a < b < c by 2D id, bottom
     plane j, top plane j + 1) is split into (a, b, c, c'), (a, b, b', c'), (a, a', b', c'): each quadrilateral face
     (p < q) is then cut along p - q' in both neighbouring prisms, so the mesh is conforming without coordination.
     Tags: regions as in 2D; boundary facets = 2D boundary edges x planes (split like the prism faces) plus the side
-    walls 'front' (y = y_0) and 'back' (y = y_end) (Neumann in the y-invariant equivalence test, TDD 4.9 EQ-1);
+    walls 'front' (y = y_0) and 'back' (y = y_end) (Neumann in the y-invariant equivalence test);
     interface facets = 2D interface edges x planes.  X_ref and cell_normal of a mapped 2D mesh are extended with y.
     """
     y = np.asarray(y, dtype=float)

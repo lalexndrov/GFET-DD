@@ -1,4 +1,4 @@
-"""Thermionic / thermionic-field-emission heterojunction edge kernel (TDD 4.5, 5.11.6; PS 3.3).
+"""Thermionic / thermionic-field-emission heterojunction edge kernel.
 
 For a Gamma edge (k, l) joining two materials with a band offset, the edge current replaces the SG flux:
 

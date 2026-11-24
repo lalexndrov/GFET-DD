@@ -1,4 +1,4 @@
-"""Bias continuation (TDD 5.6 item 2, 7.6).
+"""Bias continuation.
 
 ``ramp`` moves the terminal voltages of a problem (``problem.V``, scaled by U_T) linearly from their current
 values to a target with an adaptive step: the step (max terminal change) starts at dV_max, is multiplied by

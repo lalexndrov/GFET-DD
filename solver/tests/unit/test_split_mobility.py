@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from graphen_dd.constants import Q_E
-from graphen_dd.devtools.steps.step07_mobility import TDD_HBN, _fd_check, choi_fit, environments
+from graphen_dd.devtools.steps.step07_mobility import NOMINAL_HBN, _fd_check, choi_fit, environments
 from graphen_dd.physics.codegen import generate_mobility
 from graphen_dd.physics.materials import load_database
 from graphen_dd.physics.split_mobility import (ScatteringEnvironment, SheetTransport, ballistic_factor, field_mobility,
@@ -125,8 +125,8 @@ def test_choi_calibration(sheet):
     nt, err = choi_fit(sheet, True, True)
     assert 5e11 <= nt <= 2e12 and max(abs(e) for e in err.values()) < 0.15
     assert load_database()["impurity_planes"]["TOS"]["density_cm2"] == pytest.approx(nt, rel=0.01)
-    _, err_tdd = choi_fit(sheet, True, True, TDD_HBN)            # original TDD hBN values cannot reach 3 L
-    assert abs(err_tdd["3L"]) > 0.15
+    _, err_nominal = choi_fit(sheet, True, True, NOMINAL_HBN)            # nominal hBN values cannot reach 3 L
+    assert abs(err_nominal["3L"]) > 0.15
 
 
 def test_d2_gate_estimate(sheet):

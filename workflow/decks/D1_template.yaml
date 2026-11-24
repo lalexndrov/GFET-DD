@@ -1,0 +1,51 @@
+# D1 template - zero-gap GFET.  Isothermal, T = 300 K.
+schema: graphen_dd.deck/1
+device: D1
+title: D1 template GFET (L_g = 250 nm, HfO2 EOT 4.3 nm, SiO2 300 nm)
+dimension: 2
+temperature: 300 K
+template:
+  L_g: 250 nm
+  L_acc_S: 250 nm
+  L_acc_D: 250 nm
+  L_c: 200 nm
+  W: 1.0 um
+  t_sub: 300 nm
+  EOT: 4.3 nm
+  gate_stack: [{material: HfO2, thickness: derived}]          # 17.64 nm from the EOT
+  substrate: [{material: SiO2, thickness: 300 nm, extent: all}]
+  back_boundary: {type: dirichlet, terminal: B}
+  curvature: {profile: sin2, A: 0 nm, L_bend: 250 nm, center: gate_center}
+sheet:
+  segments:
+    - {name: access_S, range: [contact_S_end, gate_start], material: graphene, env: SiO2_uncapped}
+    - {name: channel,  range: [gate_start, gate_end],     material: graphene, env: SiO2_HfO2}
+    - {name: access_D, range: [gate_end, contact_D_start], material: graphene, env: SiO2_uncapped}
+  footprint_env: SiO2_uncapped
+  environments:
+    SiO2_uncapped: {statistics: S1b, n0: 5e11 cm^-2, sigma_p: 82 meV,
+                    mobility: {model: constant, mu_n: 1200, mu_p: 1200, ballistic: true},
+                    vsat: {model: dorgan, modes: from_environment, rule: weighted, alpha: 0.55, beta: 1},
+                    recombination: {model: R1, tau_r: 1 ps}}
+    SiO2_HfO2:     {statistics: S1b, n0: 5e11 cm^-2, sigma_p: 82 meV,
+                    mobility: {model: constant, mu_n: 1200, mu_p: 1200, ballistic: true},
+                    vsat: {model: dorgan, modes: from_environment, rule: weighted, alpha: 0.55, beta: 1},
+                    recombination: {model: R1, tau_r: 1 ps}}
+charge_sheets: []
+environment: auto
+anisotropy:
+  orientation: {SiO2: isotropic, HfO2: follow_offset_surface}
+contacts:
+  S: {model: lumped_line, geometry: top, R_C_W: 500 ohm*um, metal: Cr}
+  D: {model: lumped_line, geometry: top, R_C_W: 500 ohm*um, metal: Cr}
+  G: {metal: {work_function: auto_center_CNP}}
+bias_plan:
+  - {name: transfer_lin, V_D: 0.05, V_S: 0, V_B: 0, V_G: {sweep: [-1.0, 2.0, 0.025]}}
+  - {name: transfer_sat, V_D: 1.0,  V_S: 0, V_B: 0, V_G: {sweep: [-1.0, 2.0, 0.025]}}
+  - {name: output, V_G: [0.0, 0.5, 1.0, 1.5], V_D: {sweep: [0.0, 1.0, 0.02]}}
+mesh: {h_gamma: 2 nm, h_gamma_fine: 1 nm, h_back: 50 nm, adapt: {max_cycles: 2, tol: 0.5}}
+solver:
+  nonlinear: {max_iter: 30, tol_update: 1e-6, tol_residual: 1e-10, damping: backtracking, continuation: {dV_max: 0.1}}
+  linear: {backend: auto}
+diagnostics: {inspect: [equilibrium, first_of_sweep, on_failure], dump_matrices: false, spy: true}
+outputs: {fields: [psi, phi_n, phi_p, n, p, J], cuts: gamma, vtk: true}

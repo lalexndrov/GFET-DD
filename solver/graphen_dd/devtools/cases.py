@@ -24,7 +24,7 @@ from graphen_dd.physics.mobility import ConstantMobility
 from graphen_dd.physics.sheet_material import SheetMaterial
 from graphen_dd.physics.statistics import SheetStatistics
 
-T_HFO2_D1 = 4.3 * 16.0 / 3.9          # nm, EOT 4.3 nm (TDD 3.11)
+T_HFO2_D1 = 4.3 * 16.0 / 3.9          # nm, EOT 4.3 nm
 _MAT_CACHE: dict = {}
 
 
@@ -43,7 +43,7 @@ def graphene(model: str = "S1", n0_cm2: float = 5e11) -> SheetMaterial:
 
 
 def seg(chi_eV: float = 4.3, E_g_eV: float = 0.6, m_eff: float = 0.25) -> SheetMaterial:
-    """Semiconducting epigraphene, parabolic model S2 (TDD 3.7: m* = 0.25, E_g = 0.6 eV, chi = 4.3 eV)."""
+    """Semiconducting epigraphene, parabolic model S2 (m* = 0.25, E_g = 0.6 eV, chi = 4.3 eV)."""
     from graphen_dd.physics.dos import Parabolic2DDOS
 
     key = ("S2", chi_eV, E_g_eV, m_eff)
@@ -135,7 +135,7 @@ def gated_sheet(material: SheetMaterial, L_g: float = 250.0, L_acc: float = 250.
     under the gate): the oxide becomes an exact conformal shell, the gate block follows the stack top, substrate and
     air rows are blended to the flat box bottom/top.  Gate and contact x-ranges are logical (unmapped) coordinates.
     y: optional y node planes [nm] -> 3D/2D device by extrusion (tetrahedra, triangulated Gamma, line contacts at
-    the two ends of the sheet, Neumann side walls; TDD 4.9).
+    the two ends of the sheet, Neumann side walls).
     """
     from graphen_dd.meshmodel.builtin import extrude_y
     from graphen_dd.meshmodel.curved import mesh_2d
@@ -169,7 +169,7 @@ def long_channel_gfet(material: SheetMaterial, L_g: float = 1000.0, overlap: flo
                       t_ox: float = T_HFO2_D1, t_sub: float = 300.0, mu: float = 1.0, contacts: str = "ideal",
                       R_CW: float = 5e-4, scaling: Scaling = Scaling(), gate_wf: float = PHI0_EV * Q_E,
                       back_wf: float = PHI0_EV * Q_E, recombination=None) -> Structure:
-    """Uniformly gated graphene channel for the gradual-channel comparison (TDD 13.2 step 5).
+    """Uniformly gated graphene channel for the gradual-channel comparison.
 
     The gate (Dirichlet, Phi_m = Phi0) covers the whole top of the oxide and overlaps the sheet by ``overlap`` on
     both sides, so the channel electrostatics are one-dimensional up to the sheet ends; contacts at the sheet ends.

@@ -1,4 +1,4 @@
-"""Conditioning estimates (TDD 8.2 'Conditioning').
+"""Conditioning estimates .
 
 * ``kappa1``: Hager/Higham 1-norm condition estimate ||A||_1 ||A^-1||_1 with ``onenormest`` on the LU factors
 * ``symmetric_extremes``: extreme eigenvalues of the symmetric part (Lanczos; the smallest by shift-invert at 0)

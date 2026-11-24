@@ -1,6 +1,6 @@
-"""Bulk Poisson operator and electrostatic boundary conditions (TDD 4.2, 5.2, 5.11.7).
+"""Bulk Poisson operator and electrostatic boundary conditions.
 
-Scaled Poisson row (TDD 4.11, core/scaling.py):
+Scaled Poisson row (core/scaling.py):
 
     F_psi = K^ psi^ - lam |w^| sigma^ + sum_Robin w_R (psi^ - psi^_m)
 
@@ -8,7 +8,7 @@ Scaled Poisson row (TDD 4.11, core/scaling.py):
 * Electrodes (Dirichlet): psi = V + (Phi0 - Phi_m)/e  ->  scaled  psi^_D = V^ + (Phi0 - Phi_m)/kT.
   The pre-replacement residual of an electrode row is its *reaction*: the lumped electrode charge
   Q_i = eps0 U_T L0^(d-2) * r_i  (2D: per unit width, C/m).
-* Robin (thin-layer gap, TDD 4.8): F_psi,k += w_k (psi_k - psi_m) with w_k = |w_k| C_gap L0/eps0 (scaled);
+* Robin (thin-layer gap): F_psi,k += w_k (psi_k - psi_m) with w_k = |w_k| C_gap L0/eps0 (scaled);
   the metal-side charge is w_k (psi_m - psi_k).
 """
 

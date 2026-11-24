@@ -1,6 +1,6 @@
-"""Degenerate (excess-chemical-potential) Scharfetter-Gummel edge flux on Gamma (TDD 5.3, 5.11.6, App. B.3/B.5).
+"""Degenerate (excess-chemical-potential) Scharfetter-Gummel edge flux on Gamma.
 
-All quantities are scaled (TDD 4.11): potentials in U_T, densities in N0 (any common unit), fluxes in the
+All quantities are scaled: potentials in U_T, densities in N0 (any common unit), fluxes in the
 flux scale of the dimension.  For an edge (k, l), oriented k -> l:
 
     electrons:  psit_k = psi_k + c_k + ln gamma_n(eta_k),        eta_k = psi_k - phin_k + c_n,k
@@ -8,7 +8,7 @@ flux scale of the dimension.  For an edge (k, l), oriented k -> l:
     holes:      psit_k = psi_k + c_k - ln gamma_p(eta_k),        eta_k = phip_k - psi_k + c_p,k
                 F  = T mu [ p_k B(d) - p_l B(-d) ],   d = psit_l - psit_k
 
-with the band/prefactor constants (TDD App. B.3, 5.11.2)
+with the band/prefactor constants
 
     electrons: c_k = c_n,k + ln(N_k/N0)          (c_n = (chi - Phi0)/kT)
     holes:     c_k = -c_p,k - ln(N_k/N0)         (c_p = (Phi0 - chi - E_g)/kT)

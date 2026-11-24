@@ -1,0 +1,30 @@
+# D1-CAL - reproduction of Meric et al., Nat. Nanotechnol. 3, 654 (2008).
+schema: graphen_dd.deck/1
+device: D1-CAL
+title: Meric 2008 GFET (L_g = 1 um, 15 nm HfO2 with C_e = 762 nF/cm^2, 285 nm SiO2, V_bg = -40 V)
+template:
+  L_g: 1 um
+  L_acc_S: 1 um
+  L_acc_D: 1 um
+  L_c: 500 nm
+  W: 2.1 um
+  t_sub: 285 nm
+  gate_stack: [{material: HfO2, thickness: 15 nm, C_e: 762 nF/cm^2}]     # EOT 4.53 nm
+  substrate: [{material: SiO2, thickness: 285 nm, extent: all}]
+sheet:
+  segments:
+    - {name: access_S, range: [contact_S_end, gate_start], env: SiO2}
+    - {name: channel,  range: [gate_start, gate_end],     env: SiO2_HfO2}
+    - {name: access_D, range: [gate_end, contact_D_start], env: SiO2}
+  footprint_env: SiO2
+  environments:
+    SiO2:      {statistics: S1b, n0: 5e11 cm^-2, mobility: {model: constant, mu_n: 550, mu_p: 550},
+                vsat: {model: dorgan}, recombination: {model: R1, tau_r: 1 ps}}
+    SiO2_HfO2: {statistics: S1b, n0: 5e11 cm^-2, mobility: {model: constant, mu_n: 550, mu_p: 550},
+                vsat: {model: dorgan}, recombination: {model: R1, tau_r: 1 ps}}
+contacts:
+  S: {model: lumped_line, R_C_W: 500 ohm*um}
+  D: {model: lumped_line, R_C_W: 500 ohm*um}
+  G: {metal: {work_function: 4.5 eV}}
+bias_plan:
+  - {name: output_bg_m40, V_B: -40, V_G: [0.0, -1.5, -1.9, -3.0], V_D: {sweep: [0.0, -3.0, -0.05]}}

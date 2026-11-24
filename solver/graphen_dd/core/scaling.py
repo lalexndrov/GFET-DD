@@ -1,4 +1,4 @@
-"""Non-dimensionalisation of the coupled Poisson / sheet drift-diffusion system (TDD 4.11).
+"""Non-dimensionalisation of the coupled Poisson / sheet drift-diffusion system.
 
 Scaled variables (hats) are defined by
 
@@ -40,7 +40,7 @@ class Scaling:
     T: float = T_DEFAULT
     L0: float = 1.0e-9
     N0: float = 1.0e16
-    mu0: float = 0.1  # ASSUMPTION: mu0 = 1000 cm^2/(V s) (TDD 4.11 leaves mu0 unspecified)
+    mu0: float = 0.1  # ASSUMPTION: mu0 = 1000 cm^2/(V s) (mu0 is a free scale)
 
     # --- primary scales ---------------------------------------------------------------
     @property

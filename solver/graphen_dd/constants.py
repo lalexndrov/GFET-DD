@@ -22,7 +22,7 @@ M_E: float = 9.1093837015e-31         # electron rest mass [kg]
 K_B_EV: float = K_B / Q_E             # Boltzmann constant [eV/K]
 HBAR_EV: float = HBAR / Q_E           # reduced Planck constant [eV s]
 
-# --- project-wide defaults (TDD 4.1, 3.10.1) ------------------------------------------
+# --- project-wide defaults ------------------------------------------
 T_DEFAULT: float = 300.0              # global lattice temperature [K]; the solver is isothermal
 PHI0_EV: float = 4.5                  # global reference work function Phi_0 [eV] (= chi_graphene)
 V_F_GRAPHENE: float = 1.0e6           # graphene Fermi velocity [m/s]

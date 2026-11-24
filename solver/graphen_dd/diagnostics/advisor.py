@@ -1,4 +1,4 @@
-"""SolverAdvisor (TDD 8.3): solver recommendation from a MatrixReport and data-driven rules (advisor_rules.yaml).
+"""SolverAdvisor: solver recommendation from a MatrixReport and data-driven rules (advisor_rules.yaml).
 
 Rule expressions are evaluated on a flat metrics dict with no builtins (project-internal rule files only).  With the
 Jacobian passed to ``recommend(..., A=...)`` the static-condensation offer carries a measured speed-up estimate:

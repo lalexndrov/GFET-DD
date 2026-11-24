@@ -1,9 +1,9 @@
-# GRAPHEN-DD material database (TDD 7.4).  Units are given per entry.
+# GRAPHEN-DD material database.  Units are given per entry.
 # Step 4: dielectric permittivities.  Step 7 adds surface-optical phonon modes, remote-phonon reference
 # mobilities and impurity planes; sheet materials are added with their models.
 #
-# Permittivity convention (TDD 4.2): eps_normal is the component along the layer normal m (out of plane,
-# "eps_perp" of the TDD), eps_inplane the component in the layer plane ("eps_par").
+# Permittivity convention: eps_normal is the component along the layer normal m (out of plane,
+# "eps_perp" in many tables), eps_inplane the component in the layer plane ("eps_par").
 # orientation: isotropic | fixed (crystal axis 'axis', 3D vector) | follow_offset_surface (conformal layers).
 
 schema: graphen_dd.materials/1
@@ -18,35 +18,35 @@ dielectrics:
     eps_normal: 3.9
     eps_inplane: 3.9
     orientation: isotropic
-    source: amorphous thermal SiO2 (PS 2, D1)
+    source: amorphous thermal SiO2 (D1)
   HfO2:
     eps_normal: 16.0
     eps_inplane: 16.0
     orientation: follow_offset_surface
-    source: ALD HfO2 (PS 2); TDD 7.4 alternative effective value 13.6
+    source: ALD HfO2; alternative effective value 13.6
   Al2O3:
     eps_normal: 9.0
     eps_inplane: 9.0
     orientation: follow_offset_surface
-    source: ALD Al2O3 (TDD 3.11, D3)
+    source: ALD Al2O3 (D3)
   hBN:
     eps_normal: 3.76
     eps_inplane: 6.9
     orientation: follow_offset_surface
-    source: Laturia, Van de Put, Vandenberghe, npj 2D Mater. Appl. 2, 6 (2018) (TDD ref. 31)
+    source: Laturia, Van de Put, Vandenberghe, npj 2D Mater. Appl. 2, 6 (2018)
   WSe2:
     eps_normal: 3.8
     eps_inplane: 3.8
     orientation: follow_offset_surface
-    source: problem statement value (PS 2, D2); in-plane value is a sensitivity parameter (TDD 7.4)
+    source: nominal value (D2); in-plane value is a sensitivity parameter
   SiC:
     # ASSUMPTION A-0402: Patrick & Choyke give 9.66 perpendicular and 10.03 parallel to the c axis; with the
-    # c axis as layer normal this is eps_normal = 10.03, eps_inplane = 9.66 (TDD 7.4 lists "9.66/10.03").
+    # c axis as layer normal this is eps_normal = 10.03, eps_inplane = 9.66 (often listed as "9.66/10.03").
     eps_normal: 10.03
     eps_inplane: 9.66
     orientation: fixed
     axis: [0.0, 0.0, 1.0]
-    source: Patrick, Choyke, Phys. Rev. B 2, 2255 (1970) (TDD ref. 32), 4H-SiC
+    source: Patrick, Choyke, Phys. Rev. B 2, 2255 (1970), 4H-SiC
   metal:
     # Placeholder for meshed metal regions; all their vertices are Dirichlet, so the value does not matter.
     eps_normal: 1.0
@@ -54,11 +54,11 @@ dielectrics:
     orientation: isotropic
     source: placeholder (electrode interior)
 
-# --- remote surface-optical (SO) phonons (TDD 4.6 item 3, step 7) --------------------------------------------
+# --- remote surface-optical (SO) phonons (step 7) --------------------------------------------
 # eps0 / eps_inf: static and optical permittivity; so_modes_meV: dispersionless SO-mode energies of the
-# oxide/graphene/air system; mu_rp0_cm2: remote-phonon-limited mobility at d = 0, 300 K (TDD 4.6).
+# oxide/graphene/air system; mu_rp0_cm2: remote-phonon-limited mobility at d = 0, 300 K.
 # Coupling weight of a mode (Konar 2010 Eq. 8): g = hbar w_SO [1/(eps_inf + 1) - 1/(eps0 + 1)].
-# ASSUMPTION A-0701: SO energies (Konar Table I) are used instead of the TO energies quoted in TDD 4.6
+# ASSUMPTION A-0701: SO energies (Konar Table I) are used instead of the bulk TO energies
 # (SiO2 55.6/138.1, HfO2 12.4/48.4 meV are the bulk TO modes).
 remote_phonons:
   SiO2:
@@ -66,26 +66,26 @@ remote_phonons:
     eps_inf: 2.5
     so_modes_meV: [59.98, 146.51]
     mu_rp0_cm2: 4.0e4
-    source: Konar, Fang, Jena, PRB 82, 115452 (2010), Table I (parameters from Fischetti et al. 2001); mu_rp0 Chen 2008 (TDD 4.6)
+    source: Konar, Fang, Jena, PRB 82, 115452 (2010), Table I (parameters from Fischetti et al. 2001); mu_rp0 Chen 2008
   HfO2:
     eps0: 22.0
     eps_inf: 5.03
     so_modes_meV: {crystalline: [19.42, 52.87], amorphous: [52.87]}
     default_phase: amorphous
     mu_rp0_cm2: 3.0e3
-    source: Konar 2010 Table I; thin amorphous ALD HfO2 has a single SO mode near 54 meV (Konar 2010 Sec. IV, Zou et al. PRL 105, 126601 (2010)); mu_rp0 TDD 4.6
+    source: Konar 2010 Table I; thin amorphous ALD HfO2 has a single SO mode near 54 meV (Konar 2010 Sec. IV, Zou et al. PRL 105, 126601 (2010)); mu_rp0 estimate
   Al2O3:
     eps0: 12.53
     eps_inf: 3.2
     so_modes_meV: [55.01, 94.29]
     mu_rp0_cm2: 8.0e3
-    source: Konar 2010 Table I; mu_rp0 TDD 4.6 [ASSUMPTION]
+    source: Konar 2010 Table I; mu_rp0 estimate [ASSUMPTION]
   ZrO2:
     eps0: 24.0
     eps_inf: 4.0
     so_modes_meV: [25.02, 70.80]
     mu_rp0_cm2: 3.0e3
-    source: Konar 2010 Table I; mu_rp0 not given in the TDD (HfO2 value used) [ASSUMPTION]
+    source: Konar 2010 Table I; mu_rp0 not available (HfO2 value used) [ASSUMPTION]
   AlN:
     eps0: 9.14
     eps_inf: 4.8
@@ -97,26 +97,26 @@ remote_phonons:
     eps_inf: 6.5
     so_modes_meV: [116.0, 167.58]
     mu_rp0_cm2: 1.0e5
-    source: Konar 2010 Table I (SiC column, 116 meV measured single mode); mu_rp0 TDD 4.6 [ASSUMPTION]
+    source: Konar 2010 Table I (SiC column, 116 meV measured single mode); mu_rp0 estimate [ASSUMPTION]
   hBN:
     eps0: 5.09
     eps_inf: 3.8
     so_modes_meV: [100.0]
     mu_rp0_cm2: 1.0e6
-    source: mode ~100 meV (TDD 4.6); eps0 = sqrt(3.76 x 6.9); eps_inf approximate [A-0702]; mu_rp0 = 1e6 (TDD 4.6 had 1e5) by owner decision DEV-004 option B [A-0705]
+    source: mode ~100 meV; eps0 = sqrt(3.76 x 6.9); eps_inf approximate [A-0702]; mu_rp0 = 1e6 (nominal 1e5) by owner decision DEV-004 option B [A-0705]
 
-# --- charged-impurity planes (TDD 4.6 item 2) ------------------------------------------------------------------
+# --- charged-impurity planes ------------------------------------------------------------------
 # density_cm2: sheet density of charged impurities in the plane; calibrated values marked.
 impurity_planes:
   SiO2_graphene: {density_cm2: 8.0e11, source: "n0 = 2 n*, n* = 0.3 n_imp (Adam 2007), D1 substrate"}
-  HfO2_graphene_D1: {density_cm2: 2.5e12, source: "TDD 4.6: 2-3e12, calibrated to Meric 1200 cm^2/Vs under the gate (step 8)"}
-  HfO2_on_WSe2_D2: {density_cm2: 1.0e12, source: "TDD 4.6: clean ALD on WSe2"}
-  TOS: {density_cm2: 8.12e11, source: "calibrated to Choi 3L (17000 @ 1e13) / 4L (24000 @ 4e12), step 7 (TDD 4.6: ~1e12)"}
-  hBN: {density_cm2: 3.0e10, source: "owner decision DEV-004 option B (TDD 4.6 had 1e11) [A-0705]"}
-  AlOx_defective: {density_cm2: 3.0e12, source: "TDD 4.6: = n_tr (1e12-1e13)"}
-  ideal_high_k: {density_cm2: 1.0e11, source: "TDD 4.6"}
+  HfO2_graphene_D1: {density_cm2: 2.5e12, source: "nominal 2-3e12, calibrated to Meric 1200 cm^2/Vs under the gate (step 8)"}
+  HfO2_on_WSe2_D2: {density_cm2: 1.0e12, source: "estimate for clean ALD on WSe2"}
+  TOS: {density_cm2: 8.12e11, source: "calibrated to Choi 3L (17000 @ 1e13) / 4L (24000 @ 4e12), step 7 (nominal ~1e12)"}
+  hBN: {density_cm2: 3.0e10, source: "owner decision DEV-004 option B (nominal 1e11) [A-0705]"}
+  AlOx_defective: {density_cm2: 3.0e12, source: "estimate: = n_tr (1e12-1e13)"}
+  ideal_high_k: {density_cm2: 1.0e11, source: "estimate"}
 
-# --- transport-sheet materials (mobility / saturation parameters, TDD 4.6, 7.4) ----------------------------------
+# --- transport-sheet materials (mobility / saturation parameters) ----------------------------------
 sheet_transport:
   screening: {kappa_ref: 2.45, rs_coefficient: 2.19, adam_prefactor: 20.0,
               source: "Adam et al. PNAS 104, 18392 (2007): mu = 20 e/(h n_imp) on SiO2 in vacuum; r_s = 2.19/kappa for v_F = 1e6 m/s"}
@@ -126,17 +126,17 @@ sheet_transport:
     v_F: 1.0e6
     vsat_alpha: 0.55
     vsat_beta: 1
-    source: "rho_LA: Chen 2008 / Hwang & Das Sarma 2008 (30 ohm); 65 ohm reproduces the PS 24 000 ceiling; alpha from Meric 5.5e7 cm/s"
+    source: "rho_LA: Chen 2008 / Hwang & Das Sarma 2008 (30 ohm); 65 ohm reproduces the 24 000 cm^2/Vs ceiling; alpha from Meric 5.5e7 cm/s"
   QFSG:
     rho_LA_ohm: 30.0
     mu_int_cm2: 3.0e3
     v_F: 1.0e6
     vsat_alpha: 0.55
     vsat_beta: 1
-    source: "TDD 4.6: graphene with an additional SiC-interface term, net ~3000 cm^2/Vs [ASSUMPTION]"
+    source: "estimate: graphene with an additional SiC-interface term, net ~3000 cm^2/Vs [ASSUMPTION]"
   SEG:
     mu_int_cm2: 5500.0
     mu_imp_ref_cm2: 1000.0
     vsat_const_cm_s: 1.5e7
     vsat_beta: 1
-    source: "Zhao 2024 (5500 intrinsic); mu_imp_ref(n_tr = 1e12) = 1000 and v_sat = 1.5e7 cm/s are TDD assumptions"
+    source: "Zhao 2024 (5500 intrinsic); mu_imp_ref(n_tr = 1e12) = 1000 and v_sat = 1.5e7 cm/s are estimates"

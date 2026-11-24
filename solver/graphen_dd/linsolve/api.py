@@ -1,4 +1,4 @@
-"""Linear-solver service interface (TDD 7.7).  Backends implement :class:`LinearSolver`.
+"""Linear-solver service interface.  Backends implement :class:`LinearSolver`.
 
 Backends (Windows-native Python stack; PETSc is not used, owner decision DEV-008):
 

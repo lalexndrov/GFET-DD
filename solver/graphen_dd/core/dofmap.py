@@ -1,4 +1,4 @@
-"""Degree-of-freedom map (TDD 5.11.3, 5.12.4).
+"""Degree-of-freedom map.
 
 The canonical ordering is field-blocked: u = [psi (N_Omega) | phi_n (N_Gamma) | phi_p (N_Gamma)], all scaled
 by U_T.  A sheet-only problem (prescribed psi, step 3) uses the fields [phi_n | phi_p] only.  A

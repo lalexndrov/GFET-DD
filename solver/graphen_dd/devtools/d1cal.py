@@ -1,4 +1,4 @@
-"""D1-CAL: reproduction of Meric et al., Nat. Nanotechnol. 3, 654 (2008) (TDD 9.1, 13.2 step 8).
+"""D1-CAL: reproduction of Meric et al., Nat. Nanotechnol. 3, 654 (2008).
 
 Python-dict parameter set (decks follow in the workflow phase), the drift-diffusion device builder (full device with
 1 um access regions, or channel only with lumped series resistances), a closed-form charge-sheet reference with the
@@ -7,7 +7,7 @@ and the digitised Fig. 4a data.
 
 Electrostatics (D1-CAL): 285 nm SiO2 back gate at V_bg = -40 V; HfO2 15 nm with eps_eff = C_e t/eps0 (C_e = 762 nF/cm^2);
 a uniform fixed sheet charge sigma_f = -C_back V0_back puts the ungated Dirac point at V_bg = V0_back = 2.7 V, and the gate
-work function puts the top-gate Dirac point at V_gs-top = V0_top = 1.45 V for V_bg = 0 (TDD 9.1).  The p-channel is driven
+work function puts the top-gate Dirac point at V_gs-top = V0_top = 1.45 V for V_bg = 0.  The p-channel is driven
 with the source grounded and the drain at -V_sd; I_d > 0 is the current from source to drain.
 """
 

@@ -1,4 +1,4 @@
-"""Access to the material database ``materials.yaml`` (TDD 7.4)."""
+"""Access to the material database ``materials.yaml``."""
 
 from __future__ import annotations
 

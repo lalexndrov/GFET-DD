@@ -1,4 +1,4 @@
-"""Step 10 - gapped statistics and heterojunctions (SEG / QFSG) (TDD 13.2 step 10, T-10, T-12; PS 3.3).
+"""Step 10 - gapped statistics and heterojunctions (SEG / QFSG) (T-10, T-12).
 
 Verification content: TE/TFE junction kernel (zero flux at equal quasi-Fermi potentials, Jacobian vs. FD, TE limit
 vs. the analytic two-junction series current for dE_V = 0.2 and 0.4 eV, extracted barrier = dE_V - |E_F,QFSG|);
@@ -321,7 +321,7 @@ def run() -> StepReport | None:
     rep.assumptions += [
         "A-1001: both emission terms of the TE kernel use the barrier-side statistics N_b G_b and emission velocity "
         "sqrt(kT/(2 pi m*)) (2 v_F/pi for a Dirac barrier side), so the flux vanishes exactly at equal quasi-Fermi "
-        "potentials for dissimilar DOS (the TDD form with per-side DOS does not).",
+        "potentials for dissimilar DOS (the per-side-DOS form does not).",
         "A-1002: TFE is energy-resolved with Fermi occupancy below the barrier top, WKB triangular-barrier transmission "
         "and a tunnelling window equal to the band-edge step between the two sides (m_t = barrier-side carrier mass).",
         "A-1003: the barrier is evaluated at the material interface, i.e. the junction-edge midpoint (psi_b = "
@@ -336,7 +336,7 @@ def run() -> StepReport | None:
         "resistivity than Zhao's calculated DOS at 300 K (their T dependence implies an effective gap of ~0.69 eV); "
         "the abscissa of Fig. 4a is the gate voltage with an unspecified ideal-dielectric capacitance, so E_F = e V_g is "
         "an approximation. The D3 benchmark will use the tabulated DOS (S3) for the model-to-model comparison.",
-        "TFE image-force barrier lowering is not implemented (off by default per TDD).",
+        "TFE image-force barrier lowering is not implemented (off by default).",
     ]
     rep.tests += ["tests/unit/test_hetero.py"]
     if is_root():

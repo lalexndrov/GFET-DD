@@ -1,0 +1,165 @@
+<!-- title: Numerical methods -->
+<h1>Numerical methods</h1>
+<p class="lead">P1 Galerkin finite elements for the bulk Poisson equation, a vertex-centred finite-volume
+Scharfetter-Gummel scheme on the sheet, a fully coupled residual with an analytic Jacobian on a fixed sparse pattern.</p>
+
+<h2>1. Mesh requirements</h2>
+<table>
+<tr><th>ID</th><th>Requirement</th><th>Reason</th></tr>
+<tr><td>MR-1</td><td>Fitted interfaces: \(\Gamma\) and every \(\Gamma_c\) are unions of mesh facets (shared vertices).</td><td>Jump conditions become natural; strong vertex coupling, no interpolation.</td></tr>
+<tr><td>MR-2</td><td>Surface Delaunay on \(\Gamma\) (3D): \(\alpha+\beta\le\pi\) for every interior edge, i.e. \(T_{kl}\ge0\).</td><td>M-matrix property of the sheet operator, positive densities.</td></tr>
+<tr><td>MR-3</td><td>\(h_\Gamma\le\) 1-2 nm near gate/contact edges and junctions, \(\le\) 5 nm elsewhere, \(\le R/10\) on bends.</td><td>Fringing fields, transfer lengths, curvature.</td></tr>
+<tr><td>MR-4</td><td>\(\ge3\) element rows per dielectric layer (\(\ge2\) across 2 nm WSe<sub>2</sub>), semi-structured conformal shell.</td><td>Thin-layer accuracy.</td></tr>
+<tr><td>MR-5</td><td>Graded remainder up to 50 nm at the back plane, 100 nm at the box top.</td><td>Cost.</td></tr>
+<tr><td>MR-6</td><td>Simplices only; positive orientation; bounded aspect.</td><td>P1 robustness.</td></tr>
+<tr><td>MR-7</td><td>Integer tags for regions, boundaries, interfaces + JSON dictionary.</td><td>Deterministic binding.</td></tr>
+<tr><td>MR-10</td><td>Per-cell layer normal; no cell straddles two stack layers.</td><td>Rotated tensors, environment probe.</td></tr>
+</table>
+
+<h2>2. Bulk Poisson: P1 finite elements</h2>
+<p>With nodal basis functions \(v_k\) and per-cell permittivity tensors \(\varepsilon_T\), the element stiffness is</p>
+\[ K^T_{ij} = |T|\;\nabla\lambda_i^{T}\,\varepsilon_T\,\nabla\lambda_j,\qquad i,j \in \text{vertices of } T, \]
+<p>with barycentric gradients \(\nabla\lambda_i\) (triangles: from the edge normals; tetrahedra: rows of the inverse of
+the edge matrix, \(\nabla\lambda_0 = -\sum_{i\ge1}\nabla\lambda_i\)). \(K=\sum_T K^T\) is assembled once (constant, SPD
+after Dirichlet elimination). Sheet charges are lumped with the <i>same</i> dual measures as the sheet finite-volume
+scheme, \(\int_\Gamma\sigma v_k\,d\Gamma \approx \sigma_k|\omega_k|\), so charge and current bookkeeping are consistent.
+Robin (thin-gap) terms are lumped likewise: \(-|\omega_k|C_\text{gap}(\psi_m-\psi_k)\).</p>
+<p><b>Dirichlet rows</b> are replaced by \(\psi_i-\psi_D\) with a unit Jacobian row and the matching columns zeroed in the
+free rows (the \(\psi\) block stays symmetric); the pre-replacement row value \((K\psi)_i - \dots\) is kept as the
+<i>reaction</i>, from which electrode charges follow exactly (discrete Gauss law to round-off).</p>
+<p>Why FEM and not box FV in the bulk: no Delaunay requirement in thin anisotropic layers and in 3D, identical stencil on
+Delaunay meshes, and the loss of the M-matrix property on non-Delaunay elements is harmless for linear dielectrics.</p>
+
+<h2>3. Sheet geometry: the <code>SheetGraph</code></h2>
+<table>
+<tr><th>Quantity</th><th>2D device (\(\Gamma\) curve, 1D transport)</th><th>3D device (\(\Gamma\) surface, 2D transport)</th></tr>
+<tr><td>vertices</td><td>polyline nodes in arc-length order</td><td>triangulation vertices, RCM-renumbered on the surface graph</td></tr>
+<tr><td>\(h_{kl}\)</td><td>chord length</td><td>edge length</td></tr>
+<tr><td>dual facet \(\sigma_{kl}\)</td><td>1 (per unit width)</td><td>\(\tfrac12(\cot\alpha_{kl}+\cot\beta_{kl})\,h_{kl}\) (one term on boundary edges)</td></tr>
+<tr><td>transmissibility \(T_{kl}=\sigma_{kl}/h_{kl}\)</td><td>\(1/h_{kl}\)</td><td>\(\tfrac12(\cot\alpha_{kl}+\cot\beta_{kl})\)</td></tr>
+<tr><td>dual cell \(|\omega_k|\)</td><td>\(\tfrac12(h_{k-1,k}+h_{k,k+1})\)</td><td>mixed Voronoi area (Meyer et al.): Voronoi part in non-obtuse triangles, \(A/2\) to the obtuse vertex and \(A/4\) to the others otherwise</td></tr>
+<tr><td>normal</td><td>tangent rotated by +90&deg;, flipped to the gate side</td><td>area-weighted triangle normals, oriented by a reference direction</td></tr>
+<tr><td>Jacobian blocks</td><td>tridiagonal</td><td>banded after RCM</td></tr>
+</table>
+<p>Negative transmissibilities (non-Delaunay surface) are reported and can be repaired by extrinsic edge flips of
+\(\cot\alpha+\cot\beta&lt;0\) edges before volume meshing. The sums \(\sum_k|\omega_k|\) reproduce the sheet length or area
+exactly (verified on spheres, cylinders and planar grids).</p>
+
+<h2>4. Surface finite-volume Scharfetter-Gummel scheme</h2>
+<h3>4.1 Effective potentials</h3>
+<p>Writing the density as \(n = N\gamma(\eta)e^{\eta}\) with the degeneracy factor \(\gamma = \mathcal F(\eta)e^{-\eta}\)
+and inserting into \(J_n = -e\mu n\nabla\varphi_n\) gives Boltzmann-type drift-diffusion in an effective potential that
+absorbs the degeneracy and the band offsets:</p>
+\[ \tilde\psi_{n,k} = \psi_k + \frac{\chi_k-\Phi_0}{e} + U_T\Big[\ln\gamma_k(\eta_{n,k}) + \ln\frac{N_k}{N_\text{ref}}\Big],\qquad
+   \tilde\psi_{p,k} = \psi_k + \frac{\chi_k+E_{g,k}-\Phi_0}{e} - U_T\Big[\ln\gamma_k(\eta_{p,k}) + \ln\frac{N_k}{N_\text{ref}}\Big]. \]
+<h3>4.2 Edge fluxes</h3>
+<p>Integrating the one-dimensional edge problem exactly (Scharfetter-Gummel) gives the current flux from \(k\) to \(l\)
+through the dual facet of edge \((k,l)\):</p>
+\[ F^n_{kl} = T_{kl}\,e\mu^n_{kl}U_T\big[n_l B(\tilde\delta^n_{kl}) - n_k B(-\tilde\delta^n_{kl})\big],\qquad
+   F^p_{kl} = T_{kl}\,e\mu^p_{kl}U_T\big[p_k B(\tilde\delta^p_{kl}) - p_l B(-\tilde\delta^p_{kl})\big], \]
+\[ \tilde\delta_{kl} = (\tilde\psi_l-\tilde\psi_k)/U_T,\qquad B(x) = \frac{x}{e^x-1}. \]
+<p><b>Thermodynamic consistency.</b> If \(\varphi_{n,k}=\varphi_{n,l}\) then \(\tilde\delta = \ln(n_l/n_k)\) exactly and
+\(n_lB(\tilde\delta) = n_kB(-\tilde\delta)\): the flux vanishes at equilibrium for any statistics and any \(\psi\)
+(test T-3, verified to \(10^{-15}\)). The scheme reduces to classical SG for Boltzmann statistics and treats heterojunction
+edges (different \(\chi\), \(N\)) automatically; abrupt offsets use the dedicated <a href="junctions.html">TE/TFE kernel</a>.</p>
+<h3>4.3 Bernoulli function</h3>
+<p>\(B(x)\): series \(1 - x/2 + x^2/12 - x^4/720\) for \(|x|&lt;10^{-4}\); \(-x\) for \(x&lt;-40\); \(xe^{-x}\) for
+\(x&gt;40\); \(x/\mathrm{expm1}(x)\) otherwise. The pair \(B(x), B(-x)\) uses \(B(-x) = B(x)+x\) (one exponential).
+\(B'(x) = B(x)(1-x-B(x))/x\) with a five-term series for \(|x|&lt;0.1\) (assumption A-0201; error \(3.5\times10^{-15}\)).
+Accuracy is checked against 50-digit mpmath references.</p>
+<fig src="reports/step02_sg_kernel/sg_flux_maps.png">The degenerate SG edge kernel (step 2): (a) zero flux at
+equal quasi-Fermi levels for any potential step (T-3, below \(10^{-14}\)); (b) flux versus quasi-Fermi difference for
+several degeneracies; (c) the classical Boltzmann SG flux is wrong at equilibrium for degenerate carriers, the
+effective-potential form is exact.</fig>
+<h3>4.4 Discrete balances (with signs)</h3>
+<p>With \(F_{kl}\) the outward current flux of cell \(k\) and \(J_n=-e\Phi_n\), \(J_p=+e\Phi_p\) for the particle fluxes:</p>
+\[ \mathcal F_{n,k} = \sum_l F^n_{kl} - |\omega_k|eR_k - |\omega_k|g_{n,k}(V_c-\varphi_{n,k}) = 0, \]
+\[ \mathcal F_{p,k} = \sum_l F^p_{kl} + |\omega_k|eR_k + |\omega_k|g_{p,k}(\varphi_{p,k}-V_c) = 0. \]
+<p>Every edge contributes \(+F_{kl}\) to row \(k\) and \(-F_{kl}\) to row \(l\): the discrete divergence is antisymmetric
+and conserves current exactly.</p>
+
+<h2>5. Coupled residual</h2>
+<p>Unknown vector (field-blocked, scaled): \(u = [\psi_0\dots\psi_{N_\Omega-1}\,|\,\varphi_{n,0}\dots\,|\,\varphi_{p,0}\dots]\),
+\(N = N_\Omega + 2N_\Gamma\).</p>
+\[ \mathcal F_{\psi,k} = (K\psi)_k - |\omega_k|\sigma_{\Gamma,k} - \sum_c|\omega_k|\sigma_{c,k} - |\omega_k|C_{\text{gap},k}(\psi_m-\psi_k) \]
+<p>(sheet terms only at sheet vertices; offset sheets contribute at their own bulk vertices with the occupancy taken
+from the projected sheet quasi-Fermi level). The sheet charge derivative is the discrete quantum capacitance,</p>
+\[ \frac{\partial\sigma_k}{\partial\psi_k} = -\frac{eN}{U_T}\big[\mathcal F'(\eta_{n,k})+\mathcal F'(\eta_{p,k})\big] \equiv -C_{q,k}, \]
+<p>so the \(\psi\) diagonal receives \(+|\omega_k|C_{q,k}\ge0\) and the Poisson block stays positive definite.</p>
+
+<h2>6. Jacobian structure</h2>
+\[ J = \begin{pmatrix} A_{\psi\psi} & A_{\psi n} & A_{\psi p}\\ A_{n\psi} & A_{nn} & A_{np}\\ A_{p\psi} & A_{pn} & A_{pp}\end{pmatrix} \]
+<ul>
+<li>\(A_{\psi\psi}\): P1 stiffness (constant) + \(\mathrm{diag}(|\omega_k|C_q)\) + Robin diagonal; symmetric positive definite.</li>
+<li>\(A_{nn}, A_{pp}\): SG operators on the sheet graph (non-symmetric, Z-matrices); tridiagonal in 2D.</li>
+<li>\(A_{n\psi}, A_{p\psi}\): SG derivatives w.r.t. \(\psi_k,\psi_l\) on sheet edges.</li>
+<li>\(A_{\psi n}, A_{\psi p}\): \(\partial\sigma/\partial\varphi\) (diagonal) plus offset-sheet projection entries.</li>
+<li>\(A_{np}, A_{pn}\): recombination (diagonal; banded if the mobility couples the carriers).</li>
+</ul>
+<p>The pattern is structurally symmetric (A-0401) and constant over Newton iterations and bias points; \(N_\Gamma\ll N_\Omega\)
+(2D: about 2-5 %).</p>
+<div class="figrow">
+<fig src="reports/step04_poisson_moscap/spy_global_pattern.png">Non-zero pattern of the coupled Jacobian of a
+small device (step 4), blocks \([\psi\,|\,\varphi_n\,|\,\varphi_p]\): the large FEM block and the thin sheet blocks.</fig>
+<fig src="reports/step04_poisson_moscap/assembly_illustration.png">How element and edge contributions are
+scattered into the fixed pattern: each colour is one contribution type (step 4).</fig>
+</div>
+
+<h2>7. Sparse assembly on a fixed pattern</h2>
+<ol>
+<li><b>Pattern</b> (once per mesh): boolean CSR blocks from the mesh adjacency, the sheet edges and the offset projections;
+combined into the global canonical CSR (sorted, no duplicates, explicit diagonal), int32 indices.</li>
+<li><b>Scatter maps</b> (once per mesh): for every contribution class an int32 array of positions into <code>data</code>
+(stiffness, sheet diagonal, \(\psi\)-\(\varphi\) couplings, the 2&times;2 derivative block of every edge for every
+(equation, variable) pair, vertex terms, contacts, offset sheets), found by binary search in the row segments.</li>
+<li><b>Numeric assembly</b> (every evaluation): <code>data[:] = 0; data[map_K] += K.data</code>, then scatter-add of the
+edge/vertex derivative arrays; no COO construction, no sorting, no reallocation. The Jacobian object is persistent, so
+symbolic factorisations and AMG hierarchies can be reused. A COO reference assembly exists in the tests and agrees to
+\(10^{-14}\).</li>
+</ol>
+<p>Edge and vertex kernels are Numba-compiled loops (<code>@njit(parallel=True, cache=True)</code>) with NumPy reference
+implementations used by the tests. The analytic Jacobian is verified against central finite differences (\(\le10^{-7}\)
+relative; typically \(10^{-9}\)-\(10^{-11}\)).</p>
+
+<h2>8. Curved sheets and conformal stacks</h2>
+<p>A profile \(z_\Gamma(x)\) with exact derivatives (sin<sup>2</sup> bump, tangent-continuous arc trains, S-shaped steps,
+tables) defines \(\Gamma(\xi) = (\xi, z(\xi))\), the unit normal \(n = (-z',1)/\sqrt{1+z'^2}\), the curvature
+\(\kappa = z''/(1+z'^2)^{3/2}\) and the exact offset surfaces \(P(\xi,\zeta) = \Gamma(\xi)+\zeta n(\xi)\). Conformal (ALD)
+layers are offset strips; their mesh rows are exact offsets (built-in mapped meshes and gmsh transfinite shells). Validity
+checks: \(R_\text{min}\ge\max(R_\text{allowed},t_\text{stack}+2\,\text{nm})\), slope \(\le\tan60^\circ\), no
+self-intersection of any offset curve (sweep-line test), \(\zeta\kappa&lt;1\). No curvature term enters the transport
+equations; curvature acts through arc lengths, rotated permittivity tensors and the electrostatics.</p>
+<fig src="reports/step11_curved/curved_mesh.png" width="85">Built-in curved GFET mesh (step 11): the sheet (red) on a
+40 nm bend with the conformal HfO<sub>2</sub> shell whose rows are exact offsets of \(\Gamma\).</fig>
+
+<h2>9. 3D path</h2>
+<ul>
+<li>P1 tetrahedra with tensor permittivity; y-invariant devices by conforming extrusion of a 2D mesh: every prism
+\((a&lt;b&lt;c)\) is split into \((a,b,c,c')\), \((a,b,b',c')\), \((a,a',b',c')\), so neighbouring prisms cut shared faces
+identically without coordination (A-1301).</li>
+<li>The sheet is a triangulated surface (cotangent weights, mixed Voronoi areas, RCM numbering); line contacts carry dual
+lengths along the contact line only (A-1302): half of every sheet edge with both end points on the line, for sheet-end lines
+and for interior lines such as the inner edge of a top-contact footprint.</li>
+<li>Vertex normals are area-weighted triangle normals, each triangle oriented by the reference direction before the
+accumulation (facets of an extruded polyline have alternating windings).</li>
+<li>Verification: method of manufactured solutions on an icosphere and a cylinder (order 2.0), cylindrical resistor equal to
+2D &times; perimeter to \(10^{-16}\), EQ-1 equivalence 3D vs 2D&middot;W to \(4\times10^{-6}\).</li>
+</ul>
+<div class="figrow">
+<fig src="reports/step13_threeD/surface_dual_cells.png">Surface Delaunay check (MR-2, step 13): a perturbed sheet
+mesh has 46 edges with negative cotangent transmissibility (red); Delaunay flips remove all of them.</fig>
+<fig src="reports/step13_threeD/mms_convergence.png">T-8: second-order convergence of the surface scheme on a
+sphere and a cylinder.</fig>
+</div>
+
+<h2>10. Environment probe</h2>
+<p>For each sheet edge (midpoint, normal oriented to the gate side) rays are cast along \(\pm n\) through the cell adjacency
+(triangle/tetrahedron face clipping, Moller-Trumbore in 3D) up to \(d_\text{max} = 10\) nm. Output per side: the ordered
+layer stack (material, entry distance, thickness), crossed interfaces (e.g. the TOS sheet) and the first electrode with its
+distance. From this the mobility model derives impurity-plane distances, polar-dielectric SO modes and the screening
+permittivity. Verified on D2 stacks to \(10^{-5}\) nm, also on curved and gmsh meshes.</p>
+
+<h2>11. Scaling and units</h2>
+<p>All kernels work in scaled units (\(L_0\) = 1 nm, \(U_T\), \(N_0 = 10^{12}\) cm<sup>-2</sup>, \(\mu_0\) = 1000 cm<sup>2</sup>/Vs);
+the Poisson rows are scaled by \(\varepsilon_0U_TL_0\) (2D: per unit width). Physical units appear only at the input/output
+boundary (unit parser with dimension checks).</p>

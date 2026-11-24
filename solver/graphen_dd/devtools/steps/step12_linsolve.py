@@ -1,4 +1,4 @@
-"""Step 12 - linear-solver service, static condensation, diagnostics (TDD 13.2 step 12, 7.7, 7.8, 8).
+"""Step 12 - linear-solver service, static condensation, diagnostics.
 
 Verification content: backends (SuperLU, MKL PARDISO, FGMRES + psi|Gamma fieldsplit with AMG, static condensation,
 refinement reuse) agree on saved Jacobians of three 2D samples; reuse policies (pattern, factorisation with
@@ -293,7 +293,7 @@ def run() -> StepReport | None:
     rep.save_json("condensation_cost.json", cc, "per-Newton-iteration cost, PARDISO full vs. condensed")
     rep.notes.append("Condensation speed-up per Newton iteration vs. PARDISO with pattern reuse: " + ", ".join(
         f"{c['speedup']:.2f}x (N = {c['N']}, N_Gamma = {c['N_Gamma']})" for c in cc) +
-        "; TDD 5.12.6 expected 10-100x (DEV-008: PARDISO pattern reuse makes the full sparse system cheap).")
+        "; 10-100x had been expected (DEV-008: PARDISO pattern reuse makes the full sparse system cheap).")
 
     # --- 3. fingerprints and advisor ----------------------------------------------------------------------------------
     syn = synthetic()
@@ -376,7 +376,7 @@ def run() -> StepReport | None:
     rep.assumptions += [
         "A-1201: the psi-block AMG of the fieldsplit preconditioner is classical Ruge-Stuben (pyamg); smoothed "
         "aggregation needs 27 -> 109 FGMRES iterations for h_x = 5 -> 1.25 nm on the graded 2D meshes, Ruge-Stuben "
-        "10 -> 12 (close to BoomerAMG named by the TDD).",
+        "10 -> 12 (close to hypre BoomerAMG).",
         "A-1202: threading: KMP_BLOCKTIME = 0 is set before MKL is loaded and dense LAPACK calls of order < 1000 run "
         "with one BLAS thread (threadpoolctl); otherwise the idle MKL OpenMP threads and OpenBLAS's one-thread-per-"
         "logical-CPU pool oversubscribe the cores (dense LU 476 x 476: 5 ms vs. 40-200 ms).",
@@ -389,7 +389,7 @@ def run() -> StepReport | None:
     rep.limitations += [
         "No PETSc (owner decision, DEV-008): no distributed-memory solves, no MUMPS/hypre/PCFIELDSPLIT, no PETSc "
         "binary dumps; UMFPACK/KLU and pymetis have no Windows wheels for CPython 3.13 (METIS ordering via PARDISO).",
-        "Static condensation is exact but only ~1-2x faster than PARDISO with pattern reuse in 2D (TDD 5.12.6 assumed "
+        "Static condensation is exact but only ~1-2x faster than PARDISO with pattern reuse in 2D (10-100x had been assumed "
         "10-100x); its main value is the DtN/capacitance matrix and bulk-heavy meshes.",
         "MPI ranks each start MKL/OpenBLAS thread pools; set MKL_NUM_THREADS / OPENBLAS_NUM_THREADS per rank for "
         "parallel sweeps.",

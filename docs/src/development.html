@@ -1,0 +1,389 @@
+<!-- title: Development history -->
+<!-- reports: step00 step01 step02 step03 step04 step05 step06 step07 step08 step09 step10 step11 step12 step13 step14 step15 step16 step17 step19 step20 step21 -->
+<h1>Development history: how the solver was built and checked</h1>
+<p class="lead">GRAPHEN-DD was written in 21 steps. Every step added one component, ended with automated tests
+that stay in the regression suite, and produced a verification report with figures and an expected-versus-obtained
+table. This page walks through the steps in order: the goal of each step, what was checked and why that check is
+convincing, and the most telling figure of its report. It is written so that a senior physics or engineering student can
+follow how a device simulator is built up and trusted, one layer at a time.</p>
+
+<schem name="development_timeline">The 21 steps in five phases. Each step only uses components that were verified
+before it; after step 13 (gate G1) the numerical core was frozen and the workflow and benchmark studies were built on
+top of it.</schem>
+
+<div class="note"><b>The verification strategy in one paragraph.</b> A simulator is trusted when each layer reproduces a
+problem whose answer is known independently: a closed-form formula (Ohm's law, the series capacitance \(C_\text{ox}\)-\(C_q\),
+the TLM formula), a manufactured solution with a known convergence order, a conservation law (current in = current out),
+a symmetry (equilibrium gives zero current), or a measurement (Meric 2008, Choi 2021). The reports state each check as
+"expected / obtained / tolerance". Where a check failed it is reported as failed, not tuned away (steps 20 and 21).</div>
+
+<p>Where to find the reports (paths relative to <code>graphen-dd/</code>): <code>reports/stepNN_*/report.md</code>
+(steps 0-17, index in <code>reports/index.md</code>), <code>studies/D1_meric_gfet/reports/step19_d1/</code>, <code>studies/reports/step20_d2_d3/</code>,
+<code>studies/reports/step21_curvature/</code>; summary of the benchmarks in <code>studies/BENCHMARK_REPORT.md</code>.
+Regenerate with <code>python -m graphen_dd.devtools.make_report stepNN</code> (solver) or
+<code>python -m graphen_dd_workflow.devtools.make_report stepNN</code> (workflow, studies).</p>
+
+<h2>Phase 1 - core numerics (steps 0-5)</h2>
+
+<div class="step">
+<h3>Step 0 - skeleton, units, constants, scaling, MPI <span class="tag">PASS 59/59</span></h3>
+<div class="kv">
+<div>Goal</div><div>The foundation everything else relies on: physical constants (CODATA), the closed-form reference
+values (Dirac-cone densities, quantum capacitance, EOT thicknesses), a unit parser for the decks, the dimensionless scaling of the equations, an optional MPI layer,
+and the report tool itself.</div>
+<div>Checked</div><div>Reference numbers recomputed from the constants: \(k_BT\) = 25.85 meV, \(N_g = 9.82\times10^{10}\)
+cm<sup>-2</sup>, the intrinsic density of graphene \(8.08\times10^{10}\) cm<sup>-2</sup>, \(C_{q,\min}\) = 0.844
+\(\mu\)F/cm<sup>2</sup>, \(E_F\) = 82 meV at \(5\times10^{11}\) cm<sup>-2</sup>; unit round trips; MPI task distribution.</div>
+</div>
+<div class="student">Why it matters: every later comparison uses these numbers as "expected". A wrong constant here
+would make every later test agree with a wrong answer.</div>
+</div>
+
+<div class="step">
+<h3>Step 1 - carrier statistics <span class="tag">PASS 54/54</span></h3>
+<div class="kv">
+<div>Goal</div><div>Sheet densities \(n(\eta)\), \(p(\eta)\) for any density of states (S1, S1p, S1b, S2, S3), with
+derivatives and inverse, fast and smooth enough for Newton's method.</div>
+<div>Checked</div><div>Tabulated versus analytic Fermi integrals (\(5\times10^{-11}\)), derivatives versus finite differences,
+the inverse, the asymptotic limits (Boltzmann for \(\eta\to-\infty\), \(\eta^2/2\) for a Dirac cone), and the puddle
+calibration \(n_0\to\sigma_p\).</div>
+</div>
+<fig src="reports/step01_statistics/dos_occupation.png">DOS and occupied states of the clean cone, the puddle model
+and the gapped SEG at 300 K. See <a href="dos.html">Densities of states</a>.</fig>
+<div class="student">Lesson: graphene in a transistor is degenerate (the Fermi level is many \(k_BT\) inside a band), so
+the textbook Boltzmann formulas of silicon do not apply; the statistics must be Fermi-Dirac everywhere.</div>
+</div>
+
+<div class="step">
+<h3>Step 2 - Bernoulli function and the Scharfetter-Gummel edge flux <span class="tag">PASS 18/18</span></h3>
+<div class="kv">
+<div>Goal</div><div>The current between two neighbouring sheet vertices. The Scharfetter-Gummel (SG) formula integrates
+drift-diffusion exactly along an edge, using the Bernoulli function \(B(x) = x/(e^x-1)\); a degenerate version handles
+Fermi-Dirac statistics.</div>
+<div>Checked</div><div>\(B(x)\) against 50-digit reference values (\(3\times10^{-16}\)), no overflow at \(x=\pm800\), the
+identity \(B(-x) = B(x)+x\), and the key physical property: <b>zero flux in equilibrium</b> for any potential and
+density.</div>
+</div>
+<fig src="reports/step02_sg_kernel/bernoulli.png">The Bernoulli pair, its derivatives and the relative accuracy over
+the whole argument range.</fig>
+<div class="student">Why SG and not simple finite differences: with large potential drops per edge, central differences
+produce negative densities and oscillations. SG behaves like upwinding when drift dominates and like diffusion when the
+field is weak, and keeps equilibrium exact.</div>
+</div>
+
+<div class="step">
+<h3>Step 3 - sheet-only transport: a graphene resistor <span class="tag">PASS 16/16</span></h3>
+<div class="kv">
+<div>Goal</div><div>The first complete equation: carrier continuity on a 1D sheet with ideal or lumped contacts, solved
+by Newton's method with a sparse direct solver; the electrostatic potential is prescribed.</div>
+<div>Checked</div><div>Ohm's law \(I = e(n\mu_n+p\mu_p)VW/L\) and \(I = V/(R_\text{sheet}+2R_C)\) exactly; current conservation
+(\(10^{-16}\)); constant current along the sheet; second-order convergence of the current on refined meshes
+(observed order 2.000).</div>
+</div>
+<div class="figrow">
+<fig src="reports/step03_sheet_resistor/resistor_profiles.png">Quasi-Fermi potential, densities and current along
+the resistor for several biases.</fig>
+<fig src="reports/step03_sheet_resistor/convergence_order.png">Error of the terminal current versus mesh size:
+a straight line of slope 2 on log-log axes is the signature of a correctly implemented second-order scheme.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 4 - Poisson's equation and the graphene MOS capacitor <span class="tag">PASS 19/19</span></h3>
+<div class="kv">
+<div>Goal</div><div>Electrostatics in the 2D device cross-section with P1 finite elements, anisotropic permittivities,
+electrodes with work functions, and the sheet charge \(e(p-n)\) entering as a jump of the displacement field.</div>
+<div>Checked</div><div>Verification problem T-1: the gate capacitance of a graphene MOS capacitor must equal
+\((1/C_\text{ox}+1/C_q)^{-1}\) (within \(10^{-5}\)); the global sparse pattern and assembly maps.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step04_poisson_moscap/psi_field_moscap.png">Potential of the MOS capacitor: the gate field
+ends on the graphene sheet charge.</fig>
+<fig src="reports/step04_poisson_moscap/mos_cap_cgg.png">Simulated \(C_{gg}(V_G)\) on top of the analytic curve; the dip
+at the Dirac point is the quantum capacitance.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 5 - the coupled problem: a first GFET <span class="tag">PASS 8/8</span></h3>
+<div class="kv">
+<div>Goal</div><div>Poisson and both continuity equations solved together by Newton's method with the full analytic
+Jacobian, plus bias continuation, a Gummel fallback and terminal currents.</div>
+<div>Checked</div><div>T-3: zero current at equilibrium (\(6\times10^{-16}\)); a long-channel GFET against the gradual-channel
+model within 1.4 %, with the deviation shrinking as \(1/L\) (end effects); quadratic Newton convergence; independence of
+the unknown ordering.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step05_coupled_gfet/transfer_vs_analytic.png">Transfer curve of a 1 \(\mu\)m GFET versus the
+analytic gradual-channel model, the relative deviation, and its \(1/L\) scaling.</fig>
+<fig src="reports/step05_coupled_gfet/newton_convergence.png">Newton residual per iteration: the number of correct
+digits doubles in the last iterations (quadratic convergence), proof that the Jacobian is exact.</fig>
+</div>
+</div>
+
+<h2>Phase 2 - physical models (steps 6-11)</h2>
+
+<div class="step">
+<h3>Step 6 - recombination and the ambipolar regime <span class="tag">PASS 15/15</span></h3>
+<div class="kv">
+<div>Goal</div><div>Generation-recombination models (R1 Fermi-level relaxation for graphene, SRH, direct, Auger) and the
+ambipolar state of a GFET at high drain bias, where electrons and holes meet in the channel.</div>
+<div>Checked</div><div>\(R = 0\) exactly at equal quasi-Fermi levels; T-11: for \(\tau_r\to0\) the two-carrier model reproduces
+the single-Fermi-level charge-sheet model within 1 %, including the position of the kink.</div>
+</div>
+<fig src="reports/step06_recombination/output_curves_kink.png">GFET output curves with the kink where the channel
+becomes ambipolar; for \(\tau_r\to0\) they coincide with the analytic single-Fermi-level model.</fig>
+</div>
+
+<div class="step">
+<h3>Step 7 - mobility and velocity saturation <span class="tag">PASS 31/31</span></h3>
+<div class="kv">
+<div>Goal</div><div>The split 2D/3D scattering model (LA phonons, screened charged impurities at a distance, remote
+surface-optical phonons) and the Dorgan saturation velocity, with derivatives generated symbolically.</div>
+<div>Checked</div><div>Literature mobilities (Choi 3L / 4L within 10 %), the exact remote-impurity suppression (\(\times10\)
+across a 2 nm spacer), Meric's saturation velocities, derivatives versus finite differences (\(10^{-7}\)).</div>
+</div>
+<fig src="reports/step07_mobility/mobility_vs_density.png">Mobility per scattering mechanism and total for four
+environments of D1 and D2. See <a href="mobility.html">Mobility</a>.</fig>
+</div>
+
+<div class="step">
+<h3>Step 8 - environment probe and calibration to Meric 2008 (D1-CAL) <span class="tag">PASS 13/13</span></h3>
+<div class="kv">
+<div>Goal</div><div>Give every sheet edge the mobility of its actual surroundings (a geometric probe through the mesh) and
+reproduce a published GFET.</div>
+<div>Checked</div><div>T-4: the simulated output curves of the Meric et al. (2008) device within 15 % of the measured data and
+within 2 % of the closed-form model (obtained: 6 % and 0.35 %).</div>
+</div>
+<fig src="reports/step08_probe_d1cal/d1cal_output.png" width="70">Measured (dots), simulated (lines) and closed-form
+(dashed) output curves of the Meric GFET at four gate voltages.</fig>
+<div class="student">Calibration versus validation: the mobility, the saturation prefactor and the series resistance were
+fitted to these curves (calibration). The independent tests come later: the same parameter set on a different mesh and
+through the full workflow (step 19).</div>
+</div>
+
+<div class="step">
+<h3>Step 9 - contacts and charge sheets <span class="tag">PASS 17/17</span></h3>
+<div class="kv">
+<div>Goal</div><div>Distributed (TLM) and lumped metal contacts, Schottky contacts, and charges without transport: fixed and
+polarization charge, interface traps, the TOS charge-transfer layer.</div>
+<div>Checked</div><div>T-2: \(R_C = \sqrt{\rho_cR_\text{sh}}\coth(L_c/L_T)\) within 1 %; SS degradation by \(D_{it}\) against the
+analytic formula within 2 %; TOS doping against Choi's data.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step09_contacts_sheets/tlm_check.png">Contact resistance of a top contact versus its length in
+units of the transfer length: simulation on the TLM formula.</fig>
+<fig src="reports/step09_contacts_sheets/ss_vs_dit.png">Subthreshold swing versus interface-trap density: the
+traps add a capacitance in parallel to \(C_q\).</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 10 - gapped statistics and heterojunctions (SEG / QFSG) <span class="tag">PASS 12/12</span></h3>
+<div class="kv">
+<div>Goal</div><div>A gapped channel (SEG) between metallic access regions (QFSG) with abrupt band offsets: thermionic
+(TE) and thermionic-field (TFE) emission across the junctions.</div>
+<div>Checked</div><div>The ideal SEG FET reaches the thermal limit SS = 60 mV/dec (60.6); TE current against the analytic
+two-junction series within 2 %; T-12 junction mesh independence (TE 1.1 %, TFE 0.4 %).</div>
+</div>
+<div class="figrow">
+<fig src="reports/step10_hetero/seg_transfer_ideal.png">Transfer curve of an ideal SEG FET: 60.6 mV/dec, the
+Boltzmann limit at 300 K.</fig>
+<fig src="reports/step10_hetero/band_diagram_seg.png">Band diagram along the QFSG/SEG/QFSG switch in the off state,
+at threshold and in the on state.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 11 - curved sheets and rotated permittivity tensors <span class="tag">PASS 24/24</span></h3>
+<div class="kv">
+<div>Goal</div><div>Bent graphene (ripples, devices on a curved substrate): curved meshes with conformal oxide shells,
+the layer normal following the bend, arc-length transport.</div>
+<div>Checked</div><div>T-5: a rippled resistor equals a straight one of the same arc length (\(10^{-12}\)); T-6: a charged
+cylindrical sheet against the coaxial analytic solution (second order); the local gate capacitance against the
+coaxial-shell law.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step11_curved/curved_vs_straight_IV.png">A rippled graphene resistor and a straight one with the same
+arc length carry the same current (difference \(10^{-8}\)): transport follows the sheet, not the chord.</fig>
+<fig src="reports/step11_curved/t6_coaxial_sheet.png">Potential of a charged cylindrical sheet: FEM on the analytic
+solution, error below 0.01 mV.</fig>
+</div>
+</div>
+
+<h2>Phase 3 - solvers and the 3D path (steps 12-13)</h2>
+
+<div class="step">
+<h3>Step 12 - linear-solver service and diagnostics <span class="tag">PASS 15/15</span></h3>
+<div class="kv">
+<div>Goal</div><div>Fast and robust solution of the Newton systems on Windows without PETSc (DEV-008): SuperLU, MKL PARDISO
+with reuse of the symbolic analysis, FGMRES with an AMG fieldsplit preconditioner, static condensation onto the sheet.</div>
+<div>Checked</div><div>All seven backends give the same solution as the reference (\(10^{-13}\)); reuse policies save 40 of
+41 symbolic analyses; the condensed Newton reproduces the full one.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step12_linsolve/spy_rcm_amd.png">The Jacobian's non-zero pattern in natural, RCM and AMD
+orderings. Reordering decides how much fill-in a direct solver creates.</fig>
+<fig src="reports/step12_linsolve/fillin_vs_ordering.png">Fill-in of the LU factors per ordering for three device
+types: AMD / METIS cut the memory by an order of magnitude.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 13 - the 3D/2D path (gate G1) <span class="tag">PASS 17/17</span></h3>
+<div class="kv">
+<div>Goal</div><div>The same equations on 3D devices with a 2D transport surface: tetrahedra, triangulated sheets with
+cotangent transmissibilities, Delaunay checks; the core code stays unchanged.</div>
+<div>Checked</div><div>T-8: surface convergence order 2.01 on a sphere and 2.00 on a cylinder (manufactured solutions); EQ-1:
+a 3D device of width W gives \(W\) times the 2D current (\(4\times10^{-6}\)).</div>
+</div>
+<div class="figrow">
+<fig src="reports/step13_threeD/mms_convergence.png">Error of the surface scheme on a sphere and a cylinder: slope 2.</fig>
+<fig src="reports/step13_threeD/equivalence_3d_2d.png">3D/2D versus 2D/1D current of the same planar and curved device:
+agreement to \(10^{-6}\).</fig>
+</div>
+<div class="student">Gate G1: after step 13 every core verification problem passed, and the numerical core was not
+changed in its design afterwards; later steps added only workflow, benchmarks and targeted fixes with their own tests.</div>
+</div>
+
+<h2>Phase 4 - workflow (steps 14-17)</h2>
+
+<div class="step">
+<h3>Step 14 - geometry with gmsh / OpenCASCADE <span class="tag">PASS 35/35</span></h3>
+<div class="kv">
+<div>Goal</div><div>Tagged CAD geometries of the benchmark devices D1, D1-CAL, D2, D3 in 2D and 3D, with EOT-derived
+layer thicknesses and exact offset curves for bent sheets.</div>
+<div>Checked</div><div>Layer thicknesses from EOT (D1 HfO<sub>2</sub> 17.641 nm, D2 9.220 nm, D3 Al<sub>2</sub>O<sub>3</sub>
+9.923 nm); detection of an inconsistent nominal D2 stack (7.5 nm HfO<sub>2</sub> on 2 nm WSe<sub>2</sub> with EOT 4.3 nm); exact bend radii; topology and 2D/3D cross
+sections.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step14_geometry/geometry_D1.png">D1 geometry with zooms on the source pad and the gate edge.</fig>
+<fig src="reports/step14_geometry/geometry_curved_A40.png">D1 with a 40 nm bend under the gate: the oxide follows
+the sheet as exact offset curves.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 15 - meshing <span class="tag">PASS 42/42</span></h3>
+<div class="kv">
+<div>Goal</div><div>Fitted meshes from the geometries with gmsh only (DEV-009): exact node distribution on the sheet, a
+structured shell of offset rows around it, graded unstructured remainder, mesh-quality checks MR-1 ... MR-10, and an
+adaptivity loop.</div>
+<div>Checked</div><div>All mesh rules; and the core verification problems of steps 3-13 re-run on the gmsh meshes with their
+original tolerances.</div>
+</div>
+<div class="figrow">
+<fig src="reports/step15_mesh/mesh_D1_overview.png">D1 mesh (16 085 vertices, 736 on the sheet) with zooms on the
+contact edge and the gate edge.</fig>
+<fig src="reports/step15_mesh/mesh_zoom_gate_edge.png">Gate edges of D2, a bent D1 and D3: the oxide shell rows
+follow the sheet.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 16 - decks, runner, caching <span class="tag">PASS 22/22</span></h3>
+<div class="kv">
+<div>Goal</div><div>A device is described by a YAML deck with units; the runner executes geometry &rarr; mesh &rarr; bias
+plan with content-hash caching and restart, writes <code>results.h5</code> with provenance, and the <code>graphen-dd</code>
+command line drives it.</div>
+<div>Checked</div><div>All decks validate; ten invalid decks are rejected with a message; derived quantities (EOT
+thicknesses, gate work function); a demo GFET end to end; cache hits and restart.</div>
+</div>
+<fig src="reports/step16_runner/demo_iv.png" width="70">Transfer and output curves of the demo deck run through the
+whole workflow.</fig>
+</div>
+
+<div class="step">
+<h3>Step 17 - metrics and export <span class="tag">PASS 25/25</span></h3>
+<div class="kv">
+<div>Goal</div><div>Device metrics from stored results without re-simulation (I_on/I_off, SS, g_m, R_acc, R_C, C_gg, C_q,
+mesh-convergence estimates) and field export for ParaView.</div>
+<div>Checked</div><div>Each metric on synthetic I-V tables with known answers (e.g. SS = 70 mV/dec recovered exactly) and on
+a simulated GFET.</div>
+</div>
+<fig src="reports/step17_metrics/metrics_overview.png">Metrics of a GFET: transfer curves with the CNP and the
+1 V window, \(C_{gg}\) from the gate charge, and the quasi-Fermi potential along the sheet used for \(R_\text{acc}\).</fig>
+<p class="muted">Step 18 (optional extensions) was skipped by owner decision.</p>
+</div>
+
+<h2>Phase 5 - benchmark studies (steps 19-21)</h2>
+
+<div class="step">
+<h3>Step 19 - D1: Meric GFET through the full workflow <span class="tag">PASS 13/13</span></h3>
+<div class="kv">
+<div>Goal</div><div>The calibrated D1-CAL set on a gmsh mesh against the measured data (validation), the D1 template
+baseline, and mesh convergence of the terminal current.</div>
+<div>Checked</div><div>Output curves within 6 % of Meric's Fig. 4a for \(V_{gs}\le-1.5\) V (better than Meric's own model at
+\(V_{gs}\) = 0: 15 % vs 22 %); series resistance recovered from the solution 766 &Omega; versus the calibrated 780 &Omega;;
+\(R_\text{acc}\) = 2.82 k&Omega;&middot;&micro;m per side; \(C_q\) = 1.544 \(\mu\)F/cm<sup>2</sup> at the CNP; mesh-converged CNP current
+(GCI \(1.4\times10^{-4}\)).</div>
+</div>
+<div class="figrow">
+<fig src="studies/D1_meric_gfet/reports/step19_d1/d1cal_validation.png">D1-CAL through the workflow: Meric's data (circles),
+Meric's model (dotted), this solver (lines).</fig>
+<fig src="studies/D1_meric_gfet/reports/step19_d1/d1_template.png">D1 template: transfer and output curves and the densities
+along the sheet in the on state.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 20 - D2 and D3 with the sensitivity matrix <span class="tag">FAIL 11/12</span></h3>
+<div class="kv">
+<div>Goal</div><div>The modulation-doped TOS/WSe<sub>2</sub> GFET (D2) and the SEG-FET (D3): baseline curves, the
+sensitivity to the uncertain parameters (R_C, TOS overlap and level, mobility, \(\tau_r\), trap density and shape,
+junction model, back boundary), and the comparison with the target figures of merit.</div>
+<div>Checked</div><div>D2: access hole density = 1D TOS stack within 0.2 %, \(R_\text{sh}\) from a virtual 4-point probe equals
+\(1/(ep\mu)\) within 0.01 %, \(I_\text{on}\) = 0.557 mA/\(\mu\)m, \(I_\text{on}/I_\text{off}\) = 116 (target 5-15). D3: SS = 69 mV/dec,
+88-342 mV/dec with traps; \(I_\text{on}/I_\text{off}\) = \(4\times10^4\) at 50 mV.</div>
+<div>Failed</div><div class="fail">D3 as a p-switch at \(|V_D|\) = 1 V: \(I_\text{on}/I_\text{off}\) = 891 in the 1 V window, below the
+target \(10^4\). Cause: at \(qV_D&gt;E_g\) electrons leak from the drain (ambipolar leakage). Reported without
+tuning.</div>
+</div>
+<div class="figrow">
+<fig src="studies/reports/step20_d2_d3/d2_d3_overview.png">D2 transfer curves, D3 transfer curves for the junction models and
+the D3 SS map over trap density and shape.</fig>
+<fig src="studies/reports/step20_d2_d3/d2_densities.png">D2 hole and electron densities along the sheet in the off and on
+state: TOS-doped access regions and the gate-controlled channel.</fig>
+</div>
+</div>
+
+<div class="step">
+<h3>Step 21 - curvature studies, 3D checks, benchmark report <span class="tag">FAIL 11/12</span></h3>
+<div class="kv">
+<div>Goal</div><div>The curvature matrix on all three devices (bend amplitude, length and position, tensor rotation, strain,
+D3 membrane versus facet), local gate coupling, 3D/2D equivalence on D1, D2 / D3 mesh convergence, the solver appendix
+and <code>studies/BENCHMARK_REPORT.md</code>.</div>
+<div>Checked</div><div>Local gate coupling of a bent D1 equals the coaxial-shell \(C_\text{ox}\) in series with \(C_q\) within
+0.4 % (hill factor 1.108, valley 0.884); strain shifts the CNP of D1 / D2 by +65 / +62 mV; D3 facet mode collapses 77 /
+51 / 0 % of the gate for \(\theta_c\) = 5 / 10 / 20&deg;; EQ-1 on the D1 template \(1.3\times10^{-5}\) (planar), \(1.4\times10^{-5}\)
+(curved); D2 on-current mesh convergence 0.20 % / 0.11 %.</div>
+<div>Failed</div><div class="fail">D3 on-current mesh convergence: 3.9 % (h &rarr; h/2) and 2.6 % (h/2 &rarr; h/4), order 0.56, against
+the 1 % criterion; the Richardson estimate puts the template mesh 10.8 % off. Suspected origin: the QFSG/SEG TE junctions;
+cause open.</div>
+</div>
+<div class="figrow">
+<fig src="studies/reports/step21_curvature/local_cox_vs_s.png">D1 with sin<sup>2</sup> bends under the gate: the local gate
+coupling rises on hills and drops in valleys exactly as the coaxial-shell capacitance predicts.</fig>
+<fig src="studies/reports/step21_curvature/d3_membrane_vs_facet.png">D3 transfer curves in membrane mode and in facet mode, where
+steep bend flanks collapse the SEG gap and make the channel partly metallic.</fig>
+</div>
+<div class="figrow">
+<fig src="studies/reports/step21_curvature/gap_collapse_map.png">Fraction of the D3 gate length whose gap collapses, versus
+bend amplitude and critical angle.</fig>
+<fig src="studies/reports/step21_curvature/equivalence_3d_2d.png">EQ-1 on the D1 template: 3D/2D and 2D/1D transfer currents
+for planar and curved sheets, and their relative difference.</fig>
+</div>
+</div>
+
+<h2>Summary</h2>
+<table>
+<tr><th>Phase</th><th>Steps</th><th>Criteria</th><th>Outcome</th></tr>
+<tr><td>Core numerics</td><td>0-5</td><td>174</td><td class="pass">all pass</td></tr>
+<tr><td>Physical models</td><td>6-11</td><td>112</td><td class="pass">all pass</td></tr>
+<tr><td>Solvers, 3D</td><td>12-13</td><td>32</td><td class="pass">all pass (gate G1)</td></tr>
+<tr><td>Workflow</td><td>14-17</td><td>124</td><td class="pass">all pass</td></tr>
+<tr><td>Benchmarks</td><td>19-21</td><td>37</td><td><span class="pass">35 pass</span>, <span class="fail">2 fail</span> (D3 p-switch ratio,
+D3 mesh convergence) - documented, not tuned</td></tr>
+</table>
+<p>Full tables: <a href="verification.html">Verification and validation</a>.</p>

@@ -1,4 +1,4 @@
-"""Matrix fingerprint ``MatrixReport`` (TDD 8.2) of a scaled Jacobian with its DofMap block structure.
+"""Matrix fingerprint ``MatrixReport`` of a scaled Jacobian with its DofMap block structure.
 
 Groups: size/pattern, symmetry, sign structure (Z-matrix, diagonal dominance, negative transmissibilities),
 bandwidth/profile, fill-in per ordering, scaling, conditioning, block diagnostics (psi-Gamma coupling strength,
@@ -73,7 +73,7 @@ def scaling_report(A) -> dict:
 
 
 def coupling_strength(A, P, G) -> float:
-    """||A_PG A_GG^-1 A_GP||_1 / ||A_PP||_1 (1-norm estimates; TDD 8.3 Schur vs. block Gauss-Seidel)."""
+    """||A_PG A_GG^-1 A_GP||_1 / ||A_PP||_1 (1-norm estimates; Schur vs. block Gauss-Seidel)."""
     A = sp.csr_array(A)
     App, Agg, Apg, Agp = A[P][:, P], A[G][:, G].tocsc(), A[P][:, G], A[G][:, P]
     lu = spla.splu(Agg)

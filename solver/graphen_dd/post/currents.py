@@ -1,4 +1,4 @@
-"""Terminal currents and charges in physical units, conservation monitor (TDD 4.10, 5.8, 7.9).
+"""Terminal currents and charges in physical units, conservation monitor.
 
 Currents come from the assembled exchange terms / Dirichlet reactions (discretely conservative, no
 post-processing differentiation).  2D/1D quantities are per unit width and multiplied by W here.

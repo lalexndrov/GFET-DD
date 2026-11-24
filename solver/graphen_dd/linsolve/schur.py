@@ -1,4 +1,4 @@
-"""Static condensation onto the nonlinear vertices (TDD 7.7 schur.py, 8.4 item 1, 5.12.5).
+"""Static condensation onto the nonlinear vertices .
 
 Only Gamma (and dynamic charge sheets off Gamma) carry nonlinearity; the bulk Poisson rows are linear with a
 constant Jacobian block.  Ordering the unknowns as B (bulk psi) and S (psi at the nonlinear vertices, phi_n, phi_p),
@@ -10,7 +10,7 @@ the Newton correction follows from the reduced dense system
     R = A_SS - A_SB A_BB^-1 A_BS,   R x_S = b_S - A_SB A_BB^-1 b_B,   x_B = A_BB^-1 (b_B - A_BS x_S).
 
 Mode 'psi' (default) first eliminates the sparse Gamma-field block (phi_n, phi_p: sparse LU) and keeps a dense LU only
-for psi_S (N_Gamma); mode 'full' factorises the dense |S| x |S| system (TDD 5.12.5 both variants).
+for psi_S (N_Gamma); mode 'full' factorises the dense |S| x |S| system (both variants).
 
 A_BB is factorised once per mesh and the correction A_SB A_BB^-1 A_BS (non-zero only in the psi_S x psi_S block: the
 Dirichlet-to-Neumann / capacitance matrix of the bulk) is computed once with one bulk solve per nonlinear vertex;
@@ -86,7 +86,7 @@ class StaticCondensation:
         self.ns = sv.size                                     # psi_S first, then the Gamma fields
         self.B = np.setdiff1d(np.arange(dofmap.n), self.S)
         if self.S.size > dense_limit:
-            raise ValueError(f"|S| = {self.S.size} exceeds the dense limit {dense_limit} (TDD 5.12.5)")
+            raise ValueError(f"|S| = {self.S.size} exceeds the dense limit {dense_limit}")
         self._ABB_data = None
         self._ex = None
         self.n_bulk_factorizations = 0
@@ -146,7 +146,7 @@ class StaticCondensation:
             with dense_blas_threads(R.shape[0]):
                 self._lu_R = sla.lu_factor(R, check_finite=False)
         else:
-            # eliminate the sparse Gamma-field block first: dense system only for psi_S (TDD 5.12.5)
+            # eliminate the sparse Gamma-field block first: dense system only for psi_S
             Rpp = ex["pp"].extract(A).toarray()
             Rpp[:, self._nz] -= self._corr[:self.ns]
             self._Rpf = ex["pf"].extract(A)
@@ -195,7 +195,7 @@ class StaticCondensation:
 
 def capacitance_matrix(K, s_vertices, dirichlet_vertices) -> np.ndarray:
     """Dirichlet-to-Neumann (capacitance) matrix C = K_SS - K_SB K_BB^-1 K_BS of the bulk with all electrodes
-    grounded (TDD 8.4 item 1): charge at the S vertices [eps0 U_T per unit width, scaled] per unit potential.
+    grounded: charge at the S vertices [eps0 U_T per unit width, scaled] per unit potential.
     Row sums = coupling of each sheet vertex to all electrodes; multiplied by eps0/(|omega_k| L0) they give the local
     capacitance per unit sheet area."""
     K = sp.csr_array(K)

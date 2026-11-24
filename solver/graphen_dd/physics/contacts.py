@@ -1,4 +1,4 @@
-"""Contact specifications on Gamma (TDD 4.8).
+"""Contact specifications on Gamma.
 
 * ``EdgeContact``: at boundary vertex/vertices of Gamma (2D/1D: one end vertex; 3D/2D: a boundary line)
     - 'ideal'    Dirichlet phi_n = phi_p = V_c
@@ -25,7 +25,7 @@ import numpy as np
 
 from graphen_dd.constants import EPS0, HBAR, K_B, M_E, PHI0_EV, Q_E
 
-D_GAP_NM = 0.3                   # TDD 4.8 thin metal/graphene gap
+D_GAP_NM = 0.3                   # thin metal/graphene van der Waals gap
 EPS_GAP = 1.0
 
 
@@ -63,7 +63,7 @@ class FootprintContact:
     vertices : local sheet vertex ids under the pad (contiguous); the exchange is integrated over the footprint
                edges only (weights from footprint_weights)
     law      : 'ohmic' (rho_c [ohm m^2]) or 'schottky' (J0n, J0p [A/m^2])
-    C_gap    : thin-gap capacitance per area [F/m^2] of the Robin coupling (default eps0/0.3 nm, TDD 4.8);
+    C_gap    : thin-gap capacitance per area [F/m^2] of the Robin coupling (default eps0/0.3 nm);
                None disables the Robin term (e.g. sheet-only problems)
     work_function : Phi_m of the pad [J]
     """

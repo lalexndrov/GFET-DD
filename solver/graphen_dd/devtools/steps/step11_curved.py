@@ -1,6 +1,6 @@
-"""Step 11 - curved Gamma in 2D/1D, conformal offsets, rotated tensors (TDD 13.2 step 11, T-5, T-6; PS 3.4).
+"""Step 11 - curved Gamma in 2D/1D, conformal offsets, rotated tensors (T-5, T-6).
 
-Verification content: exact R_min and validity checks of the bend profiles (TDD 3.8 table); exact offset rows of the
+Verification content: exact R_min and validity checks of the bend profiles; exact offset rows of the
 mapped built-in mesh; T-5 curved sheet resistors (sin^2 ripple, circular arc) vs. straight resistors of equal
 discrete and analytic arc length; T-6 charged circular sheet between coaxial electrodes (potential, induced charges,
 order of convergence); coaxial capacitor with a radially oriented uniaxial dielectric; local gate capacitance of a
@@ -42,8 +42,8 @@ from graphen_dd.post.fields import cell_fields, local_gate_capacitance, solve_di
 
 SC = Scaling()
 W = 1e-6
-TABLE_38 = {150: 28.0, 200: 51.0, 250: 79.0, 500: 317.0}       # TDD 3.8: R_min [nm] at A = 40 nm
-T_SHELL = 17.6                                                  # nm (TDD 3.8 local C_ox case)
+TABLE_38 = {150: 28.0, 200: 51.0, 250: 79.0, 500: 317.0}       # reference R_min [nm] at A = 40 nm
+T_SHELL = 17.6                                                  # nm (local C_ox case)
 
 
 # --- T-5 curved resistors --------------------------------------------------------------------------------------------
@@ -253,7 +253,7 @@ def run() -> StepReport | None:
     for L, R_tab in TABLE_38.items():
         R = Sin2Bend(40.0, L, 100.0).geometry_report(0.0, L + 200.0)["R_min"]
         worst = max(worst, abs(R - R_tab))
-    rep.check("R_min(exact) of the sin^2 bend, A = 40 nm, L_bend = 150/200/250/500 nm vs TDD 3.8 table "
+    rep.check("R_min(exact) of the sin^2 bend, A = 40 nm, L_bend = 150/200/250/500 nm vs the reference table "
               "(28/51/79/317 nm, rounded)", 0.0, worst, tol=0.6, unit="nm", mode="max")
     try:
         curved_layered_mesh_2d(np.linspace(0, 400, 81), [Layer("s", "SiO2", 300, 10), Layer("o", "HfO2", 17.6, 4)], 0,
@@ -378,7 +378,7 @@ def run() -> StepReport | None:
         "h sqrt(1 + z'^2) along the arc); MR-3 (h <= R/10) is checked on the actual edge lengths.",
     ]
     rep.limitations += [
-        "Strain hook (PS 3.4, optional; default f_adh = 0) and the D3 facet-mode relabelling are not implemented; both "
+        "Strain hook (optional; default f_adh = 0) and the D3 facet-mode relabelling are not implemented; both "
         "enter only through position-dependent band parameters and follow with the D3 deck (step 21).",
         "Only single-valued profiles z(x) on the built-in mesh; closed or overhanging sheets need the gmsh path "
         "(step 15).  The T-6 circle uses a polar mesh with a semicircular Gamma and Neumann symmetry sides.",

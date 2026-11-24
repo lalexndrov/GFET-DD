@@ -1,6 +1,6 @@
-"""Step 00: TDD Appendix A constants recomputed from CODATA values.
+"""Step 00: derived constants recomputed from CODATA values.
 
-Tolerance: half a unit of the last digit quoted in the TDD (the TDD value is reproduced to all quoted digits).
+Tolerance: half a unit of the last digit of the reference value (reproduced to all quoted digits).
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def test_hbar_consistency():
     assert cf.HBAR == pytest.approx(6.62607015e-34 / (2 * math.pi), rel=1e-15)
 
 
-def test_cq_min_equals_tdd_formula_at_dirac_point():
+def test_cq_min_equals_closed_form_at_dirac_point():
     # C_q,min = 4 e^2 kT ln2 / (pi hbar^2 v_F^2) = e^2 * 4 ln2 / pi * kT / (hbar v_F)^2
     alt = Q_E ** 2 * 4 * math.log(2) / math.pi * K_B * T / (cf.HBAR * 1e6) ** 2
     assert cf.dirac_cq_min(T) == pytest.approx(alt, rel=1e-14)

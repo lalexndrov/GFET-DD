@@ -1,9 +1,9 @@
-"""Step 07 - mobility and saturation models as pure functions (TDD 13.2 step 7, PS 3.2).
+"""Step 07 - mobility and saturation models as pure functions.
 
 Verification content: tabulated screened-Coulomb angular integral and the remote-impurity factor G(k_F d, r_s);
 LA-phonon limit; Matthiessen limits; analytic derivatives (SymPy-generated closed forms + Hermite tables) vs.
-finite differences; Caughey-Thomas shapes (beta = 1, 2); ballistic factors (TDD 3.3); Dorgan v_sat vs. Meric;
-calibration of the TOS impurity plane against Choi 3 L / 4 L; the TDD estimate of the D2 gated mobility.
+finite differences; Caughey-Thomas shapes (beta = 1, 2); ballistic factors; Dorgan v_sat vs. Meric;
+calibration of the TOS impurity plane against Choi 3 L / 4 L; the first-order estimate of the D2 gated mobility.
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ from graphen_dd.physics.split_mobility import (ScatteringEnvironment, SheetTrans
                                                low_field_mobility, mean_free_path, saturation_velocity)
 
 CM2 = 1e4                    # cm^-2 -> m^-2
-WSE2_LAYER_NM = 0.65         # TDD 4.5: 0.65 nm per WSe2 layer (3 L = 1.95 nm ~ 2.0 nm)
+WSE2_LAYER_NM = 0.65         # 0.65 nm per WSe2 layer (3 L = 1.95 nm ~ 2.0 nm)
 CHOI = {"3L": (1e13, 17000.0, 3), "4L": (4e12, 24000.0, 4)}         # density cm^-2, mobility cm^2/Vs, layers
 CHOI_0L = (3.2e13, 2000.0)
-MERIC_VSAT = [(1e13, 6.3e6), (5e11, 5.5e7)]                         # (density cm^-2, v_sat cm/s), TDD 2.1
+MERIC_VSAT = [(1e13, 6.3e6), (5e11, 5.5e7)]                         # (density cm^-2, v_sat cm/s)
 
 
 def environments(tos_cm2: float | str = "TOS") -> dict[str, ScatteringEnvironment]:
@@ -45,7 +45,7 @@ def environments(tos_cm2: float | str = "TOS") -> dict[str, ScatteringEnvironmen
     }
 
 
-TDD_HBN = (1e11, 1e5)          # original TDD 4.6 hBN impurity density [cm^-2] and remote-phonon mobility [cm^2/Vs]
+NOMINAL_HBN = (1e11, 1e5)      # nominal hBN impurity density [cm^-2] and remote-phonon mobility [cm^2/Vs]
 
 
 def choi_env(tos_cm2: float, layers: int, hbn_imp: bool = True, hbn_rp: bool = True,
@@ -88,7 +88,7 @@ def _fd_check(sheet, env, n, F):
 def run() -> StepReport | None:
     rep = StepReport(
         7, "mobility", title="Mobility and saturation models (split 2D/3D Matthiessen)",
-        purpose=("Pure-function implementation of the split 2D/3D scattering model of PS 3.2: intrinsic LA phonons, "
+        purpose=("Pure-function implementation of the split 2D/3D scattering model: intrinsic LA phonons, "
                  "in-plane and remote charged impurities through the exact screened-Coulomb angular integral, remote "
                  "surface-optical phonons, ballistic correction, Caughey-Thomas high-field law and the Dorgan "
                  "saturation velocity with an environment-weighted SO-phonon energy; closed-form derivatives "
@@ -117,7 +117,7 @@ def run() -> StepReport | None:
         x = kF(n) * d * 1e-9
         G = float(t05.G(np.array([x]))[0])
         rep.check(f"G(k_F d, r_s = 0.5) at p = {n:.0e} cm^-2, d = {d} nm (exact TF angular integral)", ref, G, tol=0.1,
-                  mode="abs", note="TDD 13.2 step 7 / App. A")
+                  mode="abs", note="first-order estimate")
         rep.check(f"e^(2 k_F d) at p = {n:.0e} cm^-2, d = {d} nm (leading-order form)", e2, math.exp(2 * x), tol=0.01,
                   mode="rel")
         rep.notes.append(f"G / e^(2 k_F d) = {G / math.exp(2 * x):.3f} at p = {n:.0e}, d = {d} nm "
@@ -144,7 +144,7 @@ def run() -> StepReport | None:
     k_d2 = 0.5 * (3.8 + math.sqrt(3.76 * 6.9))
     envf = lambda k: (k / 2.45) ** 2 * tab_r.I0 / get_table(2.19 / k).I0
     rep.notes.append(f"Net environment-screening factor (kappa/kappa_ref)^2 I(0, r_s,ref)/I(0, r_s): D2 gate stack "
-                     f"{envf(k_d2):.2f} (TDD ~1.5), HfO2/SiO2 {envf(0.5 * (16 + 3.9)):.2f} (TDD ~3.5).")
+                     f"{envf(k_d2):.2f} (estimate ~1.5), HfO2/SiO2 {envf(0.5 * (16 + 3.9)):.2f} (estimate ~3.5).")
 
     # --- 3. derivatives ---------------------------------------------------------------------------------------------
     envs = environments()
@@ -179,14 +179,14 @@ def run() -> StepReport | None:
         rep.check(f"Caughey-Thomas beta = {beta:g}: drift velocity -> v_sat at F = 1e5 v_sat/mu0", float(info["vsat"][0]),
                   float(v[0]), tol=1e-4, unit="m/s", mode="rel")
 
-    # --- 5. ballistic factors (TDD 3.3, App. A) -----------------------------------------------------------------------
+    # --- 5. ballistic factors -----------------------------------------------------------------------
     cases = [("D2 access", 1e13, 17000, 250, 0.20), ("D2 access", 1e13, 17000, 1000, 0.50), ("D1 gated", 1e12, 1200, 250, 0.92)]
     for lab, nc, mu_c, L, ref in cases:
         l = float(mean_free_path(nc * CM2, mu_c * 1e-4))
         rep.check(f"ballistic factor mu_eff/mu, {lab} (l = {l * 1e9:.0f} nm), L = {L} nm", ref,
-                  float(ballistic_factor(l, L * 1e-9)), tol=0.01, mode="abs", note="TDD 3.3 table values (2 digits)")
+                  float(ballistic_factor(l, L * 1e-9)), tol=0.01, mode="abs", note="reference table values (2 digits)")
     for l, L, ref in ((220, 250, 0.42), (220, 1000, 0.74), (600, 250, 0.21), (600, 1000, 0.51)):
-        rep.check(f"ballistic factor for l = {l} nm, L = {L} nm (App. A)", ref, float(ballistic_factor(l * 1e-9, L * 1e-9)),
+        rep.check(f"ballistic factor for l = {l} nm, L = {L} nm (reference)", ref, float(ballistic_factor(l * 1e-9, L * 1e-9)),
                   tol=0.01, mode="abs")
     sh_b = SheetTransport.from_database("graphene", rho_LA=None, L_ballistic=250e-9)
     env_c = ScatteringEnvironment(kappa_env=2.45, imp_density=np.array([1e16]), imp_distance=np.array([0.0]))
@@ -215,7 +215,7 @@ def run() -> StepReport | None:
 
     # --- 7. Choi calibration ------------------------------------------------------------------------------------------
     fits = {"full environment (database, DEV-004 option B)": choi_fit(sheet, True, True),
-            "full environment, original TDD hBN values (1e11, 1e5)": choi_fit(sheet, True, True, TDD_HBN),
+            "full environment, nominal hBN values (1e11, 1e5)": choi_fit(sheet, True, True, NOMINAL_HBN),
             "LA + TOS only": choi_fit(sheet, False, False)}
     nt, err = fits["full environment (database, DEV-004 option B)"]
     rep.check("Choi 3 L (17 000 @ 1e13) and 4 L (24 000 @ 4e12) reproduced within 15 % after fitting n_imp,TOS only "
@@ -226,9 +226,9 @@ def run() -> StepReport | None:
               note=f"{nt:.2e} cm^-2")
     db_tos = load_database()["impurity_planes"]["TOS"]["density_cm2"]
     rep.check("materials.yaml TOS density equals the fitted value", nt, db_tos, tol=0.01, unit="cm^-2", mode="rel")
-    nt_tdd, err_tdd = fits["full environment, original TDD hBN values (1e11, 1e5)"]
-    rep.notes.append(f"DEV-004 (resolved, option B): with the original TDD hBN values the best fit gives 3L "
-                     f"{err_tdd['3L']:+.1%} (n_TOS -> {nt_tdd:.1e}); the database now uses hBN impurities 3e10 cm^-2 "
+    nt_nom, err_nom = fits["full environment, nominal hBN values (1e11, 1e5)"]
+    rep.notes.append(f"DEV-004 (resolved, option B): with the nominal hBN values the best fit gives 3L "
+                     f"{err_nom['3L']:+.1%} (n_TOS -> {nt_nom:.1e}); the database now uses hBN impurities 3e10 cm^-2 "
                      "and hBN remote-phonon mobility 1e6 cm^2/Vs.")
     rows = {"variant": [], "n_TOS_cm-2": [], "err_3L": [], "err_4L": []}
     for k, (ntk, ek) in fits.items():
@@ -242,10 +242,10 @@ def run() -> StepReport | None:
                                     ScatteringEnvironment.from_stack("vacuum", "hBN", [(nt0, 0.0)]))[0][0]) * 1e4
     rep.notes.append(f"Choi 0 L (TOS in direct contact, 2000 @ 3.2e13): the remote-impurity model gives {mu0L:.0f} "
                      "cm^2/Vs with the fitted n_TOS; the extra short-range/direct-contact disorder is not modelled "
-                     "(documented deviation, TDD 13.2 step 7).")
-    # TDD App. A estimate of the D2 gated mobility
+                     "(documented deviation).")
+    # first-order estimate of the D2 gated mobility
     mu_g = float(low_field_mobility(np.array([5e12 * CM2]), sheet, envs["D2 gate (hBN / Gr / 3L WSe2 / HfO2)"])[0][0]) * 1e4
-    rep.check("D2 gated mobility at 5e12 (TDD App. A estimate approx. 8e3)", 8.0e3, mu_g, tol=0.15, unit="cm^2/Vs",
+    rep.check("D2 gated mobility at 5e12 (first-order estimate approx. 8e3)", 8.0e3, mu_g, tol=0.15, unit="cm^2/Vs",
               mode="rel")
 
     # --- figures ----------------------------------------------------------------------------------------------------
@@ -256,11 +256,11 @@ def run() -> StepReport | None:
     _fig_field(rep, sheet, env)
 
     rep.assumptions += [
-        "A-0705: hBN charged-impurity density 3e10 cm^-2 and hBN remote-phonon mobility 1e6 cm^2/Vs (TDD 4.6: 1e11, 1e5) "
+        "A-0705: hBN charged-impurity density 3e10 cm^-2 and hBN remote-phonon mobility 1e6 cm^2/Vs (nominal 1e11, 1e5) "
         "- owner decision DEV-004 option B; consistent with Choi's 3 L / 4 L samples on hBN reaching the LA-phonon limit "
-        "(TDD 2.2, Wang et al. 2013, TDD ref. 29).",
+        "(Wang et al. 2013).",
         "A-0701: SO-phonon energies are the surface-optical energies of Konar 2010 Table I (SiO2 59.98/146.51, HfO2 "
-        "19.42/52.87, Al2O3 55.01/94.29, SiC 116/167.58 meV) instead of the bulk TO energies quoted in TDD 4.6; thin "
+        "19.42/52.87, Al2O3 55.01/94.29, SiC 116/167.58 meV) instead of the bulk TO energies; thin "
         "ALD HfO2 is amorphous with a single 52.87 meV mode (Konar 2010, Zou 2010); coupling weights g = hbar w_SO "
         "[1/(eps_inf+1) - 1/(eps0+1)] (Konar Eq. 8).",
         "A-0702: hBN SO parameters: eps0 = sqrt(3.76 x 6.9) = 5.09, eps_inf = 3.8 (approximate), single 100 meV mode.",
@@ -272,7 +272,7 @@ def run() -> StepReport | None:
     rep.limitations += [
         "Pure functions only; the per-edge integration with the environment probe and the coupled Jacobian chain rule "
         "follow in step 8.",
-        "Meric's v_sat points are the two values quoted in TDD 2.1 (digitised Fig. 4b data are not yet available).",
+        "Meric's v_sat points are the two values quoted in the text of Meric 2008 (digitised Fig. 4b data are not yet available).",
     ]
     rep.tests += ["tests/unit/test_angular_integral.py", "tests/unit/test_split_mobility.py"]
     if is_root():
@@ -369,7 +369,7 @@ def _fig_spacer(rep, sheet):
     ax[0].set_title("(a) p = 1e13 cm^-2, r_s = 0.49 (WSe2/hBN)")
     ax[0].legend(fontsize=8)
     variants = (("LA + TOS only (fitted)", None, "C0"),
-                ("original TDD hBN: 1e11 + phonons 1e5, n_TOS = 1e12 (nominal)", (1e11, 1e5, 1e12), "C3"),
+                ("nominal hBN: 1e11 + phonons 1e5, n_TOS = 1e12 (nominal)", (1e11, 1e5, 1e12), "C3"),
                 ("database (option B): hBN 3e10 + phonons 1e6, fitted n_TOS", (3e10, 1e6, None), "C2"))
     for variant, opt, c in variants:
         if opt is None:
@@ -397,7 +397,7 @@ def _fig_spacer(rep, sheet):
         a.grid(alpha=0.3, which="both")
     rep.save_figure(fig, "mobility_vs_spacer.png",
                     "(a) exact remote-impurity factor vs the exponential approximation (x10 suppression across 2 nm at "
-                    "1e13); (b) total and TOS-limited mobility vs spacer for the database (option B), the original TDD hBN values "
+                    "1e13); (b) total and TOS-limited mobility vs spacer for the database (option B), the nominal hBN values "
                     "and LA + TOS only, with the Choi 3 L point.")
     plt.close(fig)
 
@@ -434,7 +434,7 @@ def _fig_vsat(rep, sheet, env_d1):
     ax.loglog(n / CM2, 1e6 * 54e-3 * Q_E / ef * 100, "C5:", label="Meric: v_F hbar Omega / E_F, 54 meV")
     for nc, vm in MERIC_VSAT:
         ax.plot(nc, vm, "s", color="C5", ms=9, mfc="none")
-    ax.plot([], [], "s", color="C5", mfc="none", label="Meric extracted (TDD 2.1)")
+    ax.plot([], [], "s", color="C5", mfc="none", label="Meric extracted")
     ax.set_xlabel("carrier density [cm^-2]")
     ax.set_ylabel("saturation velocity [cm/s]")
     ax.set_title("v_sat(n): Dorgan form, cap alpha v_F = 5.5e7 cm/s, n0 = 5e11 cm^-2")

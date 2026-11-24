@@ -1,0 +1,98 @@
+<!-- title: Nonlinear and linear solvers -->
+<h1>Nonlinear and linear solvers</h1>
+<p class="lead">Damped Newton on the fully coupled system with bias continuation, a Gummel fallback and homotopies; a
+linear-solver service with direct, iterative and condensation back ends behind one interface; diagnostics as event
+subscribers.</p>
+
+<h2>1. Equilibrium start</h2>
+<p>All terminals at 0 V, \(\varphi_n=\varphi_p=0\) fixed: the nonlinear Poisson problem in \(\psi\) alone
+(<code>EquilibriumPoisson</code>). The initial guess is the Laplace solution with the sheet pinned to its Dirac point
+(A-0805); Newton then converges monotonically because \(\sigma(\psi)\) is monotone. The coupled state
+\([\psi\,|\,0\,|\,0]\) starts every bias plan.</p>
+
+<h2>2. Newton's method</h2>
+<p>Full analytic Jacobian; at iteration \(k\): assemble \(F(u_k)\) and \(J(u_k)\), solve \(J\delta = -F\), update
+\(u_{k+1} = u_k + \alpha\,\mathrm{clip}(\delta)\).</p>
+<ul>
+<li><b>Bounded updates</b>: componentwise clamp \(|\delta\psi|, |\delta\varphi| \le 5\,U_T\) (A-0303/A-0503).</li>
+<li><b>Damping</b> (<code>NewtonPolicy.damping</code>): <code>monotonicity</code> (natural monotonicity test with the simplified
+Newton correction, default in the solver), <code>residual</code> (Armijo backtracking on \(\|F\|_2\), deck option
+<code>backtracking</code>), or <code>none</code>; \(\alpha\) is halved down to 1/64.</li>
+<li><b>Convergence</b>: \(\|\delta u\|_\infty &lt; 10^{-6}\) (scaled) and \(\|F\|/\|F_0\| &lt; 10^{-10}\) with an absolute floor
+\(10^{-14}\); maximum 30 iterations (deck <code>solver.nonlinear</code>); stagnation detection (5 iterations without decrease).</li>
+<li><b>Telemetry</b>: per-iteration block norms, damping, linear residual and timings through the hook bus; quadratic
+convergence is verified (observed order \(\approx 2\)).</li>
+</ul>
+<fig src="reports/step05_coupled_gfet/newton_convergence.png">Newton convergence per block on a GFET bias ramp
+(step 5): after the damped first iterations the residual drops quadratically.</fig>
+
+<h2>3. Bias continuation</h2>
+<p><code>ramp(problem, u, targets)</code> moves all listed terminals simultaneously from their present values:</p>
+<ul>
+<li>adaptive step: start at \(\Delta V_\text{max}\) (default 0.1 V, deck <code>continuation.dV_max</code>), &times;1.5 after
+\(\le4\) Newton iterations, halving on failure down to \(10^{-4}\) V (A-0502);</li>
+<li>secant predictor from the last two converged states;</li>
+<li>optional Gummel sweeps before shrinking the step.</li>
+</ul>
+
+<h2>4. Gummel fallback and homotopies</h2>
+<p>Decoupled Poisson(\(\psi\,|\,\varphi\)) &harr; continuity(\(\varphi\,|\,\psi\)) sweeps improve a poor initial guess; then
+Newton resumes. Homotopies: in \(\tau_r\) (large &rarr; target) for zero-gap devices at high \(V_{DS}\), in the band offsets
+(0 &rarr; target) for heterojunctions, in \(\sigma_p\) or \(\rho_c\) where needed. Verified: the \(\tau_r\) homotopy 10 ps &rarr;
+1 fs and the band-offset continuation reach the direct solutions.</p>
+
+<h2>5. Linear-solver service</h2>
+<p>One protocol, <code>LinearSolver.setup(A).solve(b) &rarr; LinearSolveResult(x, residual, iterations, timings)</code>, with a
+<code>ReusePolicy</code> (<code>NONE</code>, <code>PATTERN</code>: symbolic analysis once per sparsity pattern,
+<code>PRECONDITIONER</code>: keep factorisation / AMG hierarchy while it still accelerates). Back ends
+(<code>make_solver(name, **options)</code>):</p>
+<table>
+<tr><th>Name</th><th>Method</th><th>Use</th></tr>
+<tr><td><code>superlu</code></td><td>SciPy SuperLU (COLAMD), optional iterative refinement</td><td>reference, small systems</td></tr>
+<tr><td><code>pardiso</code></td><td>MKL PARDISO via pypardiso, phases 11/22/33 driven directly: symbolic analysis once per pattern,
+AMD or METIS ordering, numeric factorisation per Jacobian, 2 refinement steps, fill statistics</td><td>default for 2D and
+moderate 3D</td></tr>
+<tr><td><code>fieldsplit</code></td><td>In-house right-preconditioned FGMRES (restart 50) with a \(\psi\,|\,\Gamma\) block preconditioner:
+Ruge-Stuben AMG V-cycle (pyamg) on \(A_{\psi\psi}\), exact sparse LU on the sheet blocks, coupling multiplicative (block
+Gauss-Seidel), approximate Schur or additive</td><td>large 3D systems; iterations nearly h-independent (12/13/15 for
+N = 1.2e4 / 7.5e4 / 5.3e5)</td></tr>
+<tr><td><code>condensed</code></td><td>Static condensation onto the sheet: the bulk is linear, so the nonlinear set S (sheet vertices and
+dynamic-charge vertices) is coupled to the bulk B through a Schur complement. Mode <code>psi</code> eliminates the sparse
+\(\varphi\) blocks with a banded LU and keeps a dense LU only for \(\psi_\Gamma\); the bulk factorisation (PARDISO) is
+computed once; the first bulk solve is skipped when \(\|b_B\|\approx0\)</td><td>many bias points on a fixed mesh (2D)</td></tr>
+<tr><td><code>ReuseRefinement</code></td><td>wrapper: FGMRES on a previous factorisation, refactorise only if refinement stagnates</td>
+<td>Newton tails</td></tr>
+</table>
+<p>All back ends agree to \(\le10^{-12}\) relative on the saved Jacobians (incl. gmsh meshes). PETSc is not used (DEV-008):
+no distributed-memory solves; MPI parallelises independent tasks (sweeps, variants).</p>
+
+<h3>Static condensation in formulas</h3>
+<p>Ordering \(u = (u_B, u_S)\) with the bulk part linear:</p>
+\[ \begin{pmatrix} A_{BB} & A_{BS} \\ A_{SB} & A_{SS}\end{pmatrix}\begin{pmatrix}x_B\\x_S\end{pmatrix} = \begin{pmatrix}b_B\\b_S\end{pmatrix}
+\ \Rightarrow\ (A_{SS} - A_{SB}A_{BB}^{-1}A_{BS})\,x_S = b_S - A_{SB}A_{BB}^{-1}b_B . \]
+<p>\(A_{BB}\) is constant over Newton iterations and bias points; \(C = A_{SB}A_{BB}^{-1}A_{BS}\) restricted to the
+\(\psi_\Gamma\) columns is the discrete Dirichlet-to-Neumann (capacitance) matrix of the dielectric environment. It is the
+only dense object of the core (size \(N_\Gamma^2\)); measured speed-up over pattern-reusing PARDISO 1.5-2.7&times;.</p>
+
+<div class="figrow">
+<fig src="reports/step12_linsolve/fillin_vs_ordering.png">Fill-in of the LU factors for natural, RCM, COLAMD, AMD and
+METIS orderings on planar, curved and heterojunction devices (step 12).</fig>
+<fig src="reports/step13_threeD/fgmres_iterations_vs_h.png">FGMRES with the AMG fieldsplit preconditioner on 3D meshes
+(step 13): iteration counts grow slowly with the number of unknowns (Ruge-St&uuml;ben better than smoothed aggregation).</fig>
+</div>
+<fig src="reports/step12_linsolve/C_matrix_image.png">The dense capacitance matrix \(C\) of static condensation
+(step 12) for a planar and a curved sheet: strongly diagonal, with the local gate coupling on its diagonal.</fig>
+
+<h2>6. Diagnostics and solver advisor</h2>
+<ul>
+<li><b>MatrixReport</b> (fingerprint): size, nnz per row, block sizes and nnz, structural/numerical symmetry per block, sign
+structure (Z-matrix test, diagonal dominance), diagonal range, scaling, bandwidth for RCM/AMD, fill estimates per ordering,
+condition estimate \(\kappa_1\), extreme eigenvalues of the symmetric part of the \(\psi\) block, coupling strength.</li>
+<li><b>Advisor</b>: YAML rules mapping fingerprints to a recommended back end with a rationale.</li>
+<li><b>Inspector</b>: computes fingerprints on chosen events (first iteration of a sweep, failures); <b>dump</b> writes
+npz/MatrixMarket with <code>dofmap.json</code> for out-of-process solves.</li>
+<li>Threading: <code>KMP_BLOCKTIME = 0</code> before MKL loads; small dense LAPACK calls run on one BLAS thread (A-1202).</li>
+</ul>
+<p>Typical fingerprint of a 2D GFET Jacobian: \(\psi\) block numerically symmetric (\(10^{-17}\)) and positive definite,
+\(\varphi_n\), \(\varphi_p\) blocks Z-matrices; on unstructured gmsh remainders the \(\psi\) block is not a Z-matrix
+(harmless for P1 FEM).</p>

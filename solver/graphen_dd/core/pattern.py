@@ -1,4 +1,4 @@
-"""Fixed sparse pattern and assembly maps (TDD 5.12.2-5.12.3).
+"""Fixed sparse pattern and assembly maps.
 
 The Jacobian pattern is built once per mesh from the structural couplings (vertex adjacency, Gamma edges,
 projections) in canonical CSR form: sorted column indices, no duplicates, explicit diagonal, structurally

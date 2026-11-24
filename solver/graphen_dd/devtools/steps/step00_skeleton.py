@@ -1,8 +1,8 @@
-"""Step 00 - skeleton, units, constants, scaling, MPI layer, report tooling (TDD 13.2 step 0).
+"""Step 00 - skeleton, units, constants, scaling, MPI layer, report tooling.
 
 Verification content:
-  * Appendix A constants recomputed from CODATA values (tolerance: half a unit of the last digit
-    quoted in the TDD, i.e. the TDD value is reproduced to all quoted digits);
+  * derived constants recomputed from CODATA values (tolerance: half a unit of the last digit
+    quoted in the reference table, i.e. the reference value is reproduced to all quoted digits);
   * unit parser: round trips and known conversions;
   * scale factors of the dimensionless system against hand-evaluated formulas;
   * MPI layer: parallel_map on 2 ranks reproduces the serial result (if an MPI runtime exists).
@@ -37,7 +37,7 @@ def _constants_checks(rep: StepReport) -> list[dict]:
     nm, cm2 = 1e-9, 1e-4
     rows = []
 
-    def add(name, quoted, value, unit, source="Appendix A"):
+    def add(name, quoted, value, unit, source="closed form"):
         expected = float(quoted)
         tol = _half_ulp(quoted)
         ok = rep.check(name, expected, value, tol=tol, unit=unit, mode="rel")
@@ -61,8 +61,8 @@ def _constants_checks(rep: StepReport) -> list[dict]:
     add("EOT(15 nm HfO2, eps 16)", "3.66", cf.eot_from_layer(15 * nm, 16.0) / nm, "nm")
     add("C(15 nm HfO2, eps 16)", "944", from_si(cf.layer_capacitance(15 * nm, 16.0), "nF/cm^2"), "nF/cm^2")
     add("EOT for Meric C_e = 762 nF/cm^2", "4.53", 3.9 * EPS0 / to_si(762, "nF/cm^2") / nm, "nm")
-    add("HfO2 thickness for EOT 4.3 nm (D1)", "17.64", 4.3 * 16 / 3.9, "nm", "TDD 3.11")
-    add("HfO2 over 2 nm WSe2 for EOT 4.3 nm (D2)", "9.22", (4.3 - 2.0 * 3.9 / 3.8) * 16 / 3.9, "nm", "TDD 3.11")
+    add("HfO2 thickness for EOT 4.3 nm (D1)", "17.64", 4.3 * 16 / 3.9, "nm", "EOT")
+    add("HfO2 over 2 nm WSe2 for EOT 4.3 nm (D2)", "9.22", (4.3 - 2.0 * 3.9 / 3.8) * 16 / 3.9, "nm", "EOT")
     add("C_back (300 nm SiO2)", "11.5", from_si(cf.layer_capacitance(300 * nm, 3.9), "nF/cm^2"), "nF/cm^2")
     add("C_back (285 nm SiO2)", "12.1", from_si(cf.layer_capacitance(285 * nm, 3.9), "nF/cm^2"), "nF/cm^2")
     add("C_back (300 nm SiC, eps 9.7)", "28.6", from_si(cf.layer_capacitance(300 * nm, 9.7), "nF/cm^2"), "nF/cm^2")
@@ -179,8 +179,8 @@ def run() -> StepReport | None:
     rep = StepReport(
         0, "skeleton", title="Skeleton, units, constants, scaling, MPI layer",
         purpose=("Establish the package skeleton and the I/O-boundary utilities on which every later step relies: "
-                 "CODATA constants, closed-form reference expressions of TDD Appendix A, the unit parser, the "
-                 "scale factors of the dimensionless system (TDD 4.11), the optional MPI layer and the report "
+                 "CODATA constants, closed-form reference expressions, the unit parser, the "
+                 "scale factors of the dimensionless system, the optional MPI layer and the report "
                  "tooling itself."))
     rep.add_input("T", "300 K (global, isothermal)")
     rep.add_input("constants", "CODATA 2018 (exact e, k_B, h; eps0, m_e measured)")
@@ -188,13 +188,13 @@ def run() -> StepReport | None:
     rep.add_input("MPI", mpi.mpi_library_version())
 
     rows = _constants_checks(rep)
-    table = ["# Constants table (TDD Appendix A, recomputed)", "",
-             "Tolerance = half a unit of the last digit quoted in the TDD (relative).", "",
-             "| Quantity | Expected (TDD) | Computed | Unit | Rel. error | Rel. tol | Result | Source |",
+    table = ["# Constants table (recomputed)", "",
+             "Tolerance = half a unit of the last digit of the reference value (relative).", "",
+             "| Quantity | Expected (reference) | Computed | Unit | Rel. error | Rel. tol | Result | Source |",
              "|---|---|---|---|---|---|---|---|"]
     table += [f"| {r['quantity']} | {r['expected']} | {r['computed']} | {r['unit']} | {r['rel_err']} | "
               f"{r['rel_tol']} | {r['result']} | {r['source']} |" for r in rows]
-    rep.save_text("constants_table.md", "\n".join(table) + "\n", "computed vs. expected Appendix A constants")
+    rep.save_text("constants_table.md", "\n".join(table) + "\n", "computed vs. expected derived constants")
     rep.save_csv("constants_table.csv", {k: [r[k] for r in rows] for k in rows[0]}, description="same as CSV")
 
     urows = _unit_checks(rep)
@@ -204,7 +204,7 @@ def run() -> StepReport | None:
     _mpi_check(rep)
 
     rep.assumptions += [
-        "A-0002: mobility scale mu0 = 1000 cm^2/(V s) (TDD 4.11 does not fix mu0); typical mu^ = 1-25.",
+        "A-0002: mobility scale mu0 = 1000 cm^2/(V s) (mu0 is a free scale); typical mu^ = 1-25.",
         "A-0003: unit parser supports multiplicative units only (no degree Celsius offsets); 'A' is the ampere, "
         "the Angstrom is written 'Ang'.",
     ]
@@ -215,7 +215,7 @@ def run() -> StepReport | None:
     ]
     rep.tests += ["tests/unit/test_constants.py", "tests/unit/test_units.py", "tests/unit/test_scaling.py",
                   "tests/unit/test_mpi.py"]
-    rep.limitations.append("No figures in this step by design (TDD 13.2 step 0 artifact is constants_table.md).")
+    rep.limitations.append("No figures in this step by design (the artifact of step 0 is constants_table.md).")
     if mpi.is_root():
         rep.finalize()
     return rep

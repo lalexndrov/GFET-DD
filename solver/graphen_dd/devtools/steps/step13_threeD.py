@@ -1,11 +1,11 @@
-"""Step 13 - 3D/2D path on a built-in extruded mesh (TDD 13.2 step 13, T-7, T-8; 4.9 EQ-1).
+"""Step 13 - 3D/2D path on a built-in extruded mesh (T-7, T-8).
 
 Verification content: surface measures of triangulated sheets on structured meshes (exact dual areas and cotangent
 transmissibilities), negative-transmissibility detection and Delaunay flips (MR-2); T-8 manufactured solutions of the
 surface FV operator on a sphere and a cylinder; sheet resistor wrapped on a cylinder vs. the 2D/1D resistor; T-7
 y-invariant 3D/2D vs. 2D/1D equivalence of the coupled GFET (planar and curved Gamma); 3D environment probe (T-14 on
 extruded stacks); 3D footprint and offset-sheet measures; FGMRES + fieldsplit iteration counts vs. h in 3D.  The
-PETSc PCFIELDSPLIT configuration of the TDD is replaced by the in-house fieldsplit (DEV-008).
+fieldsplit preconditioner is the in-house implementation (DEV-008).
 """
 
 from __future__ import annotations

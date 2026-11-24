@@ -1,0 +1,93 @@
+<!-- title: Model catalogue -->
+<h1>Model catalogue</h1>
+<p class="lead">Every physical model implemented in GRAPHEN-DD, in one place: what it describes, how a deck selects it,
+where it lives in the code and which page explains it. The pages of the "Physical models" group follow the same order:
+first the list of models, then one section per model.</p>
+
+<div class="note"><b>How to read the tables.</b> <i>Deck</i> is the keyword in the device deck (YAML); "API only" means the
+model exists in the solver package and is verified, but the runner does not expose it yet. <i>Code</i> is relative to
+<code>solver/graphen_dd/</code> unless it starts with <code>workflow/</code>. Defaults are marked <span class="tag">default</span>.</div>
+
+<schem name="device_stacks">The three benchmark devices and the models they exercise: D1 (zero-gap graphene, constant or
+split mobility, top contacts), D2 (TOS charge-transfer doping, edge contacts), D3 (gapped SEG channel with QFSG access,
+heterojunctions, interface traps, polarization doping).</schem>
+
+<h2>1. Densities of states and statistics &rarr; <a href="dos.html">Densities of states</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>sheet.environments.*.statistics</code></th><th>Code</th><th>Used by</th></tr>
+<tr><td>S1</td><td>clean Dirac cone, \(D\propto|E|\)</td><td><code>S1</code></td><td><code>physics/dos.py: DiracDOS</code>, <code>statistics.py: DiracStatistics</code></td><td>graphene on hBN, QFSG, verification</td></tr>
+<tr><td>S1p <span class="tag">default</span></td><td>Dirac cone averaged over Gaussian electron-hole puddles</td><td><code>S1p</code> (+ <code>n0</code> or <code>sigma_p</code>)</td><td><code>dos.py: PuddleDiracDOS</code>, <code>statistics.py: puddle_dirac_statistics</code></td><td>D1, D2 graphene on SiO<sub>2</sub></td></tr>
+<tr><td>S1b</td><td>Dirac DOS convolved with a Gaussian (kept for comparison, mapped to S1p)</td><td><code>S1b</code></td><td><code>dos.py: BroadenedDiracDOS</code></td><td>DEV-003</td></tr>
+<tr><td>S2</td><td>gapped 2D parabolic bands</td><td><code>S2</code> (+ <code>E_g</code>, <code>m_eff</code>, <code>chi</code>)</td><td><code>dos.py: Parabolic2DDOS</code>, <code>statistics.py: ParabolicStatistics</code></td><td>D3 SEG channel</td></tr>
+<tr><td>S3</td><td>tabulated \(D(E)\)</td><td><code>S3</code></td><td><code>dos.py: TabulatedDOS</code></td><td>measured DOS (option)</td></tr>
+<tr><td>engine</td><td>Fermi integrals, Hermite tables, inverse, degeneracy factor</td><td>-</td><td><code>physics/statistics.py: TabulatedStatistics, SheetStatistics</code></td><td>all</td></tr>
+</table>
+
+<h2>2. Electrostatics &rarr; <a href="electrostatics.html">Dielectrics, orientation, curvature</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck</th><th>Code</th></tr>
+<tr><td>uniaxial permittivity</td><td>\(\varepsilon = \varepsilon_\parallel I + (\varepsilon_\perp-\varepsilon_\parallel)\,n n^T\) per cell, rotated with the layer normal</td><td><code>anisotropy.orientation</code></td><td><code>meshmodel/orientation.py</code>, <code>meshmodel/kernels2d.py</code>, <code>kernels3d.py</code></td></tr>
+<tr><td>EOT stacks</td><td>layer thickness from an equivalent oxide thickness</td><td><code>thickness: derived</code></td><td><code>workflow/geometry/stacks.py</code></td></tr>
+<tr><td>curved sheets</td><td>sin<sup>2</sup> / arc / step / table bends with conformal shells</td><td><code>template.curvature</code></td><td><code>meshmodel/curved.py</code>, <code>workflow/geometry/curvature.py</code></td></tr>
+<tr><td>curvature modes</td><td><code>membrane</code> (smooth) or <code>facet</code> (gap collapse where the slope exceeds \(\theta_c\), D3)</td><td><code>curvature_mode</code></td><td><code>workflow/build.py</code></td></tr>
+<tr><td>strain hook</td><td>\(\varepsilon_{xx}\) from the arc length; Dirac-point shift \(g_s\varepsilon\) or gap change \(a_g\varepsilon\)</td><td><code>strain</code></td><td><code>core/sheet_dd.py: apply_band_shifts</code></td></tr>
+<tr><td>electrodes</td><td>Dirichlet \(\psi = V + (\Phi_0-\Phi_m)/e\); back plane Dirichlet or Neumann</td><td><code>contacts.G.metal</code>, <code>back_boundary</code></td><td><code>core/poisson.py</code>, <code>core/assembler.py</code></td></tr>
+</table>
+
+<h2>3. Mobility and velocity saturation &rarr; <a href="mobility.html">Mobility and saturation</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>environments.*.mobility / vsat</code></th><th>Code</th></tr>
+<tr><td>constant <span class="tag">default</span></td><td>\(\mu_n,\mu_p\) per environment</td><td><code>model: constant</code></td><td><code>physics/mobility.py: ConstantMobility</code></td></tr>
+<tr><td>split 2D/3D</td><td>Matthiessen sum of LA phonons, charged impurities (in-plane and remote), remote SO phonons</td><td><code>model: split_2d3d</code></td><td><code>physics/split_mobility.py: low_field_mobility</code></td></tr>
+<tr><td>ballistic correction</td><td>\(\mu_B = 4eL_\text{seg}/(hk_F)\)</td><td><code>ballistic: true</code></td><td><code>split_mobility.py: ballistic_factor</code></td></tr>
+<tr><td>Caughey-Thomas</td><td>\(\mu(F) = \mu_0/[1+(\mu_0F/v_\text{sat})^\beta]^{1/\beta}\)</td><td><code>vsat.beta</code></td><td><code>split_mobility.py: field_mobility</code></td></tr>
+<tr><td>Dorgan \(v_\text{sat}(n)\)</td><td>optical-phonon-limited saturation velocity</td><td><code>vsat: {model: dorgan, rule: weighted | lowest}</code></td><td><code>split_mobility.py: saturation_velocity, omega_eff</code></td></tr>
+<tr><td>constant \(v_\text{sat}\)</td><td>one saturation velocity</td><td><code>vsat: {model: constant, v_sat}</code></td><td>idem</td></tr>
+<tr><td>no saturation <span class="tag">default</span></td><td>linear transport</td><td><code>vsat: {model: none}</code></td><td>-</td></tr>
+<tr><td>edge mobility</td><td>per-edge \(\mu(\bar n, F)\) with the environment of the probe; \(v_\text{sat}\)-free strip at edge contacts</td><td>automatic; <code>vsat_free_length</code></td><td><code>physics/mobility.py: SplitEdgeMobility</code>, <code>meshmodel/probe.py</code></td></tr>
+</table>
+
+<h2>4. Generation-recombination &rarr; <a href="recombination.html">Generation-recombination</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>environments.*.recombination</code></th><th>Code</th></tr>
+<tr><td>none <span class="tag">default</span></td><td>independent electron and hole currents</td><td><code>model: none</code></td><td>-</td></tr>
+<tr><td>R1</td><td>Fermi-level relaxation of gapless graphene, \(\tau_r\)</td><td><code>model: R1, tau_r</code></td><td><code>physics/recombination.py: FermiLevelRelaxation</code></td></tr>
+<tr><td>R2</td><td>Shockley-Read-Hall, statistics-consistent</td><td><code>model: R2, tau_n, tau_p</code></td><td><code>recombination.py: SRH</code></td></tr>
+<tr><td>R3</td><td>direct (radiative)</td><td><code>model: R3, B</code></td><td><code>recombination.py: DirectRecombination</code></td></tr>
+<tr><td>R4</td><td>Auger</td><td>API only</td><td><code>recombination.py: Auger</code></td></tr>
+</table>
+
+<h2>5. Metal contacts &rarr; <a href="contacts.html">Metal contacts and electrodes</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>contacts.S / D</code></th><th>Code</th></tr>
+<tr><td>lumped line <span class="tag">default</span></td><td>contact resistance \(R_CW\) at the contact line (Robin condition)</td><td><code>model: lumped_line, R_C_W</code></td><td><code>physics/contacts.py: EdgeContact(kind='lumped')</code></td></tr>
+<tr><td>ideal</td><td>\(\varphi_n=\varphi_p=V_c\)</td><td><code>model: ideal</code></td><td><code>EdgeContact(kind='ideal')</code></td></tr>
+<tr><td>distributed ohmic (TLM)</td><td>specific contact resistivity \(\rho_c\) under the pad + thin metal gap in Poisson</td><td><code>model: distributed_ohmic, rho_c, d_gap, eps_gap</code></td><td><code>contacts.py: FootprintContact, robin_gap</code></td></tr>
+<tr><td>Schottky (2D TE)</td><td>lateral thermionic emission over \(\phi_B\)</td><td><code>schottky_2d</code> (solver; not yet in the runner)</td><td><code>contacts.py: schottky_J0_line, richardson_J0_area</code></td></tr>
+<tr><td>charge-neutral wall</td><td>edge-contact metal neither dopes nor depletes the sheet</td><td><code>work_function: neutral</code></td><td><code>workflow/build.py: neutral_contact_electrodes</code></td></tr>
+<tr><td>contact geometry</td><td><code>top</code> pad with footprint, <code>edge</code> block, <code>line</code> (no metal)</td><td><code>geometry</code></td><td><code>workflow/geometry/template.py</code></td></tr>
+<tr><td>gate work function</td><td>explicit, \(\Phi_0\), or centred on the CNP / midgap of the sweep</td><td><code>G.metal.work_function</code></td><td><code>workflow/deck.py: gate_work_function_eV</code></td></tr>
+</table>
+
+<h2>6. Heterojunctions &rarr; <a href="junctions.html">Heterojunctions</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>junctions.default</code></th><th>Code</th></tr>
+<tr><td>SG</td><td>effective-potential Scharfetter-Gummel across the material change</td><td><code>sg</code></td><td><code>core/sg_edge.py</code></td></tr>
+<tr><td>TE <span class="tag">default</span></td><td>thermionic emission over the band offset</td><td><code>te</code></td><td><code>core/te_tfe_edge.py</code></td></tr>
+<tr><td>TFE</td><td>TE plus WKB tunnelling through a triangular barrier</td><td><code>tfe</code></td><td><code>core/te_tfe_edge.py</code></td></tr>
+</table>
+
+<h2>7. Charge sheets &rarr; <a href="charge_sheets.html">Charge sheets</a></h2>
+<table class="catalogue">
+<tr><th>Model</th><th>Physics</th><th>Deck <code>charge_sheets[].kind</code></th><th>Code</th></tr>
+<tr><td>fixed / polarization</td><td>constant \(\sigma\) or calibrated to a target hole density</td><td><code>fixed</code> (<code>sigma</code> or <code>calibrate_to_p</code>)</td><td><code>physics/sheets.py: fixed_on_gamma</code></td></tr>
+<tr><td>TOS acceptor band</td><td>Gaussian acceptor band on an offset interface, referenced to the local vacuum level</td><td><code>acceptor_gaussian</code></td><td><code>sheets.py: LevelDistribution, offset_interface</code></td></tr>
+<tr><td>amphoteric \(D_{it}\)</td><td>acceptor-like above / donor-like below the CNL; uniform, gaussian_midgap, band_tails, table</td><td><code>amphoteric_table</code></td><td><code>sheets.py: LevelDistribution.amphoteric_dit</code></td></tr>
+<tr><td>discrete traps</td><td>single acceptor / donor levels (adsorbates)</td><td>API only</td><td><code>sheets.py: LevelDistribution</code></td></tr>
+</table>
+
+<h2>8. What is deliberately not modelled</h2>
+<p>Heat flow and hot carriers (isothermal T = 300 K), Klein / interband tunnelling across graphene p-n junctions, quantum
+confinement and transport beyond drift-diffusion (ballistic effects only through the optional \(\mu_B\) bound), magnetic
+fields, time-dependent (transient, small-signal) analysis. See <a href="model.html#excluded">the validity domain</a> and
+<a href="deviations.html">assumptions and deviations</a>.</p>

@@ -1,0 +1,99 @@
+<!-- title: Mathematical model -->
+<h1>Mathematical model</h1>
+<p class="lead">Electrostatics in the device volume coupled to two-carrier drift-diffusion transport on an embedded sheet,
+with degenerate statistics, written in quasi-Fermi potentials.</p>
+
+<h2>1. Domains and unknowns</h2>
+<ul>
+<li>\(\Omega\subset\mathbb{R}^d\), \(d\in\{2,3\}\), partitioned into material regions \(\Omega_i\). All bulk regions are
+<b>linear dielectrics</b> (no bulk carriers; an optional fixed bulk charge is possible).</li>
+<li>\(\Gamma\subset\bar\Omega\): piecewise-smooth orientable manifold of dimension \(d-1\) (a curve in 2D devices, a surface
+in 3D devices), the <i>transport sheet</i>. \(\Gamma = \bigcup_j \Gamma_j\); each segment carries one sheet material
+(graphene, SEG, QFSG) and one <i>environment</i> (statistics, mobility, saturation, recombination parameters). Segment
+boundaries are heterojunction points (2D) or lines (3D).</li>
+<li>\(\Gamma_c\): <i>charge sheets</i> without transport, either subsets of \(\Gamma\) (interface traps, fixed or
+polarization charge) or separate interfaces at a normal offset (TOS charge-transfer layer).</li>
+<li>Electrodes (Dirichlet): gate G, source/drain metal S, D (walls and top of pads or edge blocks), back plane B. Natural
+boundaries: lateral box walls, top of the air box, symmetry planes (optionally the back plane).</li>
+<li>Unknowns: \(\psi(x)\) on \(\Omega\) (including the sheet vertices), \(\varphi_n(x), \varphi_p(x)\) on \(\Gamma\). The
+temperature is <b>not</b> an unknown.</li>
+</ul>
+<schem name="mixed_dimensional">Mixed dimensions in a 2D device: the bulk \(\Omega\) (triangles) carries only the potential;
+the transport sheet \(\Gamma\) is a chain of mesh edges whose vertices carry \(\psi\), \(\varphi_n\) and \(\varphi_p\). Carriers
+flow along \(\Gamma\) (SG fluxes between neighbouring vertices, balanced over dual cells); their charge enters Poisson's
+equation as a jump of the normal displacement across \(\Gamma\). In 3D devices \(\Omega\) is tetrahedral and \(\Gamma\) a
+triangulated surface.</schem>
+
+<h2>2. Energy reference</h2>
+<p>The local vacuum level is \(E_\text{vac} = \Phi_0 - e\psi\) with the reference work function \(\Phi_0 = 4.5\) eV (the
+Dirac-point energy of graphene below vacuum). An electrode with work function \(\Phi_m\) at applied voltage \(V\) imposes</p>
+\[ \psi = V + \frac{\Phi_0-\Phi_m}{e}. \]
+<p>A sheet material with electron affinity \(\chi\) (graphene: Dirac point; SEG: conduction-band edge) and gap \(E_g\)
+has the reduced Fermi levels</p>
+\[ \eta_n = \frac{\psi-\varphi_n}{U_T} + \frac{\chi-\Phi_0}{k_BT},\qquad
+   \eta_p = \frac{\varphi_p-\psi}{U_T} + \frac{\Phi_0-\chi-E_g}{k_BT},\qquad U_T = \frac{k_BT}{e}. \]
+<p>For graphene (\(\chi=\Phi_0\), \(E_g=0\)) at equilibrium \(\eta_p = -\eta_n\). The sheet densities are
+\(n = N_{\text{ref}}\,\mathcal F_n(\eta_n)\), \(p = N_{\text{ref}}\,\mathcal F_p(\eta_p)\) with the DOS models of the
+<a href="dos.html">densities-of-states page</a>.</p>
+<schem name="energy_reference">The energy reference: vacuum level, electrode work function \(\Phi_m\), graphene Dirac
+point at \(\Phi_0\), SEG band edges at \(\chi\) and \(\chi+E_g\), and the quasi-Fermi levels that define \(\eta_n\), \(\eta_p\).</schem>
+
+<h2>3. Bulk electrostatics with sheet charges</h2>
+\[ -\nabla\cdot\big(\varepsilon(x)\nabla\psi\big) = \rho_\Omega \quad\text{in } \Omega\setminus(\Gamma\cup\Gamma_c) \]
+\[ [\psi] = 0,\qquad [\varepsilon\nabla\psi\cdot\nu] = -\sigma \quad\text{on } \Gamma \text{ and every } \Gamma_c \]
+\[ \psi = V_k + (\Phi_0-\Phi_k)/e \ \text{on electrode } k,\qquad \varepsilon\nabla\psi\cdot\nu = 0 \ \text{on natural boundaries} \]
+\[ \varepsilon\nabla\psi\cdot\nu = C_\text{gap}(\psi_m-\psi) \quad\text{on distributed-contact footprints (thin-gap Robin condition)} \]
+<p>The sheet charge on \(\Gamma\) is</p>
+\[ \sigma_\Gamma = e\,(p-n) + \sigma_f + \sigma_t(\psi,\varphi_n,\varphi_p), \]
+<p>with a fixed sheet charge \(\sigma_f\) (oxide charge, SiC spontaneous polarization) and an occupancy-dependent trap
+charge \(\sigma_t\) (discrete traps, amphoteric \(D_{it}\)); offset sheets (TOS) carry their own charge on their own
+interface. Permittivities are tensors, \(\varepsilon = Q\,\mathrm{diag}(\varepsilon_\parallel,\varepsilon_\parallel,
+\varepsilon_\perp)\,Q^T\), with the local layer normal as the last axis of \(Q\) (see
+<a href="electrostatics.html">dielectrics</a>).</p>
+
+<h2>4. Carrier transport on the sheet</h2>
+<p>Steady-state continuity with the surface divergence \(\nabla_\Gamma\cdot\) and surface gradient \(\nabla_\Gamma\):</p>
+\[ \nabla_\Gamma\cdot J_n = eR + e\Phi_n^\text{out},\qquad J_n = -e\mu_n n\,\nabla_\Gamma\varphi_n \qquad [J] = \text{A/m} \]
+\[ \nabla_\Gamma\cdot J_p = -eR - e\Phi_p^\text{out},\qquad J_p = -e\mu_p p\,\nabla_\Gamma\varphi_p \]
+<p>\(R\) is the net recombination rate (m<sup>-2</sup>s<sup>-1</sup>), \(\Phi^\text{out}\) the carrier exchange with
+distributed contacts. The quasi-Fermi form is valid for degenerate statistics; it is equivalent to drift-diffusion with the
+generalised Einstein relation</p>
+\[ J_n = e\mu_n n E_\Gamma + eD_n\nabla_\Gamma n,\qquad D_n = \mu_n U_T\,\frac{\mathcal F(\eta_n)}{\mathcal F'(\eta_n)}
+\quad\Big(\to \mu_nU_T \text{ (Boltzmann)},\ \to \mu_n\frac{E_F}{2e} \text{ (graphene, } T=0)\Big). \]
+<p>Boundary conditions on \(\partial\Gamma\): zero tangential flux at free ends, lumped line contacts (Robin on the
+quasi-Fermi potentials) or ideal contacts \(\varphi_n=\varphi_p=V_c\) at contact lines; distributed exchange under
+contact footprints. On a curved sheet no explicit curvature term appears: the equations are intrinsic conservation laws on
+the manifold; curvature enters through the metric (arc lengths, areas) and the electrostatics.</p>
+
+<h2>5. Terminal quantities and conservation</h2>
+<p>Terminal currents are taken from the assembled contact exchange terms (lumped, footprint) or the reactions of ideal
+contacts, i.e. from the discrete balance itself; electrode charges from the reactions of the Dirichlet rows of the
+Poisson equation (discrete Gauss law). At DC, \(I_S+I_D+I_G+I_B = 0\) with \(I_G=I_B=0\) for ideal dielectrics; the
+relative imbalance \(|\sum I|/\max|I|\) is monitored (requirement \(&lt;10^{-6}\); obtained \(\le10^{-12}\)).</p>
+
+<h2>6. Dimensional variants</h2>
+<table>
+<tr><th></th><th>2D/1D (cross-section)</th><th>3D/2D</th></tr>
+<tr><td>\(\Omega\)</td><td>triangles in the x-z plane</td><td>tetrahedra</td></tr>
+<tr><td>\(\Gamma\)</td><td>polyline; dual cells are half-edge sums; dual facets have measure 1 (per unit width)</td>
+<td>triangulated surface; mixed Voronoi areas; dual facets \(\sigma_{kl}=\tfrac12(\cot\alpha+\cot\beta)h_{kl}\)</td></tr>
+<tr><td>current</td><td>per unit width W (A/m)</td><td>A</td></tr>
+<tr><td>contacts</td><td>points / footprint segments</td><td>lines / footprint areas</td></tr>
+</table>
+<p>Equivalence requirement EQ-1: for a y-invariant device with Neumann side walls \(I_{3D/2D} = W\,I_{2D/1D}\) up to
+discretisation error (verified: \(4\times10^{-6}\) on built-in meshes, \(5\times10^{-5}\) on gmsh meshes).</p>
+
+<h2>7. Scaling</h2>
+<p>The system is non-dimensionalised (De Mari type) before assembly: \(\hat x = x/L_0\) (\(L_0 = 1\) nm),
+\(\hat\psi = \psi/U_T\), \(\hat n = n/N_0\) (\(N_0 = 10^{12}\) cm<sup>-2</sup>), \(\hat\varepsilon = \varepsilon/\varepsilon_0\),
+\(\hat\mu = \mu/\mu_0\) (\(\mu_0 = 1000\) cm<sup>2</sup>/Vs), \(\hat J = J/(e\mu_0N_0U_T/L_0)\). Scaling makes matrix
+diagnostics meaningful and the convergence criteria dimensionless.</p>
+
+<h2 id="excluded">8. Excluded physics (validity domain)</h2>
+<ul>
+<li>Isothermal: no self-heating, no hot carriers beyond the phenomenological velocity saturation.</li>
+<li>Drift-diffusion: quasi-ballistic transport only through the optional ballistic-mobility correction; no Klein tunnelling
+at graphene p-n junctions (interband transfer only through the recombination model R1).</li>
+<li>No quantum confinement in the bulk, no bulk semiconductor regions (architecture reserves them), no time dependence
+(DC only; small-signal hooks are prepared).</li>
+</ul>

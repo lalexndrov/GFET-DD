@@ -1,0 +1,50 @@
+<!-- title: Maintaining the documentation -->
+<h1>Maintaining the documentation</h1>
+<p class="lead">The documentation quotes numbers and shows figures from the verification reports. When a report is
+regenerated with different results, the documentation must follow. This page describes how that is kept in sync.</p>
+
+<div class="note"><b>Rule.</b> If a verification report changes (a step is re-run after a code change, a deck parameter
+changes, a figure is redrawn), rebuild the documentation, review the pages listed for that report below, update the
+numbers in <code>docs/src</code>, and acknowledge with <code>--ack</code>. Figures update themselves; text does not.</div>
+
+<h2>1. Build</h2>
+<pre>cd graphen-dd
+.venv/Scripts/python docs/build_docs.py              # schematics + report figures + pages
+.venv/Scripts/python docs/build_docs.py --no-schem   # faster: keep the existing schematic SVGs
+.venv/Scripts/python docs/build_docs.py --ack        # after review: record the current state of the reports</pre>
+<p>Sources: page fragments <code>docs/src/*.html</code>, schematics <code>docs/schematics.py</code>, builder
+<code>docs/build_docs.py</code>, style <code>docs/style.css</code>. Output: <code>docs/*.html</code>, <code>docs/img/</code>.</p>
+
+<h2>2. Figures</h2>
+<ul>
+<li><b>Report figures</b> are referenced in the page sources as
+<code>&lt;fig src="reports/step07_mobility/mu_vs_field.png"&gt;caption&lt;/fig&gt;</code>. At every build the file is
+copied from the report directory into <code>docs/img/reports/</code>, so the documentation always shows the current report
+figure. The caption is written by hand: if the figure's content changes (new curves, other parameters), the caption
+must be checked as well.</li>
+<li><b>Schematics</b> (<code>&lt;schem name="dos_models"&gt;</code>) are drawn by <code>docs/schematics.py</code> from the model
+formulas with illustrative parameters. They change only when the script changes. If a model changes (e.g. a new default
+parameter), update the corresponding function in the script.</li>
+<li>A missing figure is reported by the build as <code>MISSING figures</code>.</li>
+</ul>
+
+<h2>3. Numbers in the text</h2>
+<p>Each page lists the reports whose numbers it quotes in its second line, <code>&lt;!-- reports: step07 step19 --&gt;</code>;
+pages with report figures depend on those reports automatically. The builder hashes every referenced report
+(<code>report.md</code> and the figures used) and compares with <code>docs/report_sync.json</code>. If a report changed since the
+last <code>--ack</code>, the build prints:</p>
+<pre>REVIEW NEEDED - these reports changed since the last 'build_docs.py --ack':
+  studies/reports/step21_curvature/  ->  pages: development, electrostatics, verification
+Check the numbers quoted on those pages, then run: python docs/build_docs.py --ack</pre>
+<p>When adding a number from a report to a page, add the report to the page's <code>reports</code> line.</p>
+
+<h2>4. Pages that depend on each report</h2>
+<p>Generated at build time from the <code>&lt;fig&gt;</code> tags and the <code>reports</code> lines:</p>
+<!-- generated: dependencies -->
+
+<h2>5. Other places that quote results</h2>
+<ul>
+<li><code>studies/BENCHMARK_REPORT.md</code> - written by step 21; regenerate with the step.</li>
+<li><code>graphen-dd/LIBRARIES.md</code> - versions; mirror changes on the <a href="libraries.html">libraries page</a>.</li>
+<li>The ASSUMPTIONS / DEVIATIONS registers - mirrored on <a href="deviations.html">assumptions and deviations</a>.</li>
+</ul>

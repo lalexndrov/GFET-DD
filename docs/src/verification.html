@@ -1,0 +1,76 @@
+<!-- title: Verification and validation -->
+<!-- reports: step01 step04 step05 step08 step10 step11 step13 step19 step20 step21 -->
+<h1>Verification and validation</h1>
+<p class="lead">The solver was built in 21 steps, each ending with automated tests kept as regression tests and a
+verification report (figures, data, expected-vs-obtained table, provenance). A step-by-step walk-through with the key
+figures is on the <a href="development.html">development history</a> page.</p>
+
+<h2>1. Verification problems</h2>
+<table>
+<tr><th>ID</th><th>Problem</th><th>Criterion</th><th>Result</th></tr>
+<tr><td>T-1</td><td>Graphene MOS capacitor</td><td>\(C_{gg}(V) = (1/C_\text{ox}+1/C_q)^{-1}\) within 0.5 %; \(C_{q,\min}\) = 0.844 &micro;F/cm<sup>2</sup></td><td>pass (1e-5 on gmsh)</td></tr>
+<tr><td>T-2</td><td>Uniform resistor, ideal / lumped / distributed contacts</td><td>Ohm's law; TLM formula within 1 %</td><td>pass</td></tr>
+<tr><td>T-3</td><td>Thermodynamic consistency</td><td>edge currents at equilibrium \(\le10^{-12}\)</td><td>1e-15</td></tr>
+<tr><td>T-4</td><td>D1-CAL vs Meric Fig. 4a and closed form</td><td>&le;15 % vs data, &le;2 % vs closed form</td><td>6 % / 0.35 %</td></tr>
+<tr><td>T-5</td><td>Curved resistor</td><td>= straight resistor with equal edge lengths</td><td>exact (1e-14)</td></tr>
+<tr><td>T-6</td><td>Charged cylindrical sheet</td><td>second-order convergence, induced charges</td><td>order 2.00</td></tr>
+<tr><td>T-7</td><td>3D/2D vs 2D/1D equivalence</td><td>&le;1 % (planar), &le;2 % (curved)</td><td>4e-6 / 4e-6 (built-in), 5e-5 (gmsh); D1 template 1.3e-5 / 1.4e-5 (step 21)</td></tr>
+<tr><td>T-8</td><td>Surface MMS on sphere / cylinder</td><td>second order</td><td>2.01 / 2.00</td></tr>
+<tr><td>T-10</td><td>SEG FET: V<sub>T</sub>, SS, ratio</td><td>SS 60 &plusmn; 1 mV/dec</td><td>pass</td></tr>
+<tr><td>T-11</td><td>R1 single-Fermi-level limit, continuity</td><td>&le;1 %, \(10^{-6}\)</td><td>pass</td></tr>
+<tr><td>T-12</td><td>Junction mesh independence</td><td>&le;2 %</td><td>TE 1.1 %, TFE 0.4 %</td></tr>
+<tr><td>T-13</td><td>Tilted uniaxial slab</td><td>\(C = \varepsilon_0\varepsilon_{zz}/t\)</td><td>1e-3</td></tr>
+<tr><td>T-14</td><td>Environment probe distances</td><td>&le;0.05 nm</td><td>1e-5 nm</td></tr>
+</table>
+
+<h2>2. Build steps and reports</h2>
+<table>
+<tr><th>Step</th><th>Component</th><th>Report</th></tr>
+<tr><td>0</td><td>Skeleton, units, constants, scaling, MPI</td><td rowspan="15"><code>reports/stepNN_*/report.md</code> (outside the git repository), index in
+<code>reports/index.md</code></td></tr>
+<tr><td>1</td><td>Statistics engine</td></tr>
+<tr><td>2</td><td>Bernoulli function, degenerate SG kernel</td></tr>
+<tr><td>3</td><td>Sheet graph, sheet-only transport</td></tr>
+<tr><td>4</td><td>P1 Poisson, sheet charge, MOS capacitor, sparse pattern</td></tr>
+<tr><td>5</td><td>Coupled Newton, GFET</td></tr>
+<tr><td>6</td><td>Recombination, ambipolar regime</td></tr>
+<tr><td>7</td><td>Mobility models</td></tr>
+<tr><td>8</td><td>Environment probe, D1-CAL</td></tr>
+<tr><td>9</td><td>Contacts and charge sheets</td></tr>
+<tr><td>10</td><td>Gapped statistics, heterojunctions</td></tr>
+<tr><td>11</td><td>Curved sheets, rotated tensors</td></tr>
+<tr><td>12</td><td>Linear-solver service, condensation, diagnostics</td></tr>
+<tr><td>13</td><td>3D/2D path (Gate G1: all core steps pass)</td></tr>
+<tr><td>14-17</td><td>Geometry, meshing (incl. re-run of steps 3-13 on gmsh meshes), decks / runner, metrics</td></tr>
+<tr><td>19</td><td>D1-CAL validation, D1 template, mesh convergence</td><td><code>studies/D1_meric_gfet/reports/step19_d1/</code></td></tr>
+<tr><td>20</td><td>D2 and D3 with sensitivity matrix</td><td><code>studies/reports/step20_d2_d3/</code></td></tr>
+<tr><td>21</td><td>Curvature studies, 3D checks, D2 / D3 mesh convergence, solver appendix, benchmark report</td><td>
+<code>studies/reports/step21_curvature/</code>, summary in <code>studies/BENCHMARK_REPORT.md</code></td></tr>
+</table>
+<p>Regenerate: <code>python -m graphen_dd.devtools.make_report stepNN</code> (solver), <code>python -m
+graphen_dd_workflow.devtools.make_report stepNN</code> (workflow; benchmark steps under <code>mpiexec -n 4</code>).
+Tests: <code>python -m pytest -m stepNN</code> in <code>solver/</code> or <code>workflow/</code>.</p>
+
+<h2>3. Validation highlights</h2>
+<ul>
+<li><b>D1-CAL (Meric 2008)</b>: output curves at \(V_{bg}\) = -40 V within 6 % of the digitised Fig. 4a for \(V_{gs}\le-1.5\) V,
+better than Meric's own model at \(V_{gs}\) = 0 (15 % vs 22 %); \(R_s\) from the solution 766 &Omega; vs the calibrated 780.</li>
+<li><b>D1 template</b>: \(R_\text{acc}\) = 2.82 k&Omega;&middot;&micro;m per side (first-order estimate 2.6), \(C_q\) at the CNP 1.544
+&micro;F/cm<sup>2</sup>, kink in the output curves, zero-gap SS caveat; mesh-converged CNP current (GCI 1.4e-4).</li>
+<li><b>TOS doping (Choi 2021)</b>: zero-bias hole density at 1 L / 3 L within 15 % (DEV-006 for 0 L / 4 L).</li>
+<li><b>Mobility</b>: Choi 3L / 4L access mobilities within 10 %; D2 gated mobility estimate 8.2e3 cm<sup>2</sup>/Vs.</li>
+<li><b>D2 (TOS / WSe<sub>2</sub> GFET)</b>: access hole density 7.98e12 cm<sup>-2</sup> = 1D TOS stack within 0.2 %; access
+\(R_\text{sh}\) from the virtual 4-point probe equals \(1/(ep\mu_\text{CT}(F))\) within 0.01 % (Dorgan \(v_\text{sat}\) already lowers
+\(\mu\) by 21 % at 50 mV); \(I_\text{on}\) = 0.557 mA/&micro;m (charge-neutral ohmic edge contacts, A-2107), \(I_\text{on}/I_\text{off}\) = 116 (target 5-15), controlled by
+\(\tau_r\) (16.8 / 116 / 536 for 0.1 / 1 / 10 ps) because DD has no Klein tunnelling at the p<sup>+</sup>/n junctions.</li>
+<li><b>D3 (SEG FET)</b>: SS = 69 mV/dec (ideal), 88-342 mV/dec with \(D_{it}\) \(n_{tr}\) = 1e12-1e13; \(I_\text{on}/I_\text{off}\) = 4e4 at
+\(V_D\) = 50 mV but 8.9e2 in the 1 V window at \(|V_D|\) = 1 V (ambipolar electron leakage, \(qV_D &gt; E_g\)) - the one failed
+step-20 criterion, reported without tuning; TFE / TE / SG on currents 0.536 / 0.498 / 0.709 mA/&micro;m.</li>
+<li><b>Curvature (step 21)</b>: local gate coupling of bent D1 equals the coaxial-shell \(C_\text{ox}\) in series with \(C_q\)
+within 0.4 % at a hill top (factor 1.108) and at a valley bottom (0.884); strain hook shifts the CNP of D1 / D2 by +65 / +62 mV
+(&lt; \(g_s\varepsilon_\text{max}\) = 119 meV); D3 facet mode collapses 77 / 51 / 0 % of the gate length for
+\(\theta_c\) = 5 / 10 / 20&deg; (A = 20 nm) and leaves A = 10 nm untouched.</li>
+<li><b>Mesh convergence of D2 / D3 (h, h/2, h/4; on-state, owner criterion 1 %)</b>: D2 0.20 % / 0.11 % (Richardson
+error of the template mesh +0.02 %); D3 3.9 % / 2.6 %, order 0.56, Richardson error &minus;10.8 % - the one failed step-21
+criterion (QFSG/SEG TE junctions, cause open). Off-state changes 1-11 % are tabulated without a threshold.</li>
+</ul>

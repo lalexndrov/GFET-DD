@@ -1,4 +1,4 @@
-"""Step 05 - coupled core: Poisson + sheet drift-diffusion on a planar GFET (TDD 13.2 step 5).
+"""Step 05 - coupled core: Poisson + sheet drift-diffusion on a planar GFET.
 
 Verification content: T-3 equilibrium zero flux with random fixed charges and electrode offsets; long-channel GFET
 vs. the gradual-channel / charge-sheet model with the C_ox - C_q series; current conservation at V_DS = 1 V;
@@ -166,7 +166,7 @@ def run() -> StepReport | None:
         "A-0501: T-3 criterion ||J|| < 1e-12 is applied to the edge currents normalised by max T_kl * max(n + p) "
         "(scaled units).",
         "A-0502: bias continuation: dV_max = 0.1 V, growth x1.5 after <= 4 Newton iterations, halving on failure, "
-        "secant predictor (TDD 5.6 item 2).",
+        "secant predictor.",
         "A-0503: Newton line search: componentwise-bounded direction first, globally scaled Newton direction as "
         "fallback; failure after 5 consecutive iterations without residual decrease (lets the continuation shrink).",
     ]

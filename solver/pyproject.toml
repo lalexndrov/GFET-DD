@@ -1,7 +1,7 @@
 # Minimal build metadata so that the solver can be installed in editable mode (pip install -e solver).
-# Dependency lists are added at the end of the project (see ../LIBRARIES.md and reports/deviations.md DEV-001).
+# Third-party dependencies: ../LIBRARIES.md.  Licence: GPL-3.0-or-later (../LICENSE).
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,12 +9,13 @@ name = "graphen-dd"
 version = "0.0.1"
 description = "Mixed-dimensional drift-diffusion TCAD solver for monolayer-graphene transistors (isothermal, T = 300 K)"
 requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
 
 [tool.setuptools.packages.find]
 include = ["graphen_dd*"]
 
 [tool.pytest.ini_options]
-# Every test carries one step marker (stepNN) and one category marker (TDD 13.1 rule 4).
+# Every test carries one step marker (stepNN) and one category marker.
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [

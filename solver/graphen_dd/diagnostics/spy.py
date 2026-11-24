@@ -1,4 +1,4 @@
-"""Spy plots with DoF-block overlay and bandwidth-reducing orderings (TDD 8, step-5 artifacts)."""
+"""Spy plots with DoF-block overlay and bandwidth-reducing orderings (step-5 artifacts)."""
 
 from __future__ import annotations
 

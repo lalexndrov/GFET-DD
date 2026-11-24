@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+*.npz.tmp
+
+# Generated verification reports (regenerate with make_report; see README)
+/reports/
+
+# Benchmark studies (decks, cached runs and reports are kept outside the repository)
+/studies/
+
+# Run caches of the workflow (graphen-dd run --workdir ...)
+work/
+
+# Generated documentation: pages, copied report figures, schematics, report-sync state
+/docs/*.html
+/docs/img/
+/docs/report_sync.json

@@ -1,4 +1,4 @@
-"""3D geometric kernels (TDD 7.3, 5.11.1-5.11.2): P1 tetrahedra and triangulated transport surfaces.
+"""3D geometric kernels: P1 tetrahedra and triangulated transport surfaces.
 
 Bulk: tetrahedron volumes, barycentric gradients and the tensor-permittivity stiffness matrix (scaled: lengths in L0,
 relative permittivities, so K^ has the unit L0 and the Poisson row scale is eps0 U_T L0, core/scaling.py).
@@ -12,7 +12,7 @@ Surface (Gamma as a triangle mesh embedded in 3D, same API in spirit as the 2D p
                        to the surface area
 * ``vertex_normals``  area-weighted triangle normals, oriented by a reference direction
 * ``delaunay_flip``   intrinsic-free (extrinsic) edge flips of non-Delaunay interior edges for surface meshes before
-                       volume meshing (TDD 7.2 pipeline 3D/2D step 2)
+                       volume meshing
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Provenance information recorded in every report and result file (TDD 6.1, item 6)."""
+"""Provenance information recorded in every report and result file."""
 
 from __future__ import annotations
 

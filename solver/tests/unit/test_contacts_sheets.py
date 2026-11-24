@@ -76,9 +76,9 @@ def test_amphoteric_dit_neutral_at_cnl_and_capacitance():
 
 
 def test_ss_with_dit():
-    SS, full, tdd, info = S.ss_vs_dit(1e12)
+    SS, full, simple, info = S.ss_vs_dit(1e12)
     assert SS == pytest.approx(full, rel=2e-3)
-    assert SS == pytest.approx(tdd, rel=0.02)
+    assert SS == pytest.approx(simple, rel=0.02)
 
 
 def test_qfsg_polarization_charge():

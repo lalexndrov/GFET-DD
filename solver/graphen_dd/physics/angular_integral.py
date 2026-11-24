@@ -1,4 +1,4 @@
-"""Screened-Coulomb angular integral for charged-impurity scattering (TDD 4.6 item 2, 04 sec. 2.2).
+"""Screened-Coulomb angular integral for charged-impurity scattering.
 
     I(x, r_s) = int_0^{2 pi}  a(theta) exp(-4 x sin(theta/2)) / (2 sin(theta/2) + 4 r_s)^2  d theta
 

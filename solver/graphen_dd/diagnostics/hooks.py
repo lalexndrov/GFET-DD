@@ -1,4 +1,4 @@
-"""Hook bus: typed instrumentation events (TDD 6.6).
+"""Hook bus: typed instrumentation events.
 
 Subscribers are plain callables ``fn(**payload)``; an event without subscribers costs one dictionary lookup
 (``bus.active(event)``) so the emitters can skip building payloads.  Payloads are read-only views (no copies).

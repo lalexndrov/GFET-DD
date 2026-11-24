@@ -1,0 +1,31 @@
+# D3 template - SEG-FET with seamless QFSG access.
+schema: graphen_dd.deck/1
+device: D3
+title: D3 template (4H-SiC, SEG channel, QFSG access, Al2O3 from EOT 4.3 nm)
+template:
+  EOT: 4.3 nm
+  gate_stack: [{material: Al2O3, thickness: derived}]
+  substrate: [{material: SiC, thickness: 300 nm, extent: all}]
+sheet:
+  segments:
+    - {name: access_S, range: [contact_S_end, gate_start], material: QFSG, env: QFSG}
+    - {name: channel,  range: [gate_start, gate_end],     material: SEG,  env: SEG}
+    - {name: access_D, range: [gate_end, contact_D_start], material: QFSG, env: QFSG}
+  footprint_env: QFSG
+  footprint_material: QFSG
+  environments:
+    QFSG: {statistics: S1b, n0: 7e10 cm^-2, mobility: {model: constant, mu_n: 3000, mu_p: 3000},
+           recombination: {model: R1, tau_r: 1 ps}}
+    SEG:  {statistics: S2, E_g: 0.6 eV, m_eff: 0.25, chi: 4.3 eV, mobility: {model: constant, mu_n: 5000, mu_p: 5000},
+           recombination: {model: R2, tau_n: 1 ns, tau_p: 1 ns}}
+charge_sheets:
+  - {name: Dit, kind: amphoteric_table, ranges: [channel], n_tr: 3e12 cm^-2, shape: gaussian_midgap, width: 0.1 eV}
+  - {name: pol, kind: fixed, ranges: [access_S, access_D], calibrate_to_p: 5e12 cm^-2}
+curvature_mode: membrane
+junctions: {default: te, dE_C: 0.2 eV, dE_V: 0.4 eV}
+contacts:
+  S: {model: lumped_line, R_C_W: 500 ohm*um}
+  D: {model: lumped_line, R_C_W: 500 ohm*um}
+bias_plan:
+  - {name: transfer_lin, V_D: 0.05, V_G: {sweep: [-1.0, 1.0, 0.02]}}
+  - {name: transfer_sat, V_D: 1.0, V_G: {sweep: [-1.0, 1.0, 0.02]}}

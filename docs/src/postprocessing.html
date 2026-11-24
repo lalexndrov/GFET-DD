@@ -1,0 +1,64 @@
+<!-- title: Metrics and export -->
+<h1>Metrics and export (M9)</h1>
+<p class="lead">Device metrics from stored I-V tables with definitions in a machine-readable configuration, solution-based
+extraction of resistances and capacitances, and field export for ParaView - all without re-simulation.</p>
+
+<h2>1. Metric definitions</h2>
+<p>Configuration: <code>graphen_dd_workflow/post/metrics_config.yaml</code> (window \(V_{DD}\), switch type, resampling step,
+zero-gap SS threshold, bias-entry names, access segments, virtual-probe positions, de-embedding threshold). Tables are
+resampled on a 1 mV grid by monotone cubic interpolation (PCHIP) of \(\log_{10}|I|\) (ratios, SS) or of \(I\) (\(g_m\)),
+A-1701.</p>
+<table>
+<tr><th>Metric</th><th>Definition</th></tr>
+<tr><td>\(I_\text{on}/I_\text{off}\) (constant window)</td><td>n-switch: \(\max_{V_\text{off}} I(V_\text{off}+V_{DD})/I(V_\text{off})\);
+p-switch: \(\max I(V_\text{off}-V_{DD})/I(V_\text{off})\); <code>auto</code> takes the larger. Also \(I_\text{min}\), \(V_\text{min}\)
+(CNP / off point) and the ratios of the windows anchored at \(V_\text{min}\).</td></tr>
+<tr><td>SS</td><td>\(\min_V\, dV_{gs}/d\log_{10}|I_d|\) per flank inside the window; reported with the zero-gap caveat when
+\(&gt;\) 1 V/dec (no exponential regime).</td></tr>
+<tr><td>\(g_m\)</td><td>\(\max|\partial I_d/\partial V_{gs}|\) (extrinsic).</td></tr>
+<tr><td>de-embedded \(g_m\)</td><td>\(g_{m,\text{int}} = g_m/(1-g_mR_s-g_{ds}(R_s+R_d))\), \(g_{ds}\) from a transfer pair at \(V_D\) and
+\(V_D-0.05\) V, \(R_{s,d} = R_C + R_\text{acc}\) from the solution at the same bias; flagged ill-conditioned when the denominator
+is below 0.1 (A-1703; access-limited devices).</td></tr>
+<tr><td>\(C_{gg}\)</td><td>\(dQ_G/dV_G\) per gate area from the stored gate charges (cubic-spline derivative).</td></tr>
+<tr><td>Richardson</td><td>three meshes with ratio \(r\): observed order \(p = \ln|e_{21}/e_{32}|/\ln r\), extrapolation
+\(q_3 + e_{32}/(r^p-1)\), \(\text{GCI} = 1.25|e_{32}/q_3|/(r^p-1)\); non-converging or oscillating sequences are reported as such.</td></tr>
+</table>
+
+<h2>2. Solution-based extraction</h2>
+<p><code>RunView(results.h5)</code> rebuilds the structure from the cached mesh and the stored deck and evaluates stored
+states:</p>
+<ul>
+<li>Profiles along \(\Gamma\): \(\psi\), \(\varphi_n\), \(\varphi_p\), \(n\), \(p\), \(E_F-E_\text{ref} = U_T\eta_n\), \(C_q\), edge
+currents \(J_n\), \(J_p\) and conductances.</li>
+<li>Conductivity-weighted quasi-Fermi potential \(\varphi_F = (\sigma_n\varphi_n+\sigma_p\varphi_p)/(\sigma_n+\sigma_p)\) (edge
+conductivities with the logarithmic mean of the vertex densities, A-1702).</li>
+<li>\(R_\text{acc}W\) of a segment: local integral \(\int ds/(e(n\mu_n+p\mu_p))\) and the drop of \(\varphi_F\) divided by \(J\);
+both agree for unipolar access currents (0.15 % at the CNP of D1).</li>
+<li>\(R_CW = (V_c - \varphi_F|_\text{contact line})/J\).</li>
+<li>Virtual 4-point probe: \(R_\text{sh} = \Delta\varphi_F/(J\,\Delta s)\) between two points inside a segment.</li>
+<li>\(C_q = e^2(dn/d\eta_n+dp/d\eta_p)/k_BT\) at a sheet vertex (channel centre by default).</li>
+</ul>
+
+<fig src="reports/step17_metrics/metrics_overview.png">Metrics of a simulated GFET (step 17): transfer curves with the
+CNP and the constant 1 V window, \(C_{gg}\) from the gate charge, and the Fermi potential along the sheet whose drop over
+the access region gives \(R_\text{acc}\).</fig>
+
+<h2>3. Field export</h2>
+<table>
+<tr><th>File</th><th>Content</th></tr>
+<tr><td><code>*_bulk.vtu</code>, <code>*_bulk.xdmf</code></td><td>triangulation; point data psi_V; cell data E_V_m, E_abs_V_m, D_C_m2, region</td></tr>
+<tr><td><code>*_gamma.vtu</code>, <code>*_gamma.xdmf</code></td><td>sheet polyline; point data s, psi, phi_n, phi_p, phi_F, n_cm2, p_cm2,
+EF_minus_Eref_eV, C_q; cell data J_n, J_p, J, sigma_S</td></tr>
+<tr><td><code>*_views.py</code></td><td>pvpython script: psi map, sheet coloured by density, screenshot</td></tr>
+</table>
+
+<fig src="reports/step17_metrics/paraview_views.png">Exported fields rendered from the VTU files (step 17): potential in
+the bulk, \(|E|\) at the drain-side gate edge, and electron / hole densities along the sheet.</fig>
+
+<h2>4. Usage</h2>
+<pre>graphen-dd metrics work/runs/&lt;run&gt;/results.h5 --config my_metrics.yaml
+graphen-dd export  work/runs/&lt;run&gt;/results.h5 --entry transfer_lin --bias 20 --out fields/</pre>
+<pre>from graphen_dd_workflow.post.solution import RunView
+v = RunView("results.h5")
+u, V = v.state("transfer_lin", 0, 20)
+print(v.access_resistance(u, "access_S"), v.contact_resistance(u, V, "S"), v.quantum_capacitance(u))</pre>

@@ -1,4 +1,4 @@
-"""Step 01 - carrier statistics engine (TDD 13.2 step 1, PS 3.1).
+"""Step 01 - carrier statistics engine.
 
 Verification content: analytic F0/F1 against independent quadrature; tabulated statistics against the analytic
 fast paths (S1, S2) and through TabulatedDOS; derivative and inverse consistency; asymptotics; disorder
@@ -50,7 +50,7 @@ def _fd_checks(rep, models, eta):
 def run() -> StepReport | None:
     rep = StepReport(
         1, "statistics", title="Carrier statistics engine",
-        purpose=("Fermi-Dirac sheet statistics over an arbitrary D(E) (PS 3.1): DOS models S1 (Dirac), S1b "
+        purpose=("Fermi-Dirac sheet statistics over an arbitrary D(E): DOS models S1 (Dirac), S1b "
                  "(Dirac with Gaussian disorder), S2 (gapped parabolic) and S3 (tabulated); tabulated master path "
                  "(quadrature -> Hermite cubic of ln F with exact node slopes) and analytic fast paths F1, F0; "
                  "verification of accuracy, derivatives, inverse, asymptotics and of the disorder calibration."))
@@ -81,7 +81,7 @@ def run() -> StepReport | None:
     t_build = time.perf_counter() - t0
     s1_an = DiracStatistics(T)
     s2_tab, s2_an = carrier_statistics(seg, "n", T), ParabolicStatistics(seg.D_e, T)
-    s1b = SheetStatistics(BroadenedDiracDOS(82 * MEV), T)              # TDD original (reference only)
+    s1b = SheetStatistics(BroadenedDiracDOS(82 * MEV), T)              # nominal value (reference only)
     sig_p = puddle_sigma_for_n0(5e11 / CM2, T)                          # S1p default for n0 = 5e11 (DEV-003)
     s1p = SheetStatistics(PuddleDiracDOS(sig_p), T)
     # S3 tabulated DOS: (a) sampled clean Dirac cone with linear tails, (b) SEG table with constant tails
@@ -155,7 +155,7 @@ def run() -> StepReport | None:
     sig_cal = brentq(lambda x: n0_S1p(x) - 5e11 / CM2, 30.0, 200.0, xtol=1e-6)
     rep.check("sigma_p reproducing n + p = 5e11 cm^-2 at eta = 0 (S1p, 300 K), numeric vs closed form",
               sig_p / MEV, sig_cal, tol=1.0, unit="meV", mode="abs",
-              note="TDD criterion with the owner-approved S1p model (DEV-003); closed form sigma^2/(pi hbar^2 v^2) + 2 n_i")
+              note="criterion applied to the S1p model (DEV-003); closed form sigma^2/(pi hbar^2 v^2) + 2 n_i")
     n_p, p_p = s1p.densities(0.0)
     rep.check("S1p default sigma_p: n + p at eta = 0", 5e11, float(n_p + p_p) * CM2, tol=1e-8, unit="cm^-2", mode="rel")
     E = np.linspace(-0.5, 0.5, 2001) * Q_E
@@ -170,7 +170,7 @@ def run() -> StepReport | None:
               note="max abs. / max |p - n|")
     n_b, p_b = s1b.densities(0.0)
     rep.notes.append(
-        f"DEV-003 (resolved, option C): the TDD value sigma_p = 82 meV follows from the T = 0 relation "
+        f"DEV-003 (resolved, option C): the literature value sigma_p = 82 meV follows from the T = 0 relation "
         f"n0 = sigma^2/(pi hbar^2 v_F^2); with the S1b DOS convolution it gives n + p = {(n_b + p_b) * CM2:.3e} cm^-2 "
         f"at 300 K.  The puddle-averaged model S1p reproduces n0 = 5e11 cm^-2 at 300 K with sigma_p = {sig_p / MEV:.2f} meV "
         f"and C_q,min = {float(s1p.quantum_capacitance(0.0)) / 1e-2:.3f} uF/cm^2; it is the default for disordered graphene.")
@@ -180,14 +180,14 @@ def run() -> StepReport | None:
     rep.check("SEG n_i = p_i at midgap (symmetric masses)", 1.0, float(n_mid / p_mid), tol=1e-10, mode="rel")
     clean = SheetStatistics(dirac, T)
     cq0 = float(clean.quantum_capacitance(0.0))
-    rep.check("C_q,min clean graphene (tabulated) vs Appendix A", 0.844, cq0 / 1e-2, tol=0.005, unit="uF/cm^2",
+    rep.check("C_q,min clean graphene (tabulated) vs closed form", 0.844, cq0 / 1e-2, tol=0.005, unit="uF/cm^2",
               mode="rel")
     rep.check("C_q,min clean: tabulated vs closed form 4e^2 kT ln2/(pi hbar^2 v^2)", dirac_cq_min(T), cq0,
               tol=1e-8, unit="F/m^2", mode="rel")
     rep.check("clean n_i (tabulated) vs N_g pi^2/12", dirac_ni_clean(T), float(clean.densities(0.0)[0]),
               tol=1e-8, unit="m^-2", mode="rel")
     cqp = float(s1p.quantum_capacitance(0.0))
-    rep.check(f"C_q,min of S1p (sigma_p = {sig_p / MEV:.1f} meV), TDD observer value 'approx. 1.5'", 1.5, cqp / 1e-2,
+    rep.check(f"C_q,min of S1p (sigma_p = {sig_p / MEV:.1f} meV), expected value 'approx. 1.5'", 1.5, cqp / 1e-2,
               tol=0.10, unit="uF/cm^2", mode="rel", note="DEV-003")
     # degenerate limit: C_q at n = 1e13 approaches the T = 0 value
     EF13 = Q_E * brentq(lambda e: float(np.subtract(*clean.densities(e * Q_E))) - 1e13 / CM2, 0.0, 1.0, xtol=1e-12)
@@ -212,9 +212,9 @@ def run() -> StepReport | None:
 
     rep.assumptions += [
         "A-0101: statistics normalisation N_ref = int g(eps) exp(-eps/kT) deps (Boltzmann effective density) for "
-        "every DOS, so that gamma -> 1 for eta -> -inf; S1: N_ref = N_g, S2: N_ref = N_c (TDD leaves N_ref open for "
+        "every DOS, so that gamma -> 1 for eta -> -inf; S1: N_ref = N_g, S2: N_ref = N_c (N_ref is a free normalisation for "
         "tabulated DOS).",
-        "A-0102: S1b splits electrons/holes at the global Dirac point (TDD 4.4 integration limits E_ref).",
+        "A-0102: S1b splits electrons/holes at the global Dirac point (integration limits E_ref).",
         "A-0103: TabulatedDOS beyond the table: 'constant' (default) or 'linear' extension, clipped at 0.",
         "A-0105: disordered graphene uses model S1p (puddle-averaged clean-cone densities; owner decision DEV-003 "
         "option C); sigma_p is derived from n0 at the simulation temperature: n0 = sigma^2/(pi hbar^2 v_F^2) + 2 n_i(T) "
@@ -242,7 +242,7 @@ def _fig_n_vs_eta(rep, s1_an, s1_tab, s1p, s1b, s2_an, s2_tab, eta, err_rows, si
     a.semilogy(em, s1_tab.N_ref * s1_tab.F(em) * CM2, "C0o", ms=5, mfc="none", label="S1 tabulated")
     a.semilogy(e, s1p.n.N_ref * s1p.n.F(e) * CM2, "C1-", lw=1.8,
                label=rf"S1p puddles $\sigma_p$ = {sig_p / MEV:.1f} meV (default)")
-    a.semilogy(e, s1b.n.N_ref * s1b.n.F(e) * CM2, "C1:", lw=1.2, label=r"S1b $\sigma_p$ = 82 meV (TDD original)")
+    a.semilogy(e, s1b.n.N_ref * s1b.n.F(e) * CM2, "C1:", lw=1.2, label=r"S1b $\sigma_p$ = 82 meV (nominal)")
     a.semilogy(e, s2_an.N_ref * s2_an.F(e) * CM2, "C2-", lw=2, label="S2 SEG ($m^*$=0.25), analytic $N_cF_0$")
     a.semilogy(em, s2_tab.N_ref * s2_tab.F(em) * CM2, "C2s", ms=5, mfc="none", label="S2 tabulated")
     a.semilogy(e, s1_an.N_ref * np.exp(e) * CM2, "k:", lw=1, label=r"Boltzmann $N e^{\eta}$")
@@ -332,7 +332,7 @@ def _fig_cq(rep, T, sig_p_meV):
     data = {}
     curves = [(None, "C0", r"clean ($\sigma_p$ = 0)"),
               (sig_p_meV, "C1", rf"S1p $\sigma_p$ = {sig_p_meV:.1f} meV (default, $n_0$ = 5e11 at 300 K)"),
-              (82.0, "C3", r"$\sigma_p$ = 82 meV (TDD original value)")]
+              (82.0, "C3", r"$\sigma_p$ = 82 meV (nominal value)")]
     for sig, c, lab in curves:
         st = SheetStatistics(DiracDOS() if sig is None else PuddleDiracDOS(sig * MEV), T)
         n, p = st.densities(EF)
@@ -354,8 +354,8 @@ def _fig_cq(rep, T, sig_p_meV):
         a.axhline(1.5, color="C1", ls=":", lw=1)
         a.grid(alpha=0.3, which="both")
         a.set_ylabel(r"$C_q$ [$\mu$F/cm$^2$]")
-    ax[0].text(-9.5, 0.95, "0.844 (Appendix A)", color="C0", fontsize=8)
-    ax[0].text(-9.5, 1.58, "TDD observer value 1.5", color="C1", fontsize=8)
+    ax[0].text(-9.5, 0.95, "0.844 (closed form)", color="C0", fontsize=8)
+    ax[0].text(-9.5, 1.58, "expected value 1.5", color="C1", fontsize=8)
     ax[0].set_xlim(-10, 10)
     ax[0].set_ylim(0, 9.5)
     ax[0].set_xlabel(r"net density $n - p$ [$10^{12}$ cm$^{-2}$]")
@@ -366,8 +366,8 @@ def _fig_cq(rep, T, sig_p_meV):
     ax[1].legend(fontsize=7.5)
     fig.suptitle("Graphene quantum capacitance, isothermal T = 300 K", fontsize=10)
     rep.save_figure(fig, "cq_vs_n.png",
-                    "C_q(n) with finite minima: 0.844 uF/cm^2 (clean, Appendix A) and 1.54 uF/cm^2 for the default "
-                    "S1p disorder (TDD observer value approx. 1.5); 82 meV (1.77) shown for reference; all curves join "
+                    "C_q(n) with finite minima: 0.844 uF/cm^2 (clean, closed form) and 1.54 uF/cm^2 for the default "
+                    "S1p disorder (expected value approx. 1.5); 82 meV (1.77) shown for reference; all curves join "
                     "the T = 0 sqrt(n) line.",
                     data=data)
     plt.close(fig)
