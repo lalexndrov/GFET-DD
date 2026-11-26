@@ -20,4 +20,8 @@ Tests: `cd workflow && ../.venv/Scripts/python -m pytest -m step14`
 Golden geometry files: `python -m graphen_dd_workflow.devtools.geometry_cases --update-golden`
 Assumptions of the workflow phase: `ASSUMPTIONS.md`.
 
-Command line: `graphen-dd validate|schema|mesh|run|inspect-matrix <...>` (see `graphen_dd_workflow/cli.py`).
+Command line: `graphen-dd validate|schema|mesh|run|inspect-matrix|metrics|export <...>` (see `graphen_dd_workflow/cli.py`).
+Extensions after the benchmarks:
+- electrostatics mode `solver.mode: poisson` and the empty sheet `statistics: none` (A-2201, A-2202);
+- field export from the run, `outputs: {vtk: true}` or `run --export`, into `<workdir>/fields/` with `.pvd` series;
+- `graphen-dd export deck.yaml`, which finds the run from its deck.

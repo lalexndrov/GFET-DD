@@ -62,7 +62,7 @@ traps.</div>
 graphen-dd validate workflow/decks/demo_gfet.yaml                # schema + derived quantities
 graphen-dd run workflow/decks/demo_gfet.yaml --workdir work      # geometry -> mesh -> bias plan (cached)
 graphen-dd metrics work/runs/&lt;run&gt;/results.h5                   # metrics.json (no re-simulation)
-graphen-dd export work/runs/&lt;run&gt;/results.h5 --entry transfer_lin --bias 4   # VTU / XDMF for ParaView
+graphen-dd export workflow/decks/demo_gfet.yaml --workdir work   # VTU + .pvd series for ParaView (work/fields/)
 mpiexec -n 4 graphen-dd run workflow/decks/curvature_sweep.yaml  # variants of a deck in parallel</pre>
 <p>Verification reports: <code>python -m graphen_dd.devtools.make_report stepNN</code> (solver, steps 0-13) and
 <code>python -m graphen_dd_workflow.devtools.make_report stepNN</code> (workflow and benchmarks, steps 14-21).</p>

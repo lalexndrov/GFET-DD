@@ -31,7 +31,7 @@ every level. Quantities accept a bare number (in the field's unit) or a string w
 <tr><td><code>sheet</code></td><td><code>segments</code> <code>{name, range: [feature, feature], material, env}</code> (features:
 contact_S_start/end, gate_start/center/end, contact_D_start/end, box_left/right); <code>environments</code> by name;
 <code>footprint_env</code>, <code>footprint_material</code></td></tr>
-<tr><td>environment</td><td><code>statistics: S1|S1b|S1p|S2|S3</code>, <code>sigma_p, n0, E_g, m_eff, chi</code>;
+<tr><td>environment</td><td><code>statistics: S1|S1b|S1p|S2|S3|none</code> (<code>none</code>: empty sheet without carriers, needs <code>solver.mode: poisson</code>), <code>sigma_p, n0, E_g, m_eff, chi</code>;
 <code>mobility {model: constant|split_2d3d, mu_n, mu_p, ballistic, rho_LA}</code>;
 <code>vsat {model: none|dorgan|constant, rule: weighted|lowest, alpha, beta, prefactor, v_sat}</code>;
 <code>recombination {model: none|R1|R2|R3, tau_r, tau_n, tau_p, B}</code></td></tr>
@@ -46,11 +46,29 @@ geometry: top|edge|line, R_C_W, rho_c, d_gap, eps_gap, phi_B, metal, work_functi
 <tr><td><code>bias_plan</code></td><td>list of <code>{name, V_G, V_D, V_S, V_B}</code>; each value is a number, a list (outer loop) or
 <code>{sweep: [start, stop, step]}</code> (at most one sweep per entry)</td></tr>
 <tr><td><code>mesh</code></td><td><code>h_gamma, h_gamma_fine, fine_radius, shell_layers, h_back, h_top, h_margin, h_y, adapt</code></td></tr>
-<tr><td><code>solver</code></td><td><code>nonlinear {max_iter, tol_update, tol_residual, damping, continuation {dV_max}}</code>,
+<tr><td><code>solver</code></td><td><code>mode: dd|poisson</code> (see below), <code>nonlinear {max_iter, tol_update, tol_residual, damping, continuation {dV_max}}</code>,
 <code>linear {backend: auto|superlu|pardiso|fieldsplit|condensed}</code></td></tr>
 <tr><td><code>variants</code></td><td>dotted deck path &rarr; list of values (Cartesian product)</td></tr>
-<tr><td><code>diagnostics</code>, <code>outputs</code>, <code>strain</code>, <code>environment</code></td><td>accepted, partly reserved</td></tr>
+<tr><td><code>outputs</code></td><td><code>vtk: true</code>: <code>graphen-dd run</code> exports every bias point for ParaView into <code>&lt;workdir&gt;/fields/</code> (other keys reserved)</td></tr>
+<tr><td><code>diagnostics</code>, <code>strain</code>, <code>environment</code></td><td>accepted, partly reserved</td></tr>
 </table>
+
+<h2>Electrostatics mode and the empty sheet</h2>
+<p><code>solver.mode: dd</code> (default) solves the coupled drift-diffusion system. <code>solver.mode: poisson</code> solves
+only the Poisson equation in \(\psi\) with the sheet in equilibrium, \(\varphi_n = \varphi_p = V_S = V_D\). Each bias
+point starts from one linear solve, so no voltage continuation is needed. The mode is exact whenever no current
+flows:</p>
+<ul>
+<li>with a sheet that has carriers, every bias point must have \(V_S = V_D\) (checked by <code>validate</code>). Use it
+for equilibrium electrostatics and C-V curves; the result equals the drift-diffusion solution at \(V_D = V_S\);</li>
+<li>with an empty sheet (all environments <code>statistics: none</code>), the voltages are free. The sheet has no carriers
+and does not screen, so the run is the Laplace problem of the dielectric stack with its electrodes (a "cold"
+capacitor).</li>
+</ul>
+<p>An empty sheet is internally a two-band sheet with a 10 eV gap centred on \(\Phi_0\), because the statistics work
+with \(\ln F\) and cannot represent an exactly empty band. For \(|\psi - \varphi| \le 3\) V its density stays below
+\(10^{-21}\) cm\(^{-2}\) (A-2201). Drift-diffusion is undefined on an empty sheet, since its quasi-Fermi potentials
+are undetermined, so <code>statistics: none</code> is rejected with <code>mode: dd</code>.</p>
 
 <h2>Consistency checks and derived quantities</h2>
 <ul>

@@ -3,10 +3,16 @@
     graphen-dd validate deck.yaml                 # schema + consistency checks, derived quantities, variants
     graphen-dd schema [deck_schema.json]           # JSON schema of the deck
     graphen-dd mesh deck.yaml [--workdir W]        # geometry + mesh stages (cached)
-    graphen-dd run deck.yaml [--workdir W] [--force] [--stop-after N]
+    graphen-dd run deck.yaml [--workdir W] [--force] [--stop-after N] [--export]
     graphen-dd inspect-matrix results.h5 --entry NAME [--combo 0] --bias K
     graphen-dd metrics results.h5 [--config cfg.yaml] [--out DIR]     # metrics.json (no re-simulation)
-    graphen-dd export results.h5 --entry NAME [--combo 0] --bias K [--out DIR]   # VTU / XDMF fields
+    graphen-dd export deck.yaml|results.h5 [--workdir W] [--entry NAME] [--combo C] [--bias K] [--out DIR]
+
+Field export for ParaView: ``run`` exports every bias point when the deck has ``outputs: {vtk: true}`` or with
+``--export``, into ``<workdir>/fields/`` (variants: ``<workdir>/fields/<variant>/``): one VTU pair (bulk, sheet) per
+point and one ``.pvd`` collection per bias series (time axis = swept voltage).  ``export`` does the same for a finished
+run, addressed by its deck (the run directory is found from the deck) or by its results.h5; with ``--bias`` it writes
+that single point as VTU + XDMF with a pvpython view script.
 
 ``python -m graphen_dd_workflow.cli`` is equivalent.  Variants of a deck are distributed over MPI ranks when started
 under mpiexec (each variant is an independent cached run).  Exit codes: 0 ok, 1 invalid deck / failed run, 2 usage.
@@ -86,6 +92,10 @@ def cmd_run(a) -> int:
         name, d = item
         try:
             o = r.run(d, stop_after=a.stop_after, force=a.force)
+            if a.export or d.outputs.get("vtk", False):
+                out = _fields_dir(Path(a.workdir) / "fields", name, len(variants))
+                ex = _export(o.results, out)
+                _echo(f"[{name}] fields: {len(ex['points'])} bias point(s) -> {out}")
             return (name, "ok", str(o.run_dir), o.new_points, o.reused_points, [s.hit for s in o.stages])
         except Interrupted as e:
             return (name, "interrupted", str(e), 0, 0, [])
@@ -146,15 +156,53 @@ def cmd_metrics(a) -> int:
     return 0
 
 
-def cmd_export(a) -> int:
-    from .post.export import export_point
-    from .post.solution import RunView
+def _fields_dir(base: Path, variant: str, n_variants: int) -> Path:
+    """Export directory of one variant: the base directory itself, or a subdirectory per variant."""
+    return base / variant if n_variants > 1 else base
 
-    v = RunView(a.results)
-    u, _ = v.state(a.entry, a.combo, a.bias)
-    files = export_point(v, u, a.out or Path(a.results).parent / "fields", f"{a.entry}_{a.combo:02d}_p{a.bias:04d}")
-    for k, f in files.items():
-        _echo(f"{k}: {f}")
+
+def _export(results, out, entry=None, combo=None, bias=None) -> dict:
+    from .post.export import export_run
+
+    return export_run(results, out, entry=entry, combo=combo, bias=bias)
+
+
+def cmd_export(a) -> int:
+    target = Path(a.target)
+    if target.suffix.lower() in (".yaml", ".yml"):
+        from .deck import expand_variants, load_yaml
+        from .runner import Runner
+
+        variants = expand_variants(load_yaml(target))
+        r = Runner(a.workdir)
+        jobs = []
+        for name, d in variants:
+            res = r.results_path(d)
+            if not res.exists():
+                _echo(f"[{name}] no results for this deck in {a.workdir} (expected {res}); run it first")
+                return 1
+            base = Path(a.out) if a.out else Path(a.workdir) / "fields"
+            jobs.append((name, res, _fields_dir(base, name, len(variants))))
+    else:
+        jobs = [("results", target, Path(a.out) if a.out else target.parent / "fields")]
+    for name, res, out in jobs:
+        if a.bias is not None:
+            from .post.export import export_point
+            from .post.solution import RunView
+
+            if a.entry is None:
+                _echo("--bias needs --entry")
+                return 2
+            v = RunView(res)
+            u, _ = v.state(a.entry, a.combo or 0, a.bias)
+            files = export_point(v, u, out, f"{a.entry}_{a.combo or 0:02d}_p{a.bias:04d}")
+            for k, f in files.items():
+                _echo(f"{k}: {f}")
+            continue
+        ex = _export(res, out, entry=a.entry, combo=a.combo)
+        for sr in ex["series"]:
+            _echo(f"[{name}] {sr['name']}: {sr['bulk']} , {sr['gamma']}")
+        _echo(f"[{name}] {len(ex['points'])} bias point(s) exported to {out}")
     return 0
 
 
@@ -175,6 +223,7 @@ def main(argv=None) -> int:
         if name == "run":
             p.add_argument("--force", action="store_true")
             p.add_argument("--stop-after", type=int, default=None)
+            p.add_argument("--export", action="store_true", help="export fields for ParaView (as outputs.vtk: true)")
         p.set_defaults(fn=fn)
     p = sub.add_parser("inspect-matrix")
     p.add_argument("results")
@@ -189,10 +238,11 @@ def main(argv=None) -> int:
     p.add_argument("--out", default=None)
     p.set_defaults(fn=cmd_metrics)
     p = sub.add_parser("export")
-    p.add_argument("results")
-    p.add_argument("--entry", required=True)
-    p.add_argument("--combo", type=int, default=0)
-    p.add_argument("--bias", type=int, required=True)
+    p.add_argument("target", help="deck (.yaml) of a finished run or its results.h5")
+    p.add_argument("--workdir", default="work", help="work directory of the run (deck target)")
+    p.add_argument("--entry", default=None)
+    p.add_argument("--combo", type=int, default=None)
+    p.add_argument("--bias", type=int, default=None)
     p.add_argument("--out", default=None)
     p.set_defaults(fn=cmd_export)
     a = ap.parse_args(argv)

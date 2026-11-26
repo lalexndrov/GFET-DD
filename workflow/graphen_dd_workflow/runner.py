@@ -106,6 +106,25 @@ def run_key(deck: Deck, mkey: str, codes: dict) -> str:
                              "workflow_code": codes["workflow_run"]})
 
 
+def solve_poisson(asm, target: dict[str, float], policy: NewtonPolicy, empty_sheet: bool) -> tuple[np.ndarray, int]:
+    """Electrostatics mode (solver.mode: poisson): Poisson in psi at the terminal voltages ``target`` [V] with the
+    sheet in equilibrium, phi_n = phi_p = V_S (= V_D, checked by the deck).  Returns the coupled state
+    [psi | phi_n | phi_p] and the Newton iterations.  Each point starts from one linear solve (metallic sheet at
+    phi for a sheet with carriers, plain Laplace for an empty one), so no voltage continuation is needed."""
+    from graphen_dd.core.assembler import EquilibriumPoisson
+    from graphen_dd.nonlinear.newton import newton_solve
+
+    UT = asm.scaling.U_T
+    asm.V.update({t: float(target.get(t, 0.0)) / UT for t in asm.V})
+    # ASSUMPTION: A-2202 the whole sheet at the source potential (equilibrium; V_D = V_S checked by the deck)
+    phi = asm.V.get("S", 0.0)
+    eq = EquilibriumPoisson(asm, phi)
+    r = newton_solve(eq, eq.initial_guess(metallic_sheet=not empty_sheet), policy)
+    if not r.converged:
+        raise RuntimeError(f"Poisson (electrostatics mode) did not converge at {target}: {r.reason}")
+    return eq.full_state(r.u), r.iterations
+
+
 class Runner:
     def __init__(self, workdir: str | Path, echo=None):
         self.workdir = Path(workdir)
@@ -153,6 +172,17 @@ class Runner:
         return gs, ms
 
     # --- run ----------------------------------------------------------------------------------------------------------
+    def run_dir(self, deck: Deck, rkey: str | None = None) -> Path:
+        """Run directory of a deck (keys computed from the deck and the current code; nothing is built)."""
+        if rkey is None:
+            gk = geometry_key(deck, self.codes)
+            rkey = run_key(deck, mesh_key(deck, gk, self.codes), self.codes)
+        return self.workdir / "runs" / f"{deck.device}-{rkey[:12]}"
+
+    def results_path(self, deck: Deck) -> Path:
+        """results.h5 of a deck in this work directory (it exists only after ``run``)."""
+        return self.run_dir(deck) / "results.h5"
+
     def run(self, deck: Deck, stop_after: int | None = None, force: bool = False) -> RunResult:
         import h5py
 
@@ -162,7 +192,7 @@ class Runner:
         t_start = time.perf_counter()
         gs, ms = self.mesh_stage(deck)
         rk = run_key(deck, ms.key, self.codes)
-        rdir = self.workdir / "runs" / f"{deck.device}-{rk[:12]}"
+        rdir = self.run_dir(deck, rk)
         rdir.mkdir(parents=True, exist_ok=True)
         h5p = rdir / "results.h5"
         if force and h5p.exists():
@@ -189,7 +219,8 @@ class Runner:
         solver = make_solver("pardiso" if backend == "auto" else backend,
                              **({"dofmap": a.dofmap} if backend == "fieldsplit" else {}))
         W_m = deck.template.W * 1e-9
-        prov = P.collect({"keys": {"geometry": gs.key, "mesh": ms.key, "results": rk}})
+        poisson = deck.solver.mode == "poisson"
+        prov =P.collect({"keys": {"geometry": gs.key, "mesh": ms.key, "results": rk}})
         (rdir / "deck.yaml").write_text(yaml.safe_dump(deck.model_dump(mode="json", by_alias=True), sort_keys=False),
                                         encoding="utf-8")
         (rdir / "provenance.json").write_text(json.dumps(prov, indent=1), encoding="utf-8")
@@ -202,6 +233,7 @@ class Runner:
             f.attrs["W_m"] = W_m
             f.attrs["dim"] = deck.dimension
             f.attrs["n_dof"] = a.dofmap.n
+            f.attrs["mode"] = deck.solver.mode
             for e in deck.bias_plan:
                 for ci, (fixed, swept, values) in enumerate(e.plan()):
                     gname = f"{e.name}/{ci:02d}"
@@ -217,15 +249,18 @@ class Runner:
                             a.V.update(json.loads(g[pn].attrs["V_scaled"]))
                             out.reused_points += 1
                             continue
-                        if u is None:                        # equilibrium start at all-zero terminals
-                            a.V.update({t: 0.0 for t in a.V})
-                            u = equilibrium_start(st)
                         target = {t: float(x) for t, x in fixed.items() if t in a.V}
                         if swept and swept in a.V:
                             target[swept] = float(v)
-                        r = ramp(a, u, target, policy=cpol, newton_policy=npol, solver=solver)
-                        u = r.u
-                        out.newton_iterations += r.newton_iterations
+                        if poisson:
+                            u, n_it = solve_poisson(a, target, npol, deck.sheet_is_empty())
+                        else:
+                            if u is None:                    # equilibrium start at all-zero terminals
+                                a.V.update({t: 0.0 for t in a.V})
+                                u = equilibrium_start(st)
+                            r = ramp(a, u, target, policy=cpol, newton_policy=npol, solver=solver)
+                            u, n_it = r.u, r.newton_iterations
+                        out.newton_iterations += n_it
                         q = terminal_quantities(a, u, W_m)
                         if pn in g:
                             del g[pn]
@@ -236,7 +271,7 @@ class Runner:
                         pg.attrs["currents"] = json.dumps(q["current"])
                         pg.attrs["charges"] = json.dumps(q["charge"])
                         pg.attrs["conservation"] = q["conservation"]
-                        pg.attrs["newton_iterations"] = r.newton_iterations
+                        pg.attrs["newton_iterations"] = n_it
                         pg.attrs["done"] = True
                         f.flush()
                         out.new_points += 1

@@ -43,7 +43,9 @@ and no hot-carrier temperature.
   - YAML device decks with strict validation.
   - Cached, restartable runner and a command line.
   - Device metrics (I_on/I_off, SS, g_m with de-embedding, C_gg, R_acc, R_C, C_q).
-  - VTU/XDMF export for ParaView.
+  - VTU/XDMF export for ParaView: single points or whole bias series as `.pvd` collections; `outputs: {vtk: true}`
+    in a deck exports automatically after the run.
+  - Electrostatics-only mode (`solver.mode: poisson`), including an empty sheet (`statistics: none`).
 
 ## Repository layout
 
@@ -80,7 +82,7 @@ On Linux use `.venv/bin/python`.
 graphen-dd validate workflow/decks/demo_gfet.yaml                      # schema check and derived quantities
 graphen-dd run workflow/decks/demo_gfet.yaml --workdir work            # geometry -> mesh -> bias sweep (cached)
 graphen-dd metrics work/runs/<run>/results.h5                          # metrics.json without re-simulation
-graphen-dd export work/runs/<run>/results.h5 --entry transfer_lin --bias 4   # VTU / XDMF for ParaView
+graphen-dd export workflow/decks/demo_gfet.yaml --workdir work        # VTU + .pvd series for ParaView (work/fields/)
 ```
 
 Template decks of the three benchmark devices are in `workflow/decks/`:

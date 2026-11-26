@@ -376,6 +376,23 @@ for planar and curved sheets, and their relative difference.</fig>
 </div>
 </div>
 
+<h2>After the benchmarks - extensions</h2>
+<h3>Electrostatics mode, empty sheet, export from the run</h3>
+<p>Added for runnable demonstration examples, so that an engineer needs only a deck and one command.</p>
+<ul>
+<li><code>solver.mode: poisson</code>: Poisson only, with the sheet in equilibrium (A-2202).</li>
+<li><code>statistics: none</code>: an empty sheet without carriers (A-2201).</li>
+<li><code>outputs: {vtk: true}</code> / <code>graphen-dd run --export</code>: series export with <code>.pvd</code> collections.</li>
+<li><code>graphen-dd export deck.yaml</code>: finds the run directory from the deck.</li>
+</ul>
+<p>Checks:</p>
+<ul>
+<li>The electrostatics mode reproduces the drift-diffusion state at \(V_D = V_S\) to \(10^{-6}\,U_T\).</li>
+<li>The empty-sheet capacitor obeys the maximum principle and the electrode charges balance.</li>
+<li><code>EquilibriumPoisson</code> now supplies its round-off floor (A-0303). Without it, Newton could not stop when the
+solution is \(\psi \approx 0\), because the residual stays at its round-off level of about \(10^{-14}\).</li>
+</ul>
+
 <h2>Summary</h2>
 <table>
 <tr><th>Phase</th><th>Steps</th><th>Criteria</th><th>Outcome</th></tr>

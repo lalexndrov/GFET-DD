@@ -138,7 +138,8 @@ class RecombinationIn(Strict):
 
 
 class EnvironmentIn(Strict):
-    statistics: Literal["S1", "S1b", "S1p", "S2", "S3"] = "S1p"
+    # 'none': empty sheet without carriers (no screening, electrostatics only; needs solver.mode: poisson)
+    statistics: Literal["S1", "S1b", "S1p", "S2", "S3", "none"] = "S1p"
     sigma_p: Energy | None = None
     n0: Density | None = None
     E_g: Energy | None = None
@@ -340,6 +341,10 @@ class LinearIn(Strict):
 
 
 class SolverIn(Strict):
+    # 'dd': coupled drift-diffusion (Poisson + continuity on the sheet);
+    # 'poisson': electrostatics only - Poisson in psi with the sheet in equilibrium (phi_n = phi_p = V_S = V_D);
+    # exact without current, i.e. for an empty sheet (statistics: none) or V_S = V_D at every bias point
+    mode: Literal["dd", "poisson"] = "dd"
     nonlinear: NonlinearIn = NonlinearIn()
     linear: LinearIn = LinearIn()
 
@@ -363,6 +368,7 @@ class Deck(Strict):
     mesh: MeshIn = MeshIn()
     solver: SolverIn = SolverIn()
     diagnostics: dict[str, Any] = {}
+    # vtk: true -> after the run every stored bias point is exported for ParaView (graphen-dd run: <workdir>/fields/)
     outputs: dict[str, Any] = {}
     variants: dict[str, list[Any]] = {}      # dotted deck path -> values (cartesian product, expand_variants)
 
@@ -394,6 +400,9 @@ class Deck(Strict):
         cm = self.curvature_mode
         if not isinstance(cm, str) and cm.env is not None and cm.env not in self.sheet.environments:
             raise ValueError(f"curvature_mode.env '{cm.env}' is not an environment")
+        if not isinstance(self.outputs.get("vtk", False), bool):
+            raise ValueError("outputs.vtk must be true or false")
+        self._check_mode()
         if self.strain.f_adh < 0 or self.strain.eps_max < 0:
             raise ValueError("strain: f_adh and eps_max must be >= 0")
         if self.template.t_sub is not None:
@@ -416,6 +425,35 @@ class Deck(Strict):
                                 "derived": l.derived, "eps_eot": l.eps_eot} for l in st],
                 "EOT_nm": rep["EOT_obtained"], "t_sub_nm": sum(l.thickness for l in sub), "features_nm": tpl.features,
                 "gate_work_function_eV": self.gate_work_function_eV(), "bias_points": self.n_bias_points()}
+
+    def sheet_is_empty(self) -> bool:
+        """True when every sheet environment is 'none' (no carriers anywhere on the sheet)."""
+        return all(e.statistics == "none" for e in self.sheet.environments.values())
+
+    def bias_points(self):
+        """Every bias point of the plan as (entry, combination index, point index, {terminal: V})."""
+        for e in self.bias_plan:
+            for ci, (fixed, swept, values) in enumerate(e.plan()):
+                for k, v in enumerate(values if swept else [None]):
+                    V = dict(fixed)
+                    if swept:
+                        V[swept] = float(v)
+                    yield e.name, ci, k, V
+
+    def _check_mode(self) -> None:
+        empty = [n for n, e in self.sheet.environments.items() if e.statistics == "none"]
+        if self.solver.mode == "dd":
+            if empty:
+                raise ValueError(f"environments {empty} have statistics 'none' (no carriers): drift-diffusion is "
+                                 "undefined on an empty sheet, use solver.mode: poisson")
+            return
+        if self.sheet_is_empty():
+            return
+        for entry, ci, k, V in self.bias_points():
+            if abs(V.get("S", 0.0) - V.get("D", 0.0)) > 1e-12:
+                raise ValueError(f"solver.mode poisson keeps the sheet in equilibrium and needs V_S = V_D (bias "
+                                 f"entry '{entry}', point {k}: V_S = {V.get('S', 0.0)}, V_D = {V.get('D', 0.0)}); "
+                                 "use mode dd or an empty sheet (statistics: none)")
 
     def n_bias_points(self) -> int:
         return sum(max(1, len(sv)) for e in self.bias_plan for _, _, sv in e.plan())

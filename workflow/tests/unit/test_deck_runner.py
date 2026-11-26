@@ -102,3 +102,75 @@ def test_cli_validate():
     c = subprocess.run([sys.executable, "-m", "graphen_dd_workflow.cli", "validate", str(DECKS / "D3_template.yaml")],
                        capture_output=True, text=True)
     assert c.returncode == 0 and "9.9231 nm (derived from EOT)" in c.stdout
+
+
+def _empty_sheet(raw):
+    raw["sheet"]["environments"] = {"empty": {"statistics": "none"}}
+    for s in raw["sheet"]["segments"]:
+        s["env"] = "empty"
+    raw["solver"] = {"mode": "poisson"}
+    return raw
+
+
+def test_poisson_mode_rules():
+    """statistics 'none' needs the electrostatics mode; that mode with carriers needs V_S = V_D at every point."""
+    raw = _mini()
+    raw["sheet"]["environments"]["channel"]["statistics"] = "none"
+    with pytest.raises(ValidationError, match="use solver.mode: poisson"):
+        Deck.model_validate(raw)
+    raw = _mini()
+    raw["solver"] = {"mode": "poisson"}
+    with pytest.raises(ValidationError, match="needs V_S = V_D"):
+        Deck.model_validate(raw)
+    raw["bias_plan"] = [{"name": "eq", "V_D": 0.2, "V_S": 0.2, "V_G": {"sweep": [0.0, 1.0, 0.5]}}]
+    assert Deck.model_validate(raw).solver.mode == "poisson"
+    raw = _empty_sheet(_mini())
+    assert Deck.model_validate(raw).sheet_is_empty()          # any V_S, V_D with an empty sheet
+    raw["outputs"] = {"vtk": "yes"}
+    with pytest.raises(ValidationError, match="outputs.vtk"):
+        Deck.model_validate(raw)
+
+
+def test_poisson_mode_matches_dd_equilibrium(tmp_path):
+    """At V_S = V_D the drift-diffusion solution is the equilibrium one: the electrostatics mode reproduces psi."""
+    import h5py
+
+    raw = _mini()
+    raw["bias_plan"] = [{"name": "eq", "V_D": 0.0, "V_G": {"sweep": [-0.5, 1.0, 0.75]}}]
+    r = Runner(tmp_path)
+    o_dd = r.run(Deck.model_validate(raw))
+    raw["solver"] = {"mode": "poisson"}
+    o_eq = r.run(Deck.model_validate(raw))
+    assert [s.hit for s in o_eq.stages] == [True, True, False]
+    with h5py.File(o_dd.results) as a, h5py.File(o_eq.results) as b:
+        assert b.attrs["mode"] == "poisson"
+        for k in range(3):
+            ua, ub = a[f"eq/00/p{k:04d}/u"][...], b[f"eq/00/p{k:04d}/u"][...]
+            assert np.max(np.abs(ua - ub)) < 1e-6                            # U_T units (all of psi, phi_n, phi_p)
+
+
+def test_empty_sheet_capacitor(tmp_path):
+    """Empty sheet + electrostatics mode: Laplace problem; maximum principle, no sheet carriers, charge balance."""
+    import h5py
+    import json
+
+    raw = _empty_sheet(_mini())
+    raw["contacts"]["S"] = raw["contacts"]["D"] = {"model": "ideal", "geometry": "line"}
+    raw["contacts"]["G"] = {"metal": {"work_function": "Phi0"}}
+    raw["bias_plan"] = [{"name": "cold", "V_G": 1.0, "V_D": 0.3}]
+    o = Runner(tmp_path).run(Deck.model_validate(raw))
+    with h5py.File(o.results) as f:
+        g = f["cold/00/p0000"]
+        u = g["u"][...]
+        q = json.loads(g.attrs["charges"])
+        assert g.attrs["newton_iterations"] <= 2
+        n = f.attrs["n_dof"]
+    from graphen_dd_workflow.post.solution import RunView
+
+    v = RunView(o.results)
+    U = v.sc.U_T
+    psi = u[v.st.asm.dofmap.slice("psi")] * U
+    assert psi.min() >= -1e-9 and psi.max() <= 1.0 + 1e-9 and u.size == n
+    pr = v.gamma_profile(u)
+    assert pr["n_cm2"].max() < 1e-21 and pr["p_cm2"].max() < 1e-21 and np.all(np.isfinite(pr["phi_F"]))
+    assert abs(sum(q.values())) < 1e-9 * abs(q["G"]) and q["G"] > 0

@@ -100,9 +100,9 @@ time, stage keys - in <code>results.h5</code>, <code>provenance.json</code> and 
 <tr><td><code>graphen-dd validate deck.yaml</code></td><td>schema and consistency checks, derived quantities, number of variants</td></tr>
 <tr><td><code>graphen-dd schema [file]</code></td><td>JSON schema of the deck</td></tr>
 <tr><td><code>graphen-dd mesh deck.yaml --workdir W</code></td><td>geometry and mesh stages</td></tr>
-<tr><td><code>graphen-dd run deck.yaml --workdir W [--force] [--stop-after N]</code></td><td>full pipeline; variants over MPI ranks</td></tr>
+<tr><td><code>graphen-dd run deck.yaml --workdir W [--force] [--stop-after N] [--export]</code></td><td>full pipeline; variants over MPI ranks; with <code>outputs: {vtk: true}</code> in the deck or <code>--export</code>, the fields of every bias point go to <code>W/fields/</code></td></tr>
 <tr><td><code>graphen-dd inspect-matrix results.h5 --entry E --bias K</code></td><td>MatrixReport of a stored bias point</td></tr>
 <tr><td><code>graphen-dd metrics results.h5 [--config cfg.yaml]</code></td><td>metrics.json without re-simulation</td></tr>
-<tr><td><code>graphen-dd export results.h5 --entry E --bias K</code></td><td>VTU / XDMF fields and a pvpython view script</td></tr>
+<tr><td><code>graphen-dd export deck.yaml|results.h5 [--workdir W] [--entry E] [--combo C] [--bias K] [--out DIR]</code></td><td>field export of a finished run, found from its deck or given by its results.h5: every point as VTU with <code>.pvd</code> series, or one point (<code>--bias</code>) as VTU / XDMF with a pvpython view script</td></tr>
 </table>
 <p>Exit codes: 0 ok, 1 invalid deck or failed / unsupported run, 2 usage.</p>

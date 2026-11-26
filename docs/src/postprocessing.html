@@ -50,13 +50,26 @@ the access region gives \(R_\text{acc}\).</fig>
 <tr><td><code>*_gamma.vtu</code>, <code>*_gamma.xdmf</code></td><td>sheet polyline; point data s, psi, phi_n, phi_p, phi_F, n_cm2, p_cm2,
 EF_minus_Eref_eV, C_q; cell data J_n, J_p, J, sigma_S</td></tr>
 <tr><td><code>*_views.py</code></td><td>pvpython script: psi map, sheet coloured by density, screenshot</td></tr>
+<tr><td><code>&lt;entry&gt;_&lt;combo&gt;_bulk.pvd</code>, <code>_gamma.pvd</code></td><td>ParaView collection of a bias series
+(series export); the time axis is the swept voltage (or the point index), so a sweep plays as an animation</td></tr>
 </table>
+<p>Two ways to export:</p>
+<ul>
+<li><b>Series export.</b> Every stored point of a run is written as <code>&lt;entry&gt;_&lt;combo&gt;_pNNNN_{bulk,gamma}.vtu</code>,
+plus the two <code>.pvd</code> files and a views script per series. This happens automatically after
+<code>graphen-dd run</code> when the deck has <code>outputs: {vtk: true}</code> (or with <code>--export</code>), into
+<code>&lt;workdir&gt;/fields/</code>; deck variants go into one subfolder each. <code>graphen-dd export deck.yaml</code>
+does the same for a finished run and finds its run directory from the deck.</li>
+<li><b>Single point.</b> <code>graphen-dd export ... --entry E --bias K</code> writes VTU and XDMF of that point with the
+views script.</li>
+</ul>
 
 <fig src="reports/step17_metrics/paraview_views.png">Exported fields rendered from the VTU files (step 17): potential in
 the bulk, \(|E|\) at the drain-side gate edge, and electron / hole densities along the sheet.</fig>
 
 <h2>4. Usage</h2>
 <pre>graphen-dd metrics work/runs/&lt;run&gt;/results.h5 --config my_metrics.yaml
+graphen-dd export  my_deck.yaml --workdir work                     # all points: work/fields/*.vtu + *.pvd
 graphen-dd export  work/runs/&lt;run&gt;/results.h5 --entry transfer_lin --bias 20 --out fields/</pre>
 <pre>from graphen_dd_workflow.post.solution import RunView
 v = RunView("results.h5")

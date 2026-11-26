@@ -53,10 +53,24 @@ def sheet_material(env):
             # ASSUMPTION: A-2004 n0 below the thermal density 2 n_i (graphene on hBN, sigma_p = 25 meV is a T = 0
             # estimate): the thermal carriers dominate the puddle floor -> clean Dirac cone S1 (as in step 9)
             return graphene("S1")
+    if env.statistics == "none":
+        return empty_sheet_material()
     if env.statistics == "S2":
         return seg(chi_eV=env.chi if env.chi is not None else 4.3, E_g_eV=env.E_g if env.E_g is not None else 0.6,
                    m_eff=env.m_eff if env.m_eff is not None else 0.25)
     raise NotSupported(f"statistics '{env.statistics}' (S3 tabulated DOS) is wired in step 20")
+
+
+EMPTY_SHEET_GAP_EV = 10.0
+
+
+def empty_sheet_material():
+    """Sheet without carriers (statistics 'none').  The statistics work with ln F, so an exactly empty band is not
+    representable; the empty sheet is a parabolic two-band sheet with a 10 eV gap centred on Phi0.
+    # ASSUMPTION: A-2201 for |psi - phi| <= 3 V the band edges stay >= 2 eV from the Fermi level: n, p < 1e-21 cm^-2
+    # (no screening).  Used only in electrostatics mode (solver.mode: poisson), where the undefined quasi-Fermi
+    # potentials of an empty sheet are not solved for."""
+    return seg(chi_eV=PHI0_EV - 0.5 * EMPTY_SHEET_GAP_EV, E_g_eV=EMPTY_SHEET_GAP_EV, m_eff=0.25)
 
 
 def _check_supported(deck) -> None:

@@ -263,6 +263,12 @@ class EquilibriumPoisson:
         self.data = P.new_data()
         self.J = P.to_csr(self.data)
         self.last = {}
+        self._absK = abs(asm.K).tocsr()
+        self._floor = 0.0
+
+    def residual_floor(self) -> float:
+        """Round-off level of ||F|| at the last evaluation (Newton convergence floor)."""
+        return self._floor
 
     def dirichlet_values(self) -> np.ndarray:
         a = self.asm
@@ -303,6 +309,10 @@ class EquilibriumPoisson:
         st = a.sheet.state(psi[g.verts], self.phin, self.phip)
         F, sigma, dsig = a._poisson_part(psi, st, self.phin, self.phip)
         self.last = {"state": st, "sigma": sigma, "reaction": F.copy()}
+        # round-off level of ||F|| (A-0303): 64 eps || sum of |row contributions| ||, stiffness and sheet carriers
+        mag = self._absK @ np.abs(psi)
+        mag[g.verts] += a.scaling.lam * g.area * (np.abs(st.n) + np.abs(st.p))
+        self._floor = 64.0 * np.finfo(float).eps * float(np.linalg.norm(mag))
         F[self.dir_dofs] = psi[self.dir_dofs] - self.dirichlet_values()
         if not want_jac:
             return F, None

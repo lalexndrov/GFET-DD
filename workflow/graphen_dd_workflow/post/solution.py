@@ -101,7 +101,9 @@ class RunView:
         np.add.at(sv_n, l, 0.5 * sig_n)
         np.add.at(sv_p, k, 0.5 * sig_p)
         np.add.at(sv_p, l, 0.5 * sig_p)
-        phiF = (sv_n * pn + sv_p * pp) / (sv_n + sv_p) * sc.U_T
+        sv = sv_n + sv_p
+        with np.errstate(invalid="ignore", divide="ignore"):
+            phiF = np.where(sv > 0, (sv_n * pn + sv_p * pp) / sv, 0.5 * (pn + pp)) * sc.U_T     # empty sheet: mean
         return {"s": g.s.copy(), "x": g.X[:, 0].copy(), "z": g.X[:, 1].copy(), "psi": psi * sc.U_T,
                 "phi_n": pn * sc.U_T, "phi_p": pp * sc.U_T, "phi_F": phiF, "n_cm2": n_m2 * 1e-4, "p_cm2": p_m2 * 1e-4,
                 "EF_minus_Eref_eV": st.eta_n * sc.U_T, "C_q": Q_E * sc.N0 * (st.dn + st.dp) / sc.U_T,

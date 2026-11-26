@@ -66,3 +66,37 @@ def test_solution_metrics_and_export(mini_run, tmp_path):
     f = export_point(v, u, tmp_path, "t")
     g = meshio.read(str(f["gamma_vtu"]))
     assert np.array_equal(g.point_data["psi"], v.gamma_profile(u)["psi"])
+
+
+def test_run_export_series_and_cli(tmp_path):
+    """outputs.vtk: the run exports every bias point plus a .pvd series (time = swept voltage); export by deck."""
+    import subprocess
+    import sys
+    import xml.etree.ElementTree as ET
+
+    import meshio
+    import yaml
+
+    raw = load_yaml(WORKFLOW_ROOT / "decks" / "demo_gfet.yaml")
+    raw["sheet"]["environments"] = {"empty": {"statistics": "none"}}
+    for s in raw["sheet"]["segments"]:
+        s["env"] = "empty"
+    raw["contacts"]["G"] = {"metal": {"work_function": "Phi0"}}
+    raw.update(solver={"mode": "poisson"}, outputs={"vtk": True},
+               bias_plan=[{"name": "tr", "V_G": {"sweep": [0.0, 1.0, 0.5]}}])
+    deck = tmp_path / "deck.yaml"
+    deck.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    cli = [sys.executable, "-m", "graphen_dd_workflow.cli"]
+    c = subprocess.run(cli + ["export", str(deck), "--workdir", str(tmp_path / "w")], capture_output=True, text=True)
+    assert c.returncode == 1 and "run it first" in c.stdout
+    c = subprocess.run(cli + ["run", str(deck), "--workdir", str(tmp_path / "w")], capture_output=True, text=True)
+    assert c.returncode == 0, c.stdout + c.stderr
+    fd = tmp_path / "w" / "fields"
+    ds = ET.parse(fd / "tr_00_bulk.pvd").getroot().findall(".//DataSet")
+    assert [float(d.get("timestep")) for d in ds] == [0.0, 0.5, 1.0]
+    m = meshio.read(str(fd / ds[-1].get("file")))
+    assert m.point_data["psi_V"].max() == pytest.approx(1.0, abs=1e-9)
+    assert (fd / "tr_00_gamma.pvd").exists() and (fd / "tr_00_views.py").exists()
+    c = subprocess.run(cli + ["export", str(deck), "--workdir", str(tmp_path / "w"), "--out", str(tmp_path / "o"),
+                              "--entry", "tr", "--bias", "1"], capture_output=True, text=True)
+    assert c.returncode == 0 and (tmp_path / "o" / "tr_00_p0001_bulk.xdmf").exists()
