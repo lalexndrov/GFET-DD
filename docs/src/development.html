@@ -392,6 +392,12 @@ for planar and curved sheets, and their relative difference.</fig>
 <li><code>EquilibriumPoisson</code> now supplies its round-off floor (A-0303). Without it, Newton could not stop when the
 solution is \(\psi \approx 0\), because the residual stays at its round-off level of about \(10^{-14}\).</li>
 </ul>
+<h3>Meric saturation velocity (DEV-011)</h3>
+<p>A second \(v_\text{sat}(n)\) model, <code>vsat: meric</code>: \(v_F(\hbar\Omega/E_F - b)\) with one phonon energy (54 meV
+by default), the form of Meric 2008 (see <a href="mobility.html">mobility</a>, M5m; A-2203, A-2204). Reason: in the output
+curves of the Meric device, the calibrated Dorgan form gives 1.1e7 cm/s near \(n_0\) against 5.5e7 cm/s extracted in the
+paper, and the plateau of the \(V_G = 0\) curve lasts too long. The Dorgan form and all existing decks are unchanged.
+Checks: analytic \(dv_\text{sat}/dn\) against finite differences (\(10^{-10}\)); the existing regression suites pass.</p>
 
 <h2>Summary</h2>
 <table>

@@ -25,6 +25,9 @@ deviations reported.</td></tr>
 regeneration-based adaptivity.</td></tr>
 <tr><td>DEV-010</td><td>A mobility driving-force floor \(F_\text{min} = 10^{-3}U_T/h\) saturates the velocity on fine meshes</td><td>Mesh-independent
 \(F_\text{min}\) = 25.9 V/m.</td></tr>
+<tr><td>DEV-011</td><td>The calibrated Dorgan \(v_\text{sat}\) is far below Meric's extracted values at low density (1.1e7 against
+5.5e7 cm/s near \(n_0\))</td><td>Second model <code>vsat: meric</code>: \(v_\text{sat} = v_F(\hbar\Omega/E_F - b)\), \(\hbar\Omega\) = 54 meV
+(Meric Fig. 4b), capped at \(\alpha v_F\); the Dorgan form stays unchanged.</td></tr>
 </table>
 
 <h2>Key assumptions by topic</h2>
@@ -44,9 +47,9 @@ calibration; D2 calibrated values.</td></tr>
 <tr><td>Curvature, 3D</td><td>A-1101 ... A-1104, A-1301 ... A-1304</td><td>Mapped built-in meshes; exported normals; local C<sub>ox</sub>;
 prism split; contact-line weights; extrinsic flips.</td></tr>
 <tr><td>Solvers</td><td>A-1201 ... A-1204</td><td>Ruge-Stuben AMG; threading; condensation set; advisor rules.</td></tr>
-<tr><td>Workflow</td><td>A-1401 ... A-1404, A-1501 ... A-1503, A-1601 ... A-1604, A-1701 ... A-1703, A-2201, A-2202</td><td>Gate height, stack extents,
+<tr><td>Workflow</td><td>A-1401 ... A-1404, A-1501 ... A-1503, A-1601 ... A-1604, A-1701 ... A-1703, A-2201 ... A-2204</td><td>Gate height, stack extents,
 end faces, contact geometries; sheet size function, shell rows, adaptivity indicator; T = 300 K, gate work-function rules,
-physics mapping; metric resampling, \(\varphi_F\) weighting, de-embedding guard; empty sheet, electrostatics mode.</td></tr>
+physics mapping; metric resampling, \(\varphi_F\) weighting, de-embedding guard; empty sheet, electrostatics mode; Fermi energy and floor of the Meric \(v_\text{sat}\).</td></tr>
 <tr><td>Benchmarks</td><td>A-1901, A-1902, A-2001 ... A-2005</td><td>D1-CAL configuration; v<sub>sat</sub> prefactor for D1/D2; midgap gate rule
 for D3.</td></tr>
 </table>

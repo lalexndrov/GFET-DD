@@ -33,7 +33,8 @@ contact_S_start/end, gate_start/center/end, contact_D_start/end, box_left/right)
 <code>footprint_env</code>, <code>footprint_material</code></td></tr>
 <tr><td>environment</td><td><code>statistics: S1|S1b|S1p|S2|S3|none</code> (<code>none</code>: empty sheet without carriers, needs <code>solver.mode: poisson</code>), <code>sigma_p, n0, E_g, m_eff, chi</code>;
 <code>mobility {model: constant|split_2d3d, mu_n, mu_p, ballistic, rho_LA}</code>;
-<code>vsat {model: none|dorgan|constant, rule: weighted|lowest, alpha, beta, prefactor, v_sat}</code>;
+<code>vsat {model: none|dorgan|meric|constant, rule: weighted|lowest, alpha, beta, prefactor, v_sat, hbar_omega, offset}</code>
+(<code>hbar_omega</code>, <code>offset</code>: Meric form, graphene only);
 <code>recombination {model: none|R1|R2|R3, tau_r, tau_n, tau_p, B}</code></td></tr>
 <tr><td><code>charge_sheets</code></td><td><code>{name, kind: fixed|acceptor_gaussian|amphoteric_table, offset, ranges, sigma,
 calibrate_to_p, N, E, width, occupancy, n_tr, shape}</code></td></tr>

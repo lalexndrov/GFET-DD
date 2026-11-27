@@ -120,13 +120,15 @@ class MobilityIn(Strict):
 
 
 class VsatIn(Strict):
-    model: Literal["none", "dorgan", "constant"] = "none"
+    model: Literal["none", "dorgan", "meric", "constant"] = "none"
     modes: Any = None
     rule: Literal["weighted", "lowest"] = "weighted"
     alpha: float = 0.55
     beta: float = 1.0
     prefactor: float = 1.0                   # calibration factor on the Dorgan form (DEV-005: 0.263 from D1-CAL)
     v_sat: float | None = None               # cm/s for model 'constant'
+    hbar_omega: Energy | None = None         # phonon energy of model 'meric' (default: database, 54 meV)
+    offset: float = 0.0                      # model 'meric': v_sat = v_F (hbar_omega / E_F - offset)
 
 
 class RecombinationIn(Strict):

@@ -17,6 +17,7 @@ geometric probe, so the same graphene is slower under HfO<sub>2</sub> than under
 <tr><td>M3</td><td>ballistic correction</td><td>Landauer bound for short segments</td><td><code>mobility.ballistic: true</code></td><td><code>split_mobility.py: ballistic_factor</code></td></tr>
 <tr><td>M4</td><td>Caughey-Thomas law</td><td>\(\mu(F)\) bending over to \(v_\text{sat}\)</td><td><code>vsat.beta</code> (1)</td><td><code>split_mobility.py: field_mobility</code></td></tr>
 <tr><td>M5</td><td>Dorgan \(v_\text{sat}(n)\)</td><td>density-dependent saturation velocity of graphene</td><td><code>vsat: {model: dorgan, rule: weighted | lowest, alpha, prefactor}</code></td><td><code>split_mobility.py: saturation_velocity, omega_eff</code></td></tr>
+<tr><td>M5m</td><td>Meric \(v_\text{sat}(n)\)</td><td>\(v_F\hbar\Omega/E_F\) with one phonon energy (Meric 2008), DEV-011</td><td><code>vsat: {model: meric, hbar_omega, offset, alpha, prefactor}</code></td><td><code>split_mobility.py: meric_vsat</code></td></tr>
 <tr><td>M6</td><td>constant \(v_\text{sat}\) / none</td><td>one saturation velocity (SEG: \(1.5\times10^7\) cm/s), or linear transport</td><td><code>vsat: {model: constant, v_sat}</code> / <code>{model: none}</code> <span class="tag">default</span></td><td>idem</td></tr>
 <tr><td>M7</td><td>edge mobility + environment probe</td><td>per-edge \(\mu(\bar n, F)\) from the local stack; \(v_\text{sat}\)-free strip at edge contacts</td><td>automatic; <code>contacts.*.vsat_free_length</code></td><td><code>mobility.py: SplitEdgeMobility</code>, <code>meshmodel/probe.py</code></td></tr>
 </table>
@@ -143,6 +144,17 @@ cut-off with weights \(w_i\propto g_ie^{-2k_Fd_i}\):</p>
 <p>For the D1 stack the rule only rescales \(v_\text{sat}(n)\) and is not identifiable from Meric's data; after calibration
 both rules give \(v_\text{sat}(10^{13})\) = \(3.2\times10^6\) cm/s (DEV-005). Alternatives: a constant \(v_\text{sat}\) (SEG:
 \(1.5\times10^7\) cm/s) or <code>vsat: none</code> (\(v_\text{sat}\to\infty\), linear).</p>
+<p><b>M5m: Meric form</b> (<code>vsat: meric</code>, DEV-011). Meric et al. (Nat. Nanotechnol. 3, 654 (2008), supplementary
+information) assume that a carrier emits a phonon as soon as it reaches the threshold, so the whole Fermi disc shifts
+rigidly by \(\delta k = \Omega/v_F\). The shifted disc carries \(J = ev_Fk_F\,\delta k/\pi\) with \(n = k_F^2/\pi\), hence</p>
+\[ v_\text{sat}(n) = \min\Big\{\alpha v_F,\ \max\Big\{c\,v_F\Big(\frac{\hbar\Omega}{E_F}-b\Big),\ 0.01\,c\,v_F\Big\}\Big\},
+   \qquad E_F = \hbar v_F\sqrt{\pi\tilde n}, \]
+<p>with one phonon energy \(\hbar\Omega\) = 54 meV (default, the paper's linear fit of \(v_\text{sat}\) against \(1/E_F\)), an
+optional offset \(b\) of that line (default 0) and the prefactor \(c\) (default 1). Compared with the Dorgan form it has
+no factor \(2/\pi\) (the Dorgan populations of forward and backward movers differ by \(\hbar\Omega\), a weaker shift), no
+low-density root and no Bose factor; the floored density \(\tilde n\) (A-2203) keeps it finite at the Dirac point, and the
+floor \(0.01\,c\,v_F\) keeps it positive for \(b > 0\) (A-2204). With the defaults it gives \(5.5\times10^7\) (cap, \(n \le n_0\)),
+\(4.4\times10^7\) (\(10^{12}\)), \(1.5\times10^7\) (\(10^{13}\)) and \(9.3\times10^6\) cm/s (\(2.5\times10^{13}\)).</p>
 <div class="figrow">
 <fig src="reports/step07_mobility/mu_vs_field.png">Field dependence in the D1 gate environment (step 7): (a)
 \(\mu(F)\) for several densities and \(\beta\); (b) the drift velocity saturates at \(v_\text{sat}(n)\).</fig>
@@ -194,4 +206,5 @@ over the adjacent edges, held constant during Newton (A-0802).</li>
   environments:
     channel:
       mobility: {model: constant, mu_n: 1200, mu_p: 1200, ballistic: false}   # or model: split_2d3d, rho_LA: 30 ohm
-      vsat: {model: dorgan, rule: weighted, alpha: 0.55, beta: 1, prefactor: 0.2634}  # none | dorgan | constant (v_sat in cm/s)</pre>
+      vsat: {model: dorgan, rule: weighted, alpha: 0.55, beta: 1, prefactor: 0.2634}  # none | dorgan | meric | constant (v_sat in cm/s)
+      # vsat: {model: meric, hbar_omega: 54 meV, offset: 0.0, alpha: 0.55, prefactor: 1.0}</pre>

@@ -126,7 +126,8 @@ sheet_transport:
     v_F: 1.0e6
     vsat_alpha: 0.55
     vsat_beta: 1
-    source: "rho_LA: Chen 2008 / Hwang & Das Sarma 2008 (30 ohm); 65 ohm reproduces the 24 000 cm^2/Vs ceiling; alpha from Meric 5.5e7 cm/s"
+    vsat_meric_hw_meV: 54.0
+    source: "rho_LA: Chen 2008 / Hwang & Das Sarma 2008 (30 ohm); 65 ohm reproduces the 24 000 cm^2/Vs ceiling; alpha from Meric 5.5e7 cm/s; vsat_meric_hw_meV: phonon energy of the Meric v_sat form, linear fit of v_sat vs 1/E_F in Meric 2008 Fig. 4b"
   QFSG:
     rho_LA_ohm: 30.0
     mu_int_cm2: 3.0e3

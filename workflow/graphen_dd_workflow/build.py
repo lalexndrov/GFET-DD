@@ -77,6 +77,8 @@ def _check_supported(deck) -> None:
     for name, env in deck.sheet.environments.items():
         if env.recombination.model == "R3":
             raise NotSupported(f"environment '{name}': R3 is wired in step 20")
+        if env.vsat.model == "meric" and env.statistics == "S2":
+            raise NotSupported(f"environment '{name}': the Meric v_sat form needs a Dirac band (not S2)")
         split = env.vsat.model != "none" or env.mobility.model != "constant"
         if split and (env.mobility.mu_n or 0.0) != (env.mobility.mu_p or 0.0):
             raise NotSupported(f"environment '{name}': the split model has one mobility for both carriers")
@@ -99,7 +101,8 @@ def uses_split(deck) -> bool:
 def sheet_transport(env, stats: str):
     """SheetTransport of the split model for one environment: constant mu -> mu_int with rho_LA off;
     split_2d3d -> database rho_LA / mu_int with impurity and remote-phonon terms from the probe; v_sat none ->
-    constant 1e30 m/s, dorgan -> environment SO modes x prefactor, constant -> v_sat."""
+    constant 1e30 m/s, dorgan -> environment SO modes x prefactor, meric -> v_F (hbar_omega / E_F - offset) x
+    prefactor (DEV-011), constant -> v_sat."""
     from graphen_dd.physics.split_mobility import SheetTransport
 
     name = "SEG" if stats == "S2" else "graphene"
@@ -119,6 +122,10 @@ def sheet_transport(env, stats: str):
         kw["vsat_const"] = 1e30
     elif env.vsat.model == "constant":
         kw["vsat_const"] = (env.vsat.v_sat or 1e7) * 1e-2
+    elif env.vsat.model == "meric":
+        kw.update(vsat_model="meric", vsat_offset=env.vsat.offset)
+        if env.vsat.hbar_omega is not None:
+            kw["vsat_hw"] = env.vsat.hbar_omega * Q_E
     return SheetTransport.from_database(name, **kw)
 
 

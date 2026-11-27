@@ -10,6 +10,9 @@ with sheet density n (array) in a fixed scattering environment:
           + h k_F / (4 e L)                          (ballistic, optional)
     mu   = mu0 / [1 + (mu0 F / v_sat)^beta]^(1/beta),     F = sqrt(F_drive^2 + F_min^2)
     v_sat = min{alpha v_F, (2/pi) Omega_eff / sqrt(pi n~) sqrt(1 - Omega_eff^2/(4 pi n~ v_F^2)) / (N_OP + 1)}
+                                                     (Dorgan form, default)
+    v_sat = min{alpha v_F, max{v_F (hbar Omega / E_F - b), v_min}},  E_F = hbar v_F sqrt(pi n~)
+                                                     (Meric form: rigidly shifted Fermi disc, one phonon energy)
 
 with n~ = sqrt(n^2 + n0^2) (disorder floor, also used in k_F so that all n-derivatives stay finite at n = 0;
 ASSUMPTION A-0703), k_F = sqrt(pi n~) for graphene and sqrt(2 pi n~) for a parabolic band (g_v = 1).  Omega_eff
@@ -103,7 +106,10 @@ class SheetTransport:
     alpha: float = 0.55                 # v_sat cap alpha v_F
     beta: float = 1.0
     vsat_const: float | None = None     # m/s, overrides the Dorgan form
-    vsat_prefactor: float = 1.0         # calibration factor on the Dorgan form (D1-CAL)
+    vsat_prefactor: float = 1.0         # calibration factor on the Dorgan form (D1-CAL) or the Meric form
+    vsat_model: str = "dorgan"          # 'dorgan' | 'meric' (DEV-011); ignored when vsat_const is set
+    vsat_hw: float = 54e-3 * Q_E        # J, phonon energy hbar Omega of the Meric form
+    vsat_offset: float = 0.0            # offset b of the Meric form, in units of v_F
     L_ballistic: float | None = None    # m, None = off
     omega_rule: str = "weighted"        # 'weighted' | 'min_energy'
     T: float = 300.0
@@ -124,6 +130,8 @@ class SheetTransport:
         else:
             kw.update(band="dirac", rho_LA=p["rho_LA_ohm"], v_F=p["v_F"], alpha=p["vsat_alpha"],
                       beta=float(p["vsat_beta"]), mu_int=p["mu_int_cm2"] * CM2 if "mu_int_cm2" in p else None)
+            if "vsat_meric_hw_meV" in p:
+                kw["vsat_hw"] = p["vsat_meric_hw_meV"] * 1e-3 * Q_E
         kw.update(overrides)
         return cls(**kw)
 
@@ -211,11 +219,45 @@ def omega_eff(n, sheet: SheetTransport, env: ScatteringEnvironment):
     return Om, -0.5 * q ** -1.5 * dq
 
 
+MERIC_VMIN_FRACTION = 0.01      # v_min / v_F of the Meric form with an offset b > 0
+
+
+def meric_vsat(n, sheet: SheetTransport):
+    """Meric form v_sat = c v_F (hbar Omega / E_F - b), capped at alpha v_F: (v_sat, dv_sat/dn, hbar Omega [J]).
+
+    Meric et al., Nat. Nanotechnol. 3, 654 (2008), supplementary information: once a carrier reaches the phonon
+    threshold it emits at once, so the Fermi disc shifts rigidly by delta k = Omega / v_F.  The current of the shifted
+    disc, e v_F k_F delta k / pi, over e n with n = k_F^2 / pi gives v_sat = v_F hbar Omega / E_F.  The paper's fit to
+    the extracted v_sat(1/E_F) gives hbar Omega = 54 meV; b is an optional offset of that straight line.  No Bose
+    factor and no low-density correction (the paper states the form is not valid near the Dirac point).
+    """
+    if sheet.band != "dirac":
+        raise ValueError("the Meric v_sat form needs a Dirac band")
+    n = np.asarray(n, dtype=float)
+    nt, dnt = _ntilde(n, sheet.n0)
+    # ASSUMPTION: A-2203 E_F of the Meric form uses the floored density n~ = sqrt(n^2 + n0^2) of the split model
+    EF = HBAR * sheet.v_F * np.sqrt(math.pi * nt)
+    c, hw, vF = sheet.vsat_prefactor, sheet.vsat_hw, sheet.v_F
+    v = c * vF * (hw / EF - sheet.vsat_offset)
+    dv = -c * vF * hw / (2.0 * EF * nt) * dnt                 # dE_F/dn~ = E_F / (2 n~)
+    # ASSUMPTION: A-2204 with an offset b > 0 the Meric form turns negative at high density; it is floored at 0.01 v_F
+    vmin = c * MERIC_VMIN_FRACTION * vF
+    low = v < vmin
+    v, dv = np.where(low, vmin, v), np.where(low, 0.0, dv)
+    cap = sheet.alpha * vF
+    capped = v > cap
+    return np.where(capped, cap, v), np.where(capped, 0.0, dv), np.full_like(n, hw)
+
+
 def saturation_velocity(n, sheet: SheetTransport, env: ScatteringEnvironment):
     """(v_sat, dv_sat/dn, Omega_eff [J])."""
     n = np.asarray(n, dtype=float)
     if sheet.vsat_const is not None:
         return np.full_like(n, sheet.vsat_const), np.zeros_like(n), np.full_like(n, np.nan)
+    if sheet.vsat_model == "meric":
+        return meric_vsat(n, sheet)
+    if sheet.vsat_model != "dorgan":
+        raise ValueError(f"unknown v_sat model '{sheet.vsat_model}'")
     Om, dOm = omega_eff(n, sheet, env)
     nt, dnt = _ntilde(n, sheet.n0)
     v, dv_dnt, dv_dOm = dorgan_vsat_energy(nt, Om, sheet.v_F, HBAR, K_B * sheet.T)
