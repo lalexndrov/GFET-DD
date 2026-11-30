@@ -79,7 +79,8 @@ def export_point(view, u, out_dir: str | Path, name: str = "point", formats=("vt
     pr = view.gamma_profile(u)
     gp = np.column_stack([pr["x"], pr["z"], np.zeros(pr["x"].size)])
     gpd = {k: np.asarray(pr[k], float) for k in ("s", "psi", "phi_n", "phi_p", "phi_F", "n_cm2", "p_cm2",
-                                                  "EF_minus_Eref_eV", "C_q")}
+                                                  "EF_minus_Eref_eV", "C_q", "E_c_eV", "E_v_eV", "E_D_eV",
+                                                  "E_Fn_eV", "E_Fp_eV")}
     gcd = {k: [np.asarray(pr[k], float)] for k in ("J_n", "J_p", "J")}
     gcd["sigma_S"] = [pr["sigma_edge"]]
     gam = meshio.Mesh(gp, [("line", pr["edges"].astype(np.int64))], point_data=gpd, cell_data=gcd)

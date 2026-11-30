@@ -10,7 +10,12 @@
   divided by J = I_D / W;
 * R_C W = (V_contact - phi_F at the contact line) / J (contact model only, A-1603);
 * virtual 4-point probe: sheet resistance from the phi_F difference of two Gamma points inside a segment;
-* C_q = e^2 (dn/d eta_n + dp/d eta_p) / kT at a Gamma vertex.
+* C_q = e^2 (dn/d eta_n + dp/d eta_p) / kT at a Gamma vertex;
+* band diagram along the sheet [eV], on the common energy scale E = -q x (potential), where E = 0 is the Fermi level
+  of a terminal at 0 V: band edges E_c, E_v (gapless sheet: both equal the Dirac point; band shifts included), the
+  mid-gap point E_D = (E_c + E_v)/2 (the Dirac point of a gapped Dirac sheet), quasi-Fermi levels E_Fn = -q phi_n,
+  E_Fp = -q phi_p.  The band edges follow the electrostatics, the quasi-Fermi levels give the occupation of the
+  conduction band (E_Fn) and of the valence band (E_Fp); both are defined out of equilibrium.
 """
 
 from __future__ import annotations
@@ -22,6 +27,17 @@ import numpy as np
 
 from graphen_dd.constants import Q_E
 from graphen_dd.post.currents import edge_currents, terminal_quantities
+
+
+def band_energies(phin, phip, eta_n, eta_p, U_T: float) -> dict[str, np.ndarray]:
+    """Band diagram on Gamma [eV] from scaled quasi-Fermi potentials and reduced energies.
+
+    eta_n = (E_Fn - E_c)/kT and eta_p = (E_v - E_Fp)/kT with E_Fn = -kT phi_n, E_Fp = -kT phi_p (scaled), so
+    E_c = -kT (phi_n + eta_n) and E_v = kT (eta_p - phi_p); the band constants and band shifts enter through eta.
+    """
+    E_c = -(phin + eta_n) * U_T
+    E_v = (eta_p - phip) * U_T
+    return {"E_c_eV": E_c, "E_v_eV": E_v, "E_D_eV": 0.5 * (E_c + E_v), "E_Fn_eV": -phin * U_T, "E_Fp_eV": -phip * U_T}
 
 
 class RunView:
@@ -107,6 +123,7 @@ class RunView:
         return {"s": g.s.copy(), "x": g.X[:, 0].copy(), "z": g.X[:, 1].copy(), "psi": psi * sc.U_T,
                 "phi_n": pn * sc.U_T, "phi_p": pp * sc.U_T, "phi_F": phiF, "n_cm2": n_m2 * 1e-4, "p_cm2": p_m2 * 1e-4,
                 "EF_minus_Eref_eV": st.eta_n * sc.U_T, "C_q": Q_E * sc.N0 * (st.dn + st.dp) / sc.U_T,
+                **band_energies(pn, pp, st.eta_n, st.eta_p, sc.U_T),
                 "segment": np.asarray(self.lm.gamma["segment"]), "edge_h": g.h.copy(), "sigma_edge": sig_n + sig_p,
                 "J_n": ec["n"], "J_p": ec["p"], "J": ec["total"], "edges": g.edges.copy()}
 

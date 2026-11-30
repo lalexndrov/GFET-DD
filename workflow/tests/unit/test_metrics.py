@@ -68,6 +68,30 @@ def test_solution_metrics_and_export(mini_run, tmp_path):
     assert np.array_equal(g.point_data["psi"], v.gamma_profile(u)["psi"])
 
 
+def test_band_diagram_export(mini_run, tmp_path):
+    """Band diagram on Gamma: E_Fn = -phi_n, E_Fp = -phi_p, E_Fn - E_c = EF_minus_Eref; gapless sheet: E_c = E_v = E_D
+    = -psi; the quasi-Fermi levels stay between the terminal Fermi levels; all five fields are exported."""
+    import meshio
+
+    from graphen_dd_workflow.post.export import export_point
+    from graphen_dd_workflow.post.solution import RunView
+
+    v = RunView(mini_run.results)
+    u, V = v.state("transfer_lin", 0, 2)
+    pr = v.gamma_profile(u)
+    assert np.allclose(pr["E_Fn_eV"], -pr["phi_n"], atol=1e-12)
+    assert np.allclose(pr["E_Fp_eV"], -pr["phi_p"], atol=1e-12)
+    assert np.allclose(pr["E_Fn_eV"] - pr["E_c_eV"], pr["EF_minus_Eref_eV"], atol=1e-12)
+    assert np.allclose(pr["E_c_eV"], pr["E_v_eV"], atol=1e-12)
+    assert np.allclose(pr["E_D_eV"], -pr["psi"], atol=1e-12)
+    lo, hi = sorted((-V["S"], -V["D"]))
+    for k in ("E_Fn_eV", "E_Fp_eV"):
+        assert pr[k].min() >= lo - 1e-9 and pr[k].max() <= hi + 1e-9
+    g = meshio.read(str(export_point(v, u, tmp_path, "b")["gamma_vtu"]))
+    for k in ("E_c_eV", "E_v_eV", "E_D_eV", "E_Fn_eV", "E_Fp_eV"):
+        assert np.array_equal(g.point_data[k], pr[k])
+
+
 def test_run_export_series_and_cli(tmp_path):
     """outputs.vtk: the run exports every bias point plus a .pvd series (time = swept voltage); export by deck."""
     import subprocess
