@@ -28,13 +28,18 @@ regeneration-based adaptivity.</td></tr>
 <tr><td>DEV-011</td><td>The calibrated Dorgan \(v_\text{sat}\) is far below Meric's extracted values at low density (1.1e7 against
 5.5e7 cm/s near \(n_0\))</td><td>Second model <code>vsat: meric</code>: \(v_\text{sat} = v_F(\hbar\Omega/E_F - b)\), \(\hbar\Omega\) = 54 meV
 (Meric Fig. 4b), capped at \(\alpha v_F\); the Dorgan form stays unchanged.</td></tr>
+<tr><td>DEV-012</td><td>Simulations at temperatures other than 300 K (the model was fixed at 300 K)</td><td>Owner decision
+2026-12-01: deck input <code>temperature</code> (default 300 K, existing decks unchanged), accepted 150-500 K; still one global
+constant T, no heat equation. T enters the scaling, statistics, Einstein relation, TE/TFE emission, trap occupancy and the Dorgan
+\(v_\text{sat}\); S1p puddle width fixed by \(n_0\) at 300 K (A-0106); mobility and \(v_\text{sat}\) parameters stay 300 K
+values (A-1605), with a warning outside 250-400 K.</td></tr>
 </table>
 
 <h2>Key assumptions by topic</h2>
 <table>
 <tr><th>Topic</th><th>IDs</th><th>Summary</th></tr>
 <tr><td>Scaling, units, constants</td><td>A-0002 ... A-0004</td><td>\(\mu_0\) = 1000 cm<sup>2</sup>/Vs; multiplicative units only; CODATA 2018.</td></tr>
-<tr><td>Statistics</td><td>A-0101 ... A-0105, A-2004</td><td>\(N_\text{ref}\) = Boltzmann effective density; Hermite tables with exact slopes;
+<tr><td>Statistics</td><td>A-0101 ... A-0106, A-2004</td><td>\(N_\text{ref}\) = Boltzmann effective density; Hermite tables with exact slopes;
 S1p puddle model; S1 below the thermal density.</td></tr>
 <tr><td>Numerics</td><td>A-0201, A-0303, A-0401 ... A-0403, A-0502, A-0503, A-0805</td><td>Bernoulli series; bounded Newton updates;
 symmetric pattern; continuation defaults; equilibrium initial guess.</td></tr>
@@ -47,8 +52,8 @@ calibration; D2 calibrated values.</td></tr>
 <tr><td>Curvature, 3D</td><td>A-1101 ... A-1104, A-1301 ... A-1304</td><td>Mapped built-in meshes; exported normals; local C<sub>ox</sub>;
 prism split; contact-line weights; extrinsic flips.</td></tr>
 <tr><td>Solvers</td><td>A-1201 ... A-1204</td><td>Ruge-Stuben AMG; threading; condensation set; advisor rules.</td></tr>
-<tr><td>Workflow</td><td>A-1401 ... A-1404, A-1501 ... A-1503, A-1601 ... A-1604, A-1701 ... A-1703, A-2201 ... A-2204</td><td>Gate height, stack extents,
-end faces, contact geometries; sheet size function, shell rows, adaptivity indicator; T = 300 K, gate work-function rules,
+<tr><td>Workflow</td><td>A-1401 ... A-1404, A-1501 ... A-1503, A-1601 ... A-1605, A-1701 ... A-1703, A-2201 ... A-2204</td><td>Gate height, stack extents,
+end faces, contact geometries; sheet size function, shell rows, adaptivity indicator; deck temperature range, T-independent mobility parameters, gate work-function rules,
 physics mapping; metric resampling, \(\varphi_F\) weighting, de-embedding guard; empty sheet, electrostatics mode; Fermi energy and floor of the Meric \(v_\text{sat}\).</td></tr>
 <tr><td>Benchmarks</td><td>A-1901, A-1902, A-2001 ... A-2005</td><td>D1-CAL configuration; v<sub>sat</sub> prefactor for D1/D2; midgap gate rule
 for D3.</td></tr>
@@ -56,7 +61,8 @@ for D3.</td></tr>
 
 <h2>Known model limitations</h2>
 <ul>
-<li>Isothermal (no self-heating); drift-diffusion (ballistic effects only through the optional correction).</li>
+<li>Isothermal (one global deck temperature, no self-heating); mobility and \(v_\text{sat}\) parameters are 300 K values
+(warning outside 250-400 K); drift-diffusion (ballistic effects only through the optional correction).</li>
 <li>No interband (Klein) tunnelling at graphene p-n junctions: strongly doped junctions (D2 TOS access) are limited by the R1
 relaxation time.</li>
 <li>S3 (digitised SEG DOS) not yet available; D3 uses the parabolic S2 model.</li>

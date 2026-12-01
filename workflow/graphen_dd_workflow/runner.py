@@ -190,6 +190,8 @@ class Runner:
         from .meshing.io import load_mesh
 
         t_start = time.perf_counter()
+        if (w := deck.temperature_warning()) is not None:
+            self.echo(w)
         gs, ms = self.mesh_stage(deck)
         rk = run_key(deck, ms.key, self.codes)
         rdir = self.run_dir(deck, rk)
@@ -207,7 +209,7 @@ class Runner:
             out.seconds = time.perf_counter() - t_start
             self._write_log(deck, out)
             return out
-        sc = Scaling()
+        sc = Scaling(T=deck.temperature)
         lm = load_mesh(ms.path, gs.path / "geometry.json")
         st = build_structure(deck, lm, sc)
         a = st.asm
@@ -304,8 +306,10 @@ class Runner:
         import h5py
 
         L = [f"# Run log - {deck.device}", "", f"*{deck.title or ''}*", "",
-             "**Model condition:** isothermal, T = 300 K", "",
-             "| stage | key | cache | time [s] | path |", "|---|---|---|---|---|"]
+             f"**Model condition:** isothermal, T = {deck.temperature:g} K", ""]
+        if (w := deck.temperature_warning()) is not None:
+            L += [f"**{w}**", ""]
+        L += ["| stage | key | cache | time [s] | path |", "|---|---|---|---|---|"]
         for s in out.stages:
             L.append(f"| {s.name} | `{s.key[:16]}` | {'hit' if s.hit else 'computed'} | {s.seconds:.2f} | "
                      f"`{s.path.relative_to(self.workdir).as_posix()}` |")

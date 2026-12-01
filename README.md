@@ -6,8 +6,9 @@ Electrostatics is solved in the 2D or 3D dielectric volume of the device. Carrie
 transport sheet of one dimension less: a curve in 2D devices, a surface in 3D devices. Both are coupled in one Newton
 system.
 
-**Isothermal model.** The lattice and carrier temperature is one global constant, T = 300 K. There is no heat equation
-and no hot-carrier temperature.
+**Isothermal model.** The lattice and carrier temperature is one global constant set in the deck (`temperature`,
+default 300 K, accepted 150-500 K). There is no heat equation and no hot-carrier temperature. Mobility parameters are
+300 K values, so results away from 300 K are a small-departure approximation (a warning is printed outside 250-400 K).
 
 ## Features
 

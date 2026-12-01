@@ -104,7 +104,7 @@ def run():
             raw_d2, "template.gate_stack.1", {"material": "HfO2", "thickness": "7.5 nm"}),
         "length with mass unit ('5 kg')": _invalid(raw_demo, "template.L_g", "5 kg"),
         "unknown key (template.L_gate)": _invalid(raw_demo, "template.L_gate", "250 nm"),
-        "temperature 350 K (isothermal 300 K solver)": _invalid(raw_demo, "temperature", "350 K"),
+        "temperature 1000 K (outside 150-500 K)": _invalid(raw_demo, "temperature", "1000 K"),
         "missing required section (contacts)": _invalid(raw_demo, "contacts", None, drop=True),
         "two swept terminals in one bias entry": _invalid(raw_demo, "bias_plan.0.V_D", {"sweep": [0, 1, 0.1]}),
         "lumped_line contact without R_C_W": _invalid(raw_demo, "contacts.S", {"model": "lumped_line"}),
@@ -320,7 +320,8 @@ def run():
     rep.save_text("deck_examples.md", "\n".join(md) + "\n", description="decks, derived quantities, rejections, units")
 
     rep.assumptions += [
-        "A-1601: decks must state T = 300 K (isothermal solver); other temperatures are rejected.",
+        "A-1601: one global deck temperature in 150-500 K (default 300 K); outside 250-400 K a mobility warning "
+        "is issued.",
         "A-1602: gate work function 'auto_center_CNP' = Phi0 + e V_c, V_c the centre of the first V_G sweep (flat band "
         "of the graphene gate stack; back gate and fixed charges ignored).",
         "A-1603 (owner decision): metal walls and pad tops are Dirichlet psi electrodes except their vertices on "

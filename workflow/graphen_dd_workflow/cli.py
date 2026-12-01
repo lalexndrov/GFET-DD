@@ -51,6 +51,9 @@ def cmd_validate(a) -> int:
               + (" (derived from EOT)" if l["derived"] else ""))
     _echo(f"  EOT {der['EOT_nm']:.4f} nm, t_sub {der['t_sub_nm']:g} nm, gate work function "
           f"{der['gate_work_function_eV']:.3f} eV, {der['bias_points']} bias points")
+    _echo(f"  temperature {d.temperature:g} K")
+    if (w := d.temperature_warning()) is not None:
+        _echo(f"  {w}")
     return 0
 
 

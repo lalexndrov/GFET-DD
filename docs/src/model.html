@@ -91,7 +91,9 @@ diagnostics meaningful and the convergence criteria dimensionless.</p>
 
 <h2 id="excluded">8. Excluded physics (validity domain)</h2>
 <ul>
-<li>Isothermal: no self-heating, no hot carriers beyond the phenomenological velocity saturation.</li>
+<li>Isothermal: one global deck temperature (default 300 K), no self-heating, no hot carriers beyond the phenomenological
+velocity saturation. Mobility and \(v_\text{sat}\) parameters are 300 K values (A-1605): results away from 300 K are a
+small-departure approximation, reliable in 250-400 K.</li>
 <li>Drift-diffusion: quasi-ballistic transport only through the optional ballistic-mobility correction; no Klein tunnelling
 at graphene p-n junctions (interband transfer only through the recombination model R1).</li>
 <li>No quantum confinement in the bulk, no bulk semiconductor regions (architecture reserves them), no time dependence

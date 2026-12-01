@@ -27,6 +27,10 @@ from graphen_dd.units import from_si, parse_quantity
 
 SCHEMA = "graphen_dd.deck/1"
 
+# Global lattice temperature (isothermal solver: one constant T, no heat equation).  # ASSUMPTION: A-1601
+T_LIMITS_K = (150.0, 500.0)          # accepted deck temperatures
+T_MOBILITY_RANGE_K = (250.0, 400.0)  # range in which the 300 K mobility / v_sat parameters are used as is (A-1605)
+
 
 def _q(unit: str):
     def conv(v):
@@ -380,9 +384,11 @@ class Deck(Strict):
         from graphen_dd_workflow.geometry.stacks import StackError
         from graphen_dd_workflow.geometry.template import SEGMENT_FEATURES
 
-        # ASSUMPTION: A-1601 the solver is isothermal at 300 K; other temperatures are rejected
-        if abs(self.temperature - 300.0) > 1e-9:
-            raise ValueError("temperature: the solver is isothermal at T = 300 K")
+        # ASSUMPTION: A-1601 one global temperature in [150, 500] K (default 300 K); outside 250-400 K the deck is
+        # accepted with a mobility warning (temperature_warning)
+        lo, hi = T_LIMITS_K
+        if not lo <= self.temperature <= hi:
+            raise ValueError(f"temperature {self.temperature:g} K outside the supported range {lo:g}-{hi:g} K")
         names = set()
         for s in self.sheet.segments:
             for f in s.range:
@@ -416,6 +422,16 @@ class Deck(Strict):
         except StackError as e:
             raise ValueError(str(e)) from None
         return self
+
+    def temperature_warning(self) -> str | None:
+        """Warning text when T lies outside the range in which the 300 K mobility parameters are used, else None."""
+        lo, hi = T_MOBILITY_RANGE_K
+        if lo <= self.temperature <= hi:
+            return None
+        return (f"WARNING: T = {self.temperature:g} K is outside {lo:g}-{hi:g} K. Statistics, diffusion, thermionic "
+                f"emission and trap occupancy follow T, but the mobility and v_sat parameters (rho_LA, remote "
+                f"phonons, impurity terms, calibrated v_sat prefactors) are the 300 K values: currents are not "
+                f"reliable at this temperature.")
 
     def derived(self) -> dict:
         from graphen_dd_workflow.geometry.stacks import resolve_gate_stack, resolve_substrate

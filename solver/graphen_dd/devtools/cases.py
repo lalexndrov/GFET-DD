@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from graphen_dd.constants import EPS0, PHI0_EV, Q_E
+from graphen_dd.constants import EPS0, PHI0_EV, Q_E, T_DEFAULT
 from graphen_dd.core.assembler import CoupledAssembler, EquilibriumPoisson
 from graphen_dd.core.poisson import Electrode, RobinGap, stiffness
 from graphen_dd.core.scaling import Scaling
@@ -28,27 +28,35 @@ T_HFO2_D1 = 4.3 * 16.0 / 3.9          # nm, EOT 4.3 nm
 _MAT_CACHE: dict = {}
 
 
-def graphene(model: str = "S1", n0_cm2: float = 5e11) -> SheetMaterial:
-    """Graphene sheet material: 'S1' clean Dirac cone or 'S1p' puddle model with residual density n0."""
-    key = (model, n0_cm2)
+N0_REFERENCE_T = 300.0                  # K, temperature at which the residual density n0 of model S1p is stated
+
+
+def graphene(model: str = "S1", n0_cm2: float = 5e11, T: float = T_DEFAULT) -> SheetMaterial:
+    """Graphene sheet material at temperature T [K]: 'S1' clean Dirac cone or 'S1p' puddle model with residual
+    density n0 (stated at 300 K)."""
+    key = (model, n0_cm2, float(T))
     if key not in _MAT_CACHE:
         if model == "S1":
             dos = DiracDOS()
         elif model == "S1p":
-            dos = PuddleDiracDOS(puddle_sigma_for_n0(n0_cm2 * 1e4, 300.0))
+            # ASSUMPTION: A-0106 the puddle width sigma_p is a property of the disorder, not of T: it is derived once
+            # from n0 at the reference temperature 300 K and kept fixed at other temperatures (n + p at the CNP
+            # then follows T through the thermal carriers)
+            dos = PuddleDiracDOS(puddle_sigma_for_n0(n0_cm2 * 1e4, N0_REFERENCE_T))
         else:
             raise ValueError(model)
-        _MAT_CACHE[key] = SheetMaterial(f"graphene-{model}", SheetStatistics(dos), PHI0_EV * Q_E)
+        _MAT_CACHE[key] = SheetMaterial(f"graphene-{model}", SheetStatistics(dos, T), PHI0_EV * Q_E)
     return _MAT_CACHE[key]
 
 
-def seg(chi_eV: float = 4.3, E_g_eV: float = 0.6, m_eff: float = 0.25) -> SheetMaterial:
-    """Semiconducting epigraphene, parabolic model S2 (m* = 0.25, E_g = 0.6 eV, chi = 4.3 eV)."""
+def seg(chi_eV: float = 4.3, E_g_eV: float = 0.6, m_eff: float = 0.25, T: float = T_DEFAULT) -> SheetMaterial:
+    """Semiconducting epigraphene at temperature T [K], parabolic model S2 (m* = 0.25, E_g = 0.6 eV, chi = 4.3 eV).
+    E_g, chi and m* do not depend on T."""
     from graphen_dd.physics.dos import Parabolic2DDOS
 
-    key = ("S2", chi_eV, E_g_eV, m_eff)
+    key = ("S2", chi_eV, E_g_eV, m_eff, float(T))
     if key not in _MAT_CACHE:
-        _MAT_CACHE[key] = SheetMaterial("SEG-S2", SheetStatistics(Parabolic2DDOS(m_eff, m_eff, E_g_eV * Q_E)),
+        _MAT_CACHE[key] = SheetMaterial("SEG-S2", SheetStatistics(Parabolic2DDOS(m_eff, m_eff, E_g_eV * Q_E), T),
                                         chi_eV * Q_E)
     return _MAT_CACHE[key]
 

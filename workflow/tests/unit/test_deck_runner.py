@@ -42,7 +42,7 @@ def test_derived_and_units():
     assert d.template.L_g == 200.0 and d.contacts.S.R_C_W == pytest.approx(500.0)
 
 
-@pytest.mark.parametrize("path,value", [("temperature", "350 K"), ("template.L_g", "5 kg"), ("template.L_gate", 1.0),
+@pytest.mark.parametrize("path,value", [("temperature", "1000 K"), ("template.L_g", "5 kg"), ("template.L_gate", 1.0),
                                         ("bias_plan", [])])
 def test_rejections(path, value):
     raw = _mini()
@@ -87,6 +87,59 @@ def test_runner_cache_and_restart(tmp_path):
     assert o4.reused_points == 2 and o4.new_points == 3
     a, b = read_iv(o1.results)["transfer/00"][1], read_iv(o4.results)["transfer/00"][1]
     assert np.max(np.abs(a[:, 5] - b[:, 5])) <= 1e-6 * np.max(np.abs(a[:, 5]))
+
+
+def test_temperature_range_and_warning():
+    """Deck temperature: 300 K when absent, accepted in 150-500 K, mobility warning outside 250-400 K (A-1601,
+    A-1605)."""
+    raw = _mini()
+    raw.pop("temperature", None)
+    d = Deck.model_validate(raw)
+    assert d.temperature == 300.0 and d.temperature_warning() is None
+    for T, warn in (("250 K", False), ("400 K", False), ("350 K", False), ("150 K", True), ("500 K", True)):
+        raw["temperature"] = T
+        d = Deck.model_validate(raw)
+        assert (d.temperature_warning() is not None) == warn, T
+    for T in ("149 K", "501 K"):
+        raw["temperature"] = T
+        with pytest.raises((ValidationError, ValueError)):
+            Deck.model_validate(raw)
+
+
+def test_temperature_reaches_materials():
+    """Statistics and transport follow the deck temperature; the S1p puddle width stays the 300 K value (A-0106)."""
+    from graphen_dd_workflow.build import sheet_material, sheet_transport
+
+    n_puddle = 0
+    for name in ("D3_template", "demo_gfet"):
+        d = Deck.model_validate(load_yaml(DECKS / f"{name}.yaml"))
+        for env in d.sheet.environments.values():
+            m300, m350 = sheet_material(env), sheet_material(env, 350.0)
+            assert m300.stats.T == 300.0 and m350.stats.T == 350.0
+            if hasattr(m300.stats.dos, "sigma"):          # S1p (an S1b/S1p environment may fall back to S1)
+                assert m350.stats.dos.sigma == m300.stats.dos.sigma
+                n_puddle += 1
+            assert sheet_transport(env, env.statistics, 350.0).T == 350.0
+            assert sheet_transport(env, env.statistics).T == 300.0
+    assert n_puddle > 0
+
+
+def test_runner_temperature(tmp_path):
+    """An explicit 300 K deck is the default deck (same run key and result); another T is a new run with its scaling."""
+    raw = _mini()
+    raw.pop("temperature", None)
+    r = Runner(tmp_path)
+    o_def = r.run(Deck.model_validate(raw))
+    raw["temperature"] = "300 K"
+    o_300 = r.run(Deck.model_validate(raw))
+    assert o_300.run_dir == o_def.run_dir and o_300.new_points == 0
+    raw["temperature"] = "200 K"
+    o_200 = r.run(Deck.model_validate(raw))
+    assert o_200.run_dir != o_def.run_dir
+    log = (o_200.run_dir / "run_log.md").read_text(encoding="utf-8")
+    assert "T = 200 K" in log and "WARNING: T = 200 K" in log
+    a, b = read_iv(o_def.results)["transfer/00"][1], read_iv(o_200.results)["transfer/00"][1]
+    assert np.all(np.abs(b[:, 5]) < np.abs(a[:, 5]))       # fewer thermal carriers, same (300 K) mobility
 
 
 def test_not_supported_physics(tmp_path):

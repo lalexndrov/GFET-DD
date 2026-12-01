@@ -15,7 +15,7 @@ every level. Quantities accept a bare number (in the field's unit) or a string w
 <tr><td>R<sub>C</sub>W</td><td>&Omega;&middot;&micro;m</td><td><code>500 ohm*um</code>, <code>0.5 kohm*um</code>, <code>5e-4 ohm*m</code></td></tr>
 <tr><td>&rho;<sub>c</sub></td><td>&Omega;&middot;cm<sup>2</sup></td><td><code>5e-7 ohm*cm^2</code></td></tr>
 <tr><td>Capacitance</td><td>nF/cm<sup>2</sup></td><td><code>762 nF/cm^2</code></td></tr>
-<tr><td>Temperature</td><td>K</td><td>must be 300 K (isothermal, A-1601)</td></tr>
+<tr><td>Temperature</td><td>K</td><td><code>350 K</code> (150-500 K, default 300 K; A-1601)</td></tr>
 </table>
 
 <h2>Top-level sections</h2>
@@ -24,6 +24,10 @@ every level. Quantities accept a bare number (in the field's unit) or a string w
 <tr><td><code>schema</code></td><td><code>graphen_dd.deck/1</code></td></tr>
 <tr><td><code>device</code>, <code>title</code></td><td>identifiers</td></tr>
 <tr><td><code>dimension</code></td><td>2 (2D/1D) or 3 (3D/2D by extrusion)</td></tr>
+<tr><td><code>temperature</code></td><td>global lattice temperature, default 300 K, accepted 150-500 K (A-1601, DEV-012). Statistics,
+diffusion, thermionic emission and trap occupancy follow T; the mobility and \(v_\text{sat}\) parameters keep their 300 K
+values (A-1605), so outside 250-400 K <code>validate</code>, the runner and the run log print a warning. The S1p puddle width is
+fixed by \(n_0\) at 300 K (A-0106).</td></tr>
 <tr><td><code>template</code></td><td><code>L_g, L_acc_S, L_acc_D, L_c, W, t_sub, margin, t_air, t_gate_metal, tos_gate_overlap, EOT</code>;
 <code>gate_stack</code> and <code>substrate</code> lists of layers <code>{material, thickness | derived, extent, name, eps, C_e}</code>;
 <code>back_boundary {type: dirichlet|neumann, terminal, work_function}</code>; <code>curvature</code>: one bend or a list

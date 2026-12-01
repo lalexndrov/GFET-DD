@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from graphen_dd.constants import EPS0, PHI0_EV, Q_E
+from graphen_dd.constants import EPS0, PHI0_EV, Q_E, T_DEFAULT
 from graphen_dd.core.assembler import CoupledAssembler
 from graphen_dd.core.poisson import Electrode, stiffness
 from graphen_dd.core.scaling import Scaling
@@ -42,35 +42,37 @@ class NotSupported(NotImplementedError):
     pass
 
 
-def sheet_material(env):
+def sheet_material(env, T: float = T_DEFAULT):
+    """Sheet material of one environment at the deck temperature T [K]."""
     if env.statistics == "S1":
-        return graphene("S1")
+        return graphene("S1", T=T)
     if env.statistics in ("S1b", "S1p"):
         n0 = env.n0 if env.n0 is not None else 5e11
         try:
-            return graphene("S1p", n0)
+            return graphene("S1p", n0, T=T)
         except ValueError:
             # ASSUMPTION: A-2004 n0 below the thermal density 2 n_i (graphene on hBN, sigma_p = 25 meV is a T = 0
-            # estimate): the thermal carriers dominate the puddle floor -> clean Dirac cone S1 (as in step 9)
-            return graphene("S1")
+            # estimate): the thermal carriers dominate the puddle floor -> clean Dirac cone S1 (as in step 9).
+            # The test uses n0 at 300 K (A-0106), so the choice does not depend on the deck temperature.
+            return graphene("S1", T=T)
     if env.statistics == "none":
-        return empty_sheet_material()
+        return empty_sheet_material(T)
     if env.statistics == "S2":
         return seg(chi_eV=env.chi if env.chi is not None else 4.3, E_g_eV=env.E_g if env.E_g is not None else 0.6,
-                   m_eff=env.m_eff if env.m_eff is not None else 0.25)
+                   m_eff=env.m_eff if env.m_eff is not None else 0.25, T=T)
     raise NotSupported(f"statistics '{env.statistics}' (S3 tabulated DOS) is wired in step 20")
 
 
 EMPTY_SHEET_GAP_EV = 10.0
 
 
-def empty_sheet_material():
+def empty_sheet_material(T: float = T_DEFAULT):
     """Sheet without carriers (statistics 'none').  The statistics work with ln F, so an exactly empty band is not
     representable; the empty sheet is a parabolic two-band sheet with a 10 eV gap centred on Phi0.
     # ASSUMPTION: A-2201 for |psi - phi| <= 3 V the band edges stay >= 2 eV from the Fermi level: n, p < 1e-21 cm^-2
     # (no screening).  Used only in electrostatics mode (solver.mode: poisson), where the undefined quasi-Fermi
     # potentials of an empty sheet are not solved for."""
-    return seg(chi_eV=PHI0_EV - 0.5 * EMPTY_SHEET_GAP_EV, E_g_eV=EMPTY_SHEET_GAP_EV, m_eff=0.25)
+    return seg(chi_eV=PHI0_EV - 0.5 * EMPTY_SHEET_GAP_EV, E_g_eV=EMPTY_SHEET_GAP_EV, m_eff=0.25, T=T)
 
 
 def _check_supported(deck) -> None:
@@ -98,15 +100,18 @@ def uses_split(deck) -> bool:
     return any(e.vsat.model != "none" or e.mobility.model == "split_2d3d" for e in deck.sheet.environments.values())
 
 
-def sheet_transport(env, stats: str):
+def sheet_transport(env, stats: str, T: float = T_DEFAULT):
     """SheetTransport of the split model for one environment: constant mu -> mu_int with rho_LA off;
     split_2d3d -> database rho_LA / mu_int with impurity and remote-phonon terms from the probe; v_sat none ->
     constant 1e30 m/s, dorgan -> environment SO modes x prefactor, meric -> v_F (hbar_omega / E_F - offset) x
-    prefactor (DEV-011), constant -> v_sat."""
+    prefactor (DEV-011), constant -> v_sat.  T [K] enters only through the thermal energy of the Dorgan v_sat.
+    # ASSUMPTION: A-1605 the mobility and v_sat parameters (rho_LA, remote-phonon mu_rp0, mu_int, mu_imp_ref, v_sat
+    # prefactors) are the 300 K database / calibration values at every temperature; valid for small departures from
+    # 300 K (250-400 K), the deck warns outside this range"""
     from graphen_dd.physics.split_mobility import SheetTransport
 
     name = "SEG" if stats == "S2" else "graphene"
-    kw = {}
+    kw = {"T": float(T)}
     if name == "graphene":
         # ASSUMPTION: A-2005 the density floor n~ = sqrt(n^2 + n0^2) of the Dorgan v_sat keeps the database value
         # (5e11 cm^-2, above the Dorgan validity threshold Omega^2 / (4 pi hbar^2 v_F^2) of the SO modes), not the
@@ -244,14 +249,20 @@ def vsat_free_edges(deck, res, g):
     return out if out.any() else None
 
 
-def build_structure(deck, res, scaling: Scaling = Scaling()) -> Structure:
-    """res: MeshResult or LoadedMesh (mesh, gamma table, geometry record)."""
+def build_structure(deck, res, scaling: Scaling | None = None) -> Structure:
+    """res: MeshResult or LoadedMesh (mesh, gamma table, geometry record).  scaling: default Scaling at the deck
+    temperature; a given scaling must have T = deck.temperature."""
+    T = float(deck.temperature)
+    if scaling is None:
+        scaling = Scaling(T=T)
+    elif abs(scaling.T - T) > 1e-9:
+        raise ValueError(f"scaling.T = {scaling.T:g} K differs from the deck temperature {T:g} K")
     _check_supported(deck)
     mesh = res.mesh
     envs, ev = vertex_envs(deck, res.gamma)
     deck, envs, ev, collapsed = curvature_relabel(deck, res, envs, ev)
     strain = strain_shifts(deck, res, envs, ev)
-    mats = [sheet_material(deck.sheet.environments[e]) for e in envs]
+    mats = [sheet_material(deck.sheet.environments[e], T) for e in envs]
     seg_mat = {s.env: s.material for s in deck.sheet.segments}
     if collapsed.any():
         seg_mat.setdefault(envs[int(ev[collapsed][0])], "graphene")
@@ -286,7 +297,8 @@ def build_structure(deck, res, scaling: Scaling = Scaling()) -> Structure:
         probe_envs = [scattering_environment(r, include_impurities=split_env[int(g.mat_v[k])],
                                              remote_phonon_mobility=split_env[int(g.mat_v[k])])
                       for r, (k, _) in zip(res_e, g.edges)]
-        trans = [sheet_transport(deck.sheet.environments[e], deck.sheet.environments[e].statistics) for e in envs]
+        trans = [sheet_transport(deck.sheet.environments[e], deck.sheet.environments[e].statistics, T)
+                 for e in envs]
         ball = any(deck.sheet.environments[e].mobility.ballistic for e in envs)
         L_seg = ballistic_lengths(res, ev, g, None if mesh.dim == 2 else pos) if ball else None
         mobility = SplitEdgeMobility(g, trans, probe_envs, scaling, ballistic=ball, L_seg_m=L_seg,

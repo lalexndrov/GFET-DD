@@ -6,8 +6,10 @@ less, with degenerate statistics, environment-aware mobility, interband relaxati
 charge-transfer layers.</p>
 
 <div class="note"><b>Model condition.</b> The solver is <b>isothermal</b>: the lattice and carrier temperature is one global
-constant, T = 300 K. There is no heat equation, no hot-carrier temperature and no self-heating feedback; every reported
-result carries this label.</div>
+constant, set by the deck (<code>temperature</code>, default T = 300 K, accepted 150-500 K). There is no heat equation, no
+hot-carrier temperature and no self-heating feedback; every reported result carries this label. The mobility parameters are
+300 K values; away from 300 K the model is a small-departure approximation (250-400 K, see
+<a href="decks.html">deck reference</a>).</div>
 
 <h2>What is solved</h2>
 <p>The device volume \(\Omega\subset\mathbb{R}^d\) (\(d = 2\) or \(3\)) is a set of linear dielectrics (SiO<sub>2</sub>,
