@@ -142,6 +142,35 @@ def test_runner_temperature(tmp_path):
     assert np.all(np.abs(b[:, 5]) < np.abs(a[:, 5]))       # fewer thermal carriers, same (300 K) mobility
 
 
+def test_runner_progress(tmp_path):
+    """Progress output of a run: stages, one line per point and a summary at the default level, the full Newton
+    history in progress.log, the summary in run_log.md; a cached rerun at level 0 prints only its final line."""
+    lines = []
+    r = Runner(tmp_path, echo=lines.append, verbosity=None)
+    o = r.run(Deck.model_validate(_mini()), label="mini")
+    txt = "\n".join(lines)
+    assert all(l.startswith("[mini] ") for l in lines)
+    for key in ("geometry : built", "mesh     : built", "build    : built", "transfer/00: V_D = 0.05 V",
+                "done in", "time    : total", "solve   : assembly", "Newton  :", "points  : slowest"):
+        assert key in txt, key
+    assert sum("I_D = " in l for l in lines) == 5 and "|F|" not in txt
+    log = (o.run_dir / "progress.log").read_text(encoding="utf-8")
+    assert "equilibrium start" in log and "it  1  |F|" in log and "step -> V_G" in log
+    assert "## Performance" in (o.run_dir / "run_log.md").read_text(encoding="utf-8")
+    lines.clear()
+    r.run(Deck.model_validate(_mini()), label="mini", verbosity="quiet")
+    assert len(lines) == 1 and "results complete in cache (5 points)" in lines[0]
+
+
+def test_deck_verbosity():
+    raw = _mini()
+    raw["diagnostics"] = {"verbosity": "debug"}
+    assert Deck.model_validate(raw).diagnostics["verbosity"] == "debug"
+    raw["diagnostics"] = {"verbosity": 7}
+    with pytest.raises((ValidationError, ValueError)):
+        Deck.model_validate(raw)
+
+
 def test_not_supported_physics(tmp_path):
     """Unsupported physics fails in build_structure (TOS sheets, the original example of step 16, are wired since
     step 19; S3 tabulated statistics are still not)."""

@@ -231,12 +231,12 @@ def gradual_channel_current(material: SheetMaterial, V_G: float, V_DS: float, L_
     return mu_cm2 * 1e-4 / (L_g_nm * 1e-9) * tot * 0.5 * V_DS
 
 
-def equilibrium_start(struct: Structure, newton_policy=None) -> np.ndarray:
+def equilibrium_start(struct: Structure, newton_policy=None, hooks=None) -> np.ndarray:
     """Coupled state [psi | 0 | 0] from the equilibrium Poisson solution at the current terminal voltages."""
     from graphen_dd.nonlinear.newton import NewtonPolicy, newton_solve
 
     eq = EquilibriumPoisson(struct.asm, 0.0)
-    r = newton_solve(eq, eq.initial_guess(), newton_policy or NewtonPolicy())
+    r = newton_solve(eq, eq.initial_guess(), newton_policy or NewtonPolicy(), hooks=hooks)
     if not r.converged:
         raise RuntimeError("equilibrium Poisson did not converge")
     return eq.full_state(r.u)

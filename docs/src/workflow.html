@@ -69,7 +69,7 @@ refinement.</fig>
 <h2>3. Runner (M10)</h2>
 <pre>&lt;workdir&gt;/cache/geometry/&lt;key16&gt;/   geometry.json, geometry.brep, gamma_samples.csv
 &lt;workdir&gt;/cache/mesh/&lt;key16&gt;/       mesh.xdmf, facets.xdmf, tags.json, gamma.csv
-&lt;workdir&gt;/runs/&lt;device&gt;-&lt;key12&gt;/    results.h5, deck.yaml, provenance.json, run_log.md</pre>
+&lt;workdir&gt;/runs/&lt;device&gt;-&lt;key12&gt;/    results.h5, deck.yaml, provenance.json, run_log.md, progress.log</pre>
 <ul>
 <li><b>Content-hash caching.</b> Geometry key: template, sheet segments, charge-sheet geometry, orientation spec, geometry code,
 gmsh version. Mesh key: geometry key, mesh spec, dimension, W, meshing code. Results key: mesh key, physics, bias plan, solver
@@ -86,7 +86,42 @@ voltages; results agree with an uninterrupted run at round-off level.</li>
 distributed over MPI ranks.</li>
 <li><b>Provenance</b>: solver git SHA and dirty flag, source hashes, package versions (gmsh, meshio, h5py, pydantic, ...), host,
 time, stage keys - in <code>results.h5</code>, <code>provenance.json</code> and <code>run_log.md</code>.</li>
+<li><b>Progress</b>: see <a href="#progress">run progress</a>.</li>
 </ul>
+
+<h3 id="progress">Run progress</h3>
+<p>One mechanism carries all progress information. The runner emits run, stage, sweep and bias-point events on the hook bus
+that already carries the Newton and continuation events of the solver; neither the solver nor the runner prints. A single
+renderer (<code>graphen_dd.diagnostics.progress.ProgressReporter</code>) turns the events into lines and writes every line
+at once, so the output follows the run as it goes. A second subscriber (<code>RunStatistics</code>) collects the time and
+convergence counters for the end-of-run summary.</p>
+<table>
+<tr><th>Level</th><th>Selection</th><th>Output</th></tr>
+<tr><td>0 quiet</td><td><code>-q</code></td><td>warnings, errors, final line</td></tr>
+<tr><td>1 normal (default)</td><td>-</td><td>stages (cache or built, time, mesh and system size), one line per sweep and per bias point
+(swept voltage, \(I_D\), Newton iterations, continuation steps, time), continuation cutbacks, summary</td></tr>
+<tr><td>2 verbose</td><td><code>-v</code></td><td>+ continuation steps, every Newton iteration (\(\|F\|\), \(\|\delta u\|_\infty\),
+damping \(\alpha\)), points taken from the cache, all terminal currents and the conservation error</td></tr>
+<tr><td>3 debug</td><td><code>-vv</code></td><td>+ block residual norms, location of the largest residual, assembly time,
+linear solves per iteration (time, relative residual, iterations, new or reused factorisation)</td></tr>
+</table>
+<p>The level comes from (highest priority first) the command line, the environment variable
+<code>GRAPHEN_DD_VERBOSITY</code> (0-3 or a level name), the deck (<code>diagnostics.verbosity</code>) and the default 1;
+<code>Runner(workdir, echo=..., verbosity=...)</code> takes the same values from Python. Console lines carry the device
+name (or the variant name of a multi-variant deck) as prefix and are written whole, so the lines of parallel MPI ranks do not
+interleave. Each run directory gets <code>progress.log</code> at level 2 with elapsed-time stamps, whatever the console level
+(appended on restarts). The summary closes the console output and is also written to <code>run_log.md</code>
+(section Performance):</p>
+<pre>[demo-GFET] transfer/00: V_D = 0.05 V, V_S = 0 V, V_B = 0 V | V_G 0 -> 1 V, 5 points
+[demo-GFET]   [1/5] V_G = 0 V       I_D = +6.4591e+00 A/m  Newton  15  0.73 s
+[demo-GFET]   [2/5] V_G = 0.25 V    I_D = +5.9779e+00 A/m  Newton  10, 3 steps  0.17 s
+...
+[demo-GFET] done in 3.42 s: 5 new points, 0 from cache, 55 Newton iterations
+[demo-GFET]   time    : total 3.42 s = geometry 0.04 s + mesh 0.15 s + build 0.21 s + solve 1.43 s + setup/IO 1.59 s
+[demo-GFET]   solve   : assembly 0.93 s (65 %), linear 0.43 s (30 %; pardiso, 65 solves, 55 factorizations, 1 analysis), other 0.07 s (5 %)
+[demo-GFET]   Newton  : 55 it. on 5 new points (median 10, max 15 at transfer/00 #1); continuation 13 steps, 0 cutbacks
+[demo-GFET]   points  : slowest 0.73 s (transfer/00 #1), mean 0.29 s; worst conservation 7.1e-16</pre>
+<p>"setup/IO" is the rest of the wall time: gmsh session start, provenance collection, mesh loading, HDF5 output.</p>
 
 <h2>4. results.h5 (C-7)</h2>
 <pre>/                      attrs: schema, deck (JSON), provenance (JSON), W_m, dim, n_dof, complete
@@ -100,7 +135,7 @@ time, stage keys - in <code>results.h5</code>, <code>provenance.json</code> and 
 <tr><td><code>graphen-dd validate deck.yaml</code></td><td>schema and consistency checks, derived quantities, number of variants</td></tr>
 <tr><td><code>graphen-dd schema [file]</code></td><td>JSON schema of the deck</td></tr>
 <tr><td><code>graphen-dd mesh deck.yaml --workdir W</code></td><td>geometry and mesh stages</td></tr>
-<tr><td><code>graphen-dd run deck.yaml --workdir W [--force] [--stop-after N] [--export]</code></td><td>full pipeline; variants over MPI ranks; with <code>outputs: {vtk: true}</code> in the deck or <code>--export</code>, the fields of every bias point go to <code>W/fields/</code></td></tr>
+<tr><td><code>graphen-dd run deck.yaml --workdir W [--force] [--stop-after N] [--export] [-q | -v | -vv]</code></td><td>full pipeline with <a href="#progress">progress output</a> (default level 1); variants over MPI ranks; with <code>outputs: {vtk: true}</code> in the deck or <code>--export</code>, the fields of every bias point go to <code>W/fields/</code></td></tr>
 <tr><td><code>graphen-dd inspect-matrix results.h5 --entry E --bias K</code></td><td>MatrixReport of a stored bias point</td></tr>
 <tr><td><code>graphen-dd metrics results.h5 [--config cfg.yaml]</code></td><td>metrics.json without re-simulation</td></tr>
 <tr><td><code>graphen-dd export deck.yaml|results.h5 [--workdir W] [--entry E] [--combo C] [--bias K] [--out DIR]</code></td><td>field export of a finished run, found from its deck or given by its results.h5: every point as VTU with <code>.pvd</code> series, or one point (<code>--bias</code>) as VTU / XDMF with a pvpython view script</td></tr>

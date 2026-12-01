@@ -89,12 +89,12 @@ def cmd_run(a) -> int:
     from .runner import Interrupted, Runner
 
     variants = expand_variants(load_yaml(a.deck))
-    r = Runner(a.workdir, _echo)
+    r = Runner(a.workdir, _echo, verbosity=0 if a.quiet else (1 + a.verbose if a.verbose else None))
 
     def one(item):
         name, d = item
         try:
-            o = r.run(d, stop_after=a.stop_after, force=a.force)
+            o = r.run(d, stop_after=a.stop_after, force=a.force, label=name if len(variants) > 1 else None)
             if a.export or d.outputs.get("vtk", False):
                 out = _fields_dir(Path(a.workdir) / "fields", name, len(variants))
                 ex = _export(o.results, out)
@@ -227,6 +227,10 @@ def main(argv=None) -> int:
             p.add_argument("--force", action="store_true")
             p.add_argument("--stop-after", type=int, default=None)
             p.add_argument("--export", action="store_true", help="export fields for ParaView (as outputs.vtk: true)")
+            g = p.add_mutually_exclusive_group()
+            g.add_argument("-q", "--quiet", action="store_true", help="progress: warnings, errors and final lines only")
+            g.add_argument("-v", "--verbose", action="count", default=0,
+                           help="progress: -v Newton iterations and continuation steps, -vv also linear solves")
         p.set_defaults(fn=fn)
     p = sub.add_parser("inspect-matrix")
     p.add_argument("results")

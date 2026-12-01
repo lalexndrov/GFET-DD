@@ -373,6 +373,7 @@ class Deck(Strict):
     bias_plan: list[BiasEntry]
     mesh: MeshIn = MeshIn()
     solver: SolverIn = SolverIn()
+    # verbosity: progress level of a run, 0-3 or quiet / normal / verbose / debug (graphen_dd.diagnostics.progress)
     diagnostics: dict[str, Any] = {}
     # vtk: true -> after the run every stored bias point is exported for ParaView (graphen-dd run: <workdir>/fields/)
     outputs: dict[str, Any] = {}
@@ -389,6 +390,10 @@ class Deck(Strict):
         lo, hi = T_LIMITS_K
         if not lo <= self.temperature <= hi:
             raise ValueError(f"temperature {self.temperature:g} K outside the supported range {lo:g}-{hi:g} K")
+        if "verbosity" in self.diagnostics:
+            from graphen_dd.diagnostics.progress import parse_level
+
+            parse_level(self.diagnostics["verbosity"])
         names = set()
         for s in self.sheet.segments:
             for f in s.range:

@@ -81,7 +81,8 @@ On Linux use `.venv/bin/python`.
 
 ```
 graphen-dd validate workflow/decks/demo_gfet.yaml                      # schema check and derived quantities
-graphen-dd run workflow/decks/demo_gfet.yaml --workdir work            # geometry -> mesh -> bias sweep (cached)
+graphen-dd run workflow/decks/demo_gfet.yaml --workdir work            # geometry -> mesh -> bias sweep (cached);
+                                                                        # progress: -q quiet, -v Newton, -vv linear solves
 graphen-dd metrics work/runs/<run>/results.h5                          # metrics.json without re-simulation
 graphen-dd export workflow/decks/demo_gfet.yaml --workdir work        # VTU + .pvd series for ParaView (work/fields/)
 ```

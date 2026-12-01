@@ -21,7 +21,9 @@ Newton correction, default in the solver), <code>residual</code> (Armijo backtra
 <li><b>Convergence</b>: \(\|\delta u\|_\infty &lt; 10^{-6}\) (scaled) and \(\|F\|/\|F_0\| &lt; 10^{-10}\) with an absolute floor
 \(10^{-14}\); maximum 30 iterations (deck <code>solver.nonlinear</code>); stagnation detection (5 iterations without decrease).</li>
 <li><b>Telemetry</b>: per-iteration block norms, damping, linear residual and timings through the hook bus; quadratic
-convergence is verified (observed order \(\approx 2\)).</li>
+convergence is verified (observed order \(\approx 2\)). Each <code>on_newton_iter</code> event carries the wall time of
+assembly and of the linear solves since the previous iteration (including the damping tests) and the linear-solve result;
+the runner renders these events as <a href="workflow.html#progress">run progress</a>.</li>
 </ul>
 <fig src="reports/step05_coupled_gfet/newton_convergence.png">Newton convergence per block on a GFET bias ramp
 (step 5): after the damped first iterations the residual drops quadratically.</fig>

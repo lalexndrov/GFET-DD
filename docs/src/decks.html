@@ -55,7 +55,10 @@ geometry: top|edge|line, R_C_W, rho_c, d_gap, eps_gap, phi_B, metal, work_functi
 <code>linear {backend: auto|superlu|pardiso|fieldsplit|condensed}</code></td></tr>
 <tr><td><code>variants</code></td><td>dotted deck path &rarr; list of values (Cartesian product)</td></tr>
 <tr><td><code>outputs</code></td><td><code>vtk: true</code>: <code>graphen-dd run</code> exports every bias point for ParaView into <code>&lt;workdir&gt;/fields/</code> (other keys reserved)</td></tr>
-<tr><td><code>diagnostics</code>, <code>strain</code>, <code>environment</code></td><td>accepted, partly reserved</td></tr>
+<tr><td><code>diagnostics</code></td><td><code>verbosity</code>: progress level of a run, 0-3 or
+<code>quiet|normal|verbose|debug</code> (default normal; the command line and <code>GRAPHEN_DD_VERBOSITY</code> take
+precedence; see <a href="workflow.html#progress">run progress</a>); other keys reserved. Not part of the results key.</td></tr>
+<tr><td><code>strain</code>, <code>environment</code></td><td>accepted, partly reserved</td></tr>
 </table>
 
 <h2>Electrostatics mode and the empty sheet</h2>

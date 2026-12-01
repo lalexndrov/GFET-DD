@@ -4,7 +4,7 @@ Work directory layout::
 
     <workdir>/cache/geometry/<key16>/   geometry.json, geometry.brep, gamma_samples.csv, stage.json
     <workdir>/cache/mesh/<key16>/       mesh.xdmf (+ .h5), facets.xdmf, tags.json, gamma.csv, stage.json
-    <workdir>/runs/<device>-<key12>/    results.h5 (C-7), deck.yaml, provenance.json, run_log.md
+    <workdir>/runs/<device>-<key12>/    results.h5 (C-7), deck.yaml, provenance.json, run_log.md, progress.log
 
 Keys: geometry = hash(template, sheet segments, charge-sheet geometry, curvature mode, orientation spec, geometry code,
 gmsh version); mesh = hash(geometry key, mesh spec, dimension, W, meshing code); results = hash(mesh key, physics,
@@ -17,6 +17,11 @@ results.h5: one group per bias entry and combination (``/<entry>/<combo>``) with
 soon as the point converges; a rerun with the same key skips finished points and continues from the last stored state
 and voltages (restart).  When all points are done the I-V tables (``iv`` datasets) are written and the file is marked
 complete.
+
+Progress: ``run`` emits run, stage, sweep and bias-point events on a HookBus that also carries the Newton and
+continuation events of the solver; ``graphen_dd.diagnostics.progress`` renders them (console at the resolved
+verbosity, ``progress.log`` of the run directory at level 2) and collects the time / convergence summary that ends the
+console output and ``run_log.md``.
 """
 
 from __future__ import annotations
@@ -33,6 +38,8 @@ import yaml
 
 from graphen_dd.core.scaling import Scaling
 from graphen_dd.devtools.cases import equilibrium_start
+from graphen_dd.diagnostics.hooks import HookBus
+from graphen_dd.diagnostics.progress import ProgressReporter, RunStatistics, resolve_verbosity
 from graphen_dd.linsolve.api import make_solver
 from graphen_dd.nonlinear.continuation import ContinuationPolicy, ramp
 from graphen_dd.nonlinear.newton import NewtonPolicy
@@ -106,7 +113,8 @@ def run_key(deck: Deck, mkey: str, codes: dict) -> str:
                              "workflow_code": codes["workflow_run"]})
 
 
-def solve_poisson(asm, target: dict[str, float], policy: NewtonPolicy, empty_sheet: bool) -> tuple[np.ndarray, int]:
+def solve_poisson(asm, target: dict[str, float], policy: NewtonPolicy, empty_sheet: bool,
+                  hooks: HookBus | None = None) -> tuple[np.ndarray, int]:
     """Electrostatics mode (solver.mode: poisson): Poisson in psi at the terminal voltages ``target`` [V] with the
     sheet in equilibrium, phi_n = phi_p = V_S (= V_D, checked by the deck).  Returns the coupled state
     [psi | phi_n | phi_p] and the Newton iterations.  Each point starts from one linear solve (metallic sheet at
@@ -119,20 +127,35 @@ def solve_poisson(asm, target: dict[str, float], policy: NewtonPolicy, empty_she
     # ASSUMPTION: A-2202 the whole sheet at the source potential (equilibrium; V_D = V_S checked by the deck)
     phi = asm.V.get("S", 0.0)
     eq = EquilibriumPoisson(asm, phi)
-    r = newton_solve(eq, eq.initial_guess(metallic_sheet=not empty_sheet), policy)
+    r = newton_solve(eq, eq.initial_guess(metallic_sheet=not empty_sheet), policy, hooks=hooks)
     if not r.converged:
         raise RuntimeError(f"Poisson (electrostatics mode) did not converge at {target}: {r.reason}")
     return eq.full_state(r.u), r.iterations
 
 
+def _backend_name(backend: str) -> str:
+    return "pardiso" if backend == "auto" else backend
+
+
+def _linear_info(solver, backend: str) -> dict:
+    """Backend name and factorisation counters of the linear solver of a run (attributes the backends keep)."""
+    return {"backend": getattr(solver, "name", backend), "factorizations": getattr(solver, "n_factorizations", None),
+            "analyses": getattr(solver, "n_analyses", None)}
+
+
 class Runner:
-    def __init__(self, workdir: str | Path, echo=None):
+    def __init__(self, workdir: str | Path, echo=None, verbosity=None):
+        """echo: console line sink of the progress output (default: stdout, flushed per line); verbosity: progress
+        level 0-3 or name of ``run`` (None: environment variable GRAPHEN_DD_VERBOSITY, deck diagnostics.verbosity,
+        normal)."""
         self.workdir = Path(workdir)
-        self.echo = echo or (lambda s: None)
+        self.echo = echo
+        self.verbosity = verbosity
         self.codes = P.code_hashes()
 
     # --- stages ----------------------------------------------------------------------------------------------------
-    def mesh_stage(self, deck: Deck) -> tuple[Stage, Stage]:
+    def mesh_stage(self, deck: Deck, bus: HookBus | None = None) -> tuple[Stage, Stage]:
+        """Geometry and mesh stages (cached); bus: emits on_stage for both and a message before gmsh meshing."""
         from .geometry.export import write_geometry
         from .geometry.occ import GeometryBuilder, gmsh_session
         from .meshing.gmsh_driver import extrude, mesh_2d
@@ -144,7 +167,10 @@ class Runner:
         mdir = self.workdir / "cache" / "mesh" / mk[:16]
         gs = Stage("geometry", gk, gdir, gdir.exists())
         ms = Stage("mesh", mk, mdir, mdir.exists())
+        emit = bus.emit if bus is not None else (lambda *a, **k: None)
         if gs.hit and ms.hit:
+            emit("on_stage", name="geometry", hit=True, seconds=0.0, info={})
+            emit("on_stage", name="mesh", hit=True, seconds=0.0, info={})
             return gs, ms
         prov = P.collect()
         with gmsh_session() as gmsh:
@@ -157,7 +183,11 @@ class Runner:
                 gdir.parent.mkdir(parents=True, exist_ok=True)
                 _publish(tmp, gdir)
             gs.seconds = time.perf_counter() - t0
-            if not ms.hit:
+            emit("on_stage", name="geometry", hit=gs.hit, seconds=gs.seconds, info={})
+            if ms.hit:
+                emit("on_stage", name="mesh", hit=True, seconds=0.0, info={})
+            else:
+                emit("on_message", level=1, kind="info", text=f"mesh     : meshing with gmsh ({deck.dimension}D) ...")
                 t0 = time.perf_counter()
                 res = mesh_2d(geom, deck.to_mesh_spec())
                 if deck.dimension == 3:
@@ -169,6 +199,8 @@ class Runner:
                 mdir.parent.mkdir(parents=True, exist_ok=True)
                 _publish(tmp, mdir)
                 ms.seconds = time.perf_counter() - t0
+                emit("on_stage", name="mesh", hit=False, seconds=ms.seconds,
+                     info={"vertices": res.mesh.n_vertices, "cells": int(res.mesh.cells.shape[0])})
         return gs, ms
 
     # --- run ----------------------------------------------------------------------------------------------------------
@@ -183,19 +215,37 @@ class Runner:
         """results.h5 of a deck in this work directory (it exists only after ``run``)."""
         return self.run_dir(deck) / "results.h5"
 
-    def run(self, deck: Deck, stop_after: int | None = None, force: bool = False) -> RunResult:
+    def run(self, deck: Deck, stop_after: int | None = None, force: bool = False, label: str | None = None,
+            verbosity=None) -> RunResult:
+        """Run the bias plan of a deck (cached, restartable).  label: prefix of the progress lines (default the device
+        name); verbosity: overrides the runner level for this run."""
+        level = resolve_verbosity(verbosity if verbosity is not None else self.verbosity,
+                                  deck.diagnostics.get("verbosity"))
+        bus = HookBus()
+        stats = RunStatistics(bus)                       # attached first: the summary needs its final numbers
+        rep = ProgressReporter(label or deck.device, level, self.echo, stats).attach(bus)
+        try:
+            return self._run(deck, bus, stats, rep, stop_after, force)
+        finally:
+            rep.close()
+
+    def _run(self, deck: Deck, bus: HookBus, stats: RunStatistics, rep: ProgressReporter, stop_after, force):
         import h5py
 
         from .build import build_structure
         from .meshing.io import load_mesh
 
         t_start = time.perf_counter()
+        n_points = sum(len(values) if swept else 1 for e in deck.bias_plan for _, swept, values in e.plan())
+        bus.emit("on_run_start", device=deck.device, title=deck.title, T=deck.temperature, dim=deck.dimension,
+                 mode=deck.solver.mode, backend=_backend_name(deck.solver.linear.backend), n_points=n_points)
         if (w := deck.temperature_warning()) is not None:
-            self.echo(w)
-        gs, ms = self.mesh_stage(deck)
+            bus.emit("on_message", level=0, kind="warning", text=w)
+        gs, ms = self.mesh_stage(deck, bus)
         rk = run_key(deck, ms.key, self.codes)
         rdir = self.run_dir(deck, rk)
         rdir.mkdir(parents=True, exist_ok=True)
+        rep.open_log(rdir / "progress.log")
         h5p = rdir / "results.h5"
         if force and h5p.exists():
             h5p.unlink()
@@ -206,19 +256,26 @@ class Runner:
         rs = Stage("results", rk, rdir, complete)
         out = RunResult(rdir, h5p, [gs, ms, rs])
         if complete:
+            bus.emit("on_stage", name="results", hit=True, seconds=0.0, info={"points": n_points})
             out.seconds = time.perf_counter() - t_start
+            bus.emit("on_run_end", ok=True, seconds=0.0, new=0, reused=n_points, cached=True, linear={},
+                     error=None, newton=0)
             self._write_log(deck, out)
             return out
         sc = Scaling(T=deck.temperature)
+        t_b = time.perf_counter()
         lm = load_mesh(ms.path, gs.path / "geometry.json")
         st = build_structure(deck, lm, sc)
         a = st.asm
+        bus.emit("on_stage", name="build", hit=False, seconds=time.perf_counter() - t_b,
+                 info={"mesh vertices": lm.mesh.n_vertices, "dof": a.dofmap.n,
+                       "sheet vertices": int(st.sheet.graph.n_vertices)})
         nl = deck.solver.nonlinear
         npol = NewtonPolicy(max_iter=nl.max_iter, tol_update=nl.tol_update, tol_residual=nl.tol_residual,
                             damping={"backtracking": "residual"}.get(nl.damping, nl.damping))
         cpol = ContinuationPolicy(dV_max=nl.continuation.dV_max)
         backend = deck.solver.linear.backend
-        solver = make_solver("pardiso" if backend == "auto" else backend,
+        solver = make_solver(_backend_name(backend),
                              **({"dofmap": a.dofmap} if backend == "fieldsplit" else {}))
         W_m = deck.template.W * 1e-9
         poisson = deck.solver.mode == "poisson"
@@ -226,6 +283,24 @@ class Runner:
         (rdir / "deck.yaml").write_text(yaml.safe_dump(deck.model_dump(mode="json", by_alias=True), sort_keys=False),
                                         encoding="utf-8")
         (rdir / "provenance.json").write_text(json.dumps(prov, indent=1), encoding="utf-8")
+        t0 = time.perf_counter()
+        try:
+            self._solve_points(deck, a, st, sc, h5p, prov, npol, cpol, solver, poisson, W_m, out, bus, stop_after)
+        except BaseException as e:
+            bus.emit("on_run_end", ok=False, seconds=time.perf_counter() - t0, new=out.new_points,
+                     reused=out.reused_points, cached=False, linear=_linear_info(solver, backend),
+                     error=f"{type(e).__name__}: {e}", newton=out.newton_iterations)
+            raise
+        rs.seconds = time.perf_counter() - t0
+        out.seconds = time.perf_counter() - t_start
+        bus.emit("on_run_end", ok=True, seconds=rs.seconds, new=out.new_points, reused=out.reused_points,
+                 cached=False, linear=_linear_info(solver, backend), error=None, newton=out.newton_iterations)
+        self._write_log(deck, out, stats)
+        return out
+
+    def _solve_points(self, deck, a, st, sc, h5p, prov, npol, cpol, solver, poisson, W_m, out, bus, stop_after):
+        import h5py
+
         t0 = time.perf_counter()
         u = None
         with h5py.File(h5p, "a") as f:
@@ -244,24 +319,37 @@ class Runner:
                     g.attrs["swept"] = swept or ""
                     g.attrs["values"] = np.asarray(values if swept else [0.0], float)
                     pts = values if swept else [None]
+                    n = len(pts)
+                    label = f"{e.name}/{ci:02d}"
+                    done = [i for i in range(n) if f"p{i:04d}" in g and g[f"p{i:04d}"].attrs.get("done", False)]
+                    bus.emit("on_sweep_start", entry=label, fixed=fixed, swept=swept, values=pts, n=n,
+                             reused=len(done))
                     for i, v in enumerate(pts):
                         pn = f"p{i:04d}"
+                        Vp = {swept: float(v)} if swept else dict(fixed)      # the sweep line lists the fixed
                         if pn in g and g[pn].attrs.get("done", False):
                             u = g[pn]["u"][...]
                             a.V.update(json.loads(g[pn].attrs["V_scaled"]))
                             out.reused_points += 1
+                            bus.emit("on_point_end", entry=label, index=i, n=n, V=Vp, reused=True)
                             continue
+                        bus.emit("on_point_start", entry=label, index=i, n=n, V=Vp)
+                        t_p = time.perf_counter()
                         target = {t: float(x) for t, x in fixed.items() if t in a.V}
                         if swept and swept in a.V:
                             target[swept] = float(v)
+                        steps = cutbacks = 0
                         if poisson:
-                            u, n_it = solve_poisson(a, target, npol, deck.sheet_is_empty())
+                            u, n_it = solve_poisson(a, target, npol, deck.sheet_is_empty(), hooks=bus)
                         else:
                             if u is None:                    # equilibrium start at all-zero terminals
                                 a.V.update({t: 0.0 for t in a.V})
-                                u = equilibrium_start(st)
-                            r = ramp(a, u, target, policy=cpol, newton_policy=npol, solver=solver)
+                                bus.emit("on_message", level=2, kind="info",
+                                         text="      equilibrium start: Poisson in psi at zero terminal voltages")
+                                u = equilibrium_start(st, hooks=bus)
+                            r = ramp(a, u, target, policy=cpol, newton_policy=npol, solver=solver, hooks=bus)
                             u, n_it = r.u, r.newton_iterations
+                            steps, cutbacks = len(r.steps), sum(not s["converged"] for s in r.steps)
                         out.newton_iterations += n_it
                         q = terminal_quantities(a, u, W_m)
                         if pn in g:
@@ -277,6 +365,10 @@ class Runner:
                         pg.attrs["done"] = True
                         f.flush()
                         out.new_points += 1
+                        bus.emit("on_point_end", entry=label, index=i, n=n, V=Vp, iterations=n_it,
+                                 currents={t: float(I) / W_m for t, I in q["current"].items()},
+                                 seconds=time.perf_counter() - t_p, steps=steps, cutbacks=cutbacks,
+                                 conservation=float(q["conservation"]), reused=False)
                         if stop_after is not None and out.new_points >= stop_after:
                             raise Interrupted(f"stopped after {out.new_points} new bias points")
             # I-V tables
@@ -297,12 +389,8 @@ class Runner:
                                                      + ["conservation", "newton_iterations"])
             f.attrs["complete"] = True
             f.attrs["solve_seconds"] = time.perf_counter() - t0
-        rs.seconds = time.perf_counter() - t0
-        out.seconds = time.perf_counter() - t_start
-        self._write_log(deck, out)
-        return out
 
-    def _write_log(self, deck: Deck, out: RunResult) -> None:
+    def _write_log(self, deck: Deck, out: RunResult, stats: RunStatistics | None = None) -> None:
         import h5py
 
         L = [f"# Run log - {deck.device}", "", f"*{deck.title or ''}*", "",
@@ -328,6 +416,9 @@ class Runner:
                              f"{iv[:, 5].min():.4g} ... {iv[:, 5].max():.4g} | {iv[:, 8].max():.1e} | "
                              f"{int(iv[:, 9].sum())} |")
             prov = json.loads(f.attrs["provenance"])
+        perf = stats.summary_lines() if stats is not None else []
+        if perf:
+            L += ["", "## Performance", "", "```"] + perf + ["```"]
         L += ["", "## Provenance", "", "```json", json.dumps(prov, indent=1), "```", ""]
         out.log = L
         (out.run_dir / "run_log.md").write_text("\n".join(L), encoding="utf-8", newline="\n")

@@ -88,7 +88,7 @@ def ramp(problem, u0: np.ndarray, target: dict[str, float], policy: Continuation
             pred = pred + "+gummel"
         if bus.active("on_bias_step_end"):
             bus.emit("on_bias_step_end", V=Vd, step=(t_new - t) * total, predictor=pred, outcome=r.converged,
-                     iterations=its)
+                     iterations=its, reason=r.reason)
         out.steps.append({"V": Vd, "dV": (t_new - t) * total, "iterations": its, "converged": r.converged,
                           "predictor": pred})
         if r.converged:
